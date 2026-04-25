@@ -222,6 +222,13 @@ const formatCreatedAt = (createdAt) => {
   } catch { return "No date"; }
 };
 
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  const [datePart] = text.split("T");
+  return datePart || text;
+};
+
 // ─── normalizeRoute (outside component so fetchRoutes can use it) ─────────────
 const normalizeRoute = (item, index) => ({
   id:               item?.route_ID || item?.id || `${index}-${item?.date || "route"}`,
@@ -234,8 +241,8 @@ const normalizeRoute = (item, index) => ({
   name:             item?.name || item?.route_Name || "Route",
   time:
     item?.date_type === "INTERVAL"
-      ? `${item?.interval_start || "-"} to ${item?.interval_end || "-"}`
-      : item?.date || item?.createdAtLabel || formatCreatedAt(item?.createdAt),
+      ? `${formatDateOnly(item?.interval_start) || "-"} to ${formatDateOnly(item?.interval_end) || "-"}`
+      : formatDateOnly(item?.date) || item?.createdAtLabel || formatCreatedAt(item?.createdAt),
   dateValue:         parseItemDateValue(item?.date || item?.interval_start || item?.createdAt),
   createdAtValue:    parseItemDateValue(item?.createdAt),
   shipmentDateValue: parseItemDateValue(item?.shipment_date || item?.shipmentDate),

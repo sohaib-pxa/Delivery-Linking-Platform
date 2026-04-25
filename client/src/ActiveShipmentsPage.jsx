@@ -12,6 +12,13 @@ const isActiveShipment = (status) => {
   return value === "in-stock" || value === "in-delivery";
 };
 
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  const [datePart] = text.split("T");
+  return datePart || text;
+};
+
 export default function ActiveShipmentsPage({ onBack, onNavigate }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -141,7 +148,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
                     <div className="sh-card-tags">
                       {item.category ? <span className="sh-tag">{item.category}</span> : null}
                       {item.weight != null ? <span className="sh-tag">{item.weight} kg</span> : null}
-                      {item.date ? <span className="sh-tag">Date: {item.date}</span> : null}
+                      {item.date ? <span className="sh-tag">Date: {formatDateOnly(item.date)}</span> : null}
                       <span className="sh-tag">Status: {item.status || "In-Stock"}</span>
                     </div>
                   </div>

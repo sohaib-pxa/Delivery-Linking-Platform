@@ -40,9 +40,9 @@ router.post(
         check('region', 'Region must be a string')
             .optional({ nullable: true })
             .isString(),
-        check('date', 'Date must be in format YYYY-MM-DD')
+        check('date', 'Date must be a valid ISO date')
             .optional({ nullable: true })
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+            .isISO8601(),
         check('vehicle_plate', 'Vehicle plate number is required')
             .notEmpty()
             .matches(/^\d{5}-\d{3}-\d{2}$/),
@@ -52,12 +52,12 @@ router.post(
         check('date_type', 'Date type must be DAY or INTERVAL')
             .optional()
             .isIn(['DAY', 'INTERVAL']),
-        check('interval_start', 'Interval start must be YYYY-MM-DD')
+        check('interval_start', 'Interval start must be a valid ISO date')
             .optional({ nullable: true })
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
-        check('interval_end', 'Interval end must be YYYY-MM-DD')
+            .isISO8601(),
+        check('interval_end', 'Interval end must be a valid ISO date')
             .optional({ nullable: true })
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+            .isISO8601(),
     ],checkActivate,
     asyncHandler(postRoute)
 );
@@ -85,9 +85,9 @@ router.patch(
             .trim()
             .notEmpty(),
         check('region', 'Region must be a string').optional().isString(),
-        check('date', 'Date must be YYYY-MM-DD or YYYY-MM-DD to YYYY-MM-DD')
-            .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}(\s+to\s+\d{4}-\d{2}-\d{2})?$/),
+        check('date', 'Date must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
         check('vehicle_plate', 'Vehicle plate must match 12345-123-12')
             .optional()
             .matches(/^\d{5}-\d{3}-\d{2}$/),
@@ -97,12 +97,12 @@ router.patch(
         check('date_type', 'Date type must be DAY or INTERVAL')
             .optional()
             .isIn(['DAY', 'INTERVAL']),
-        check('interval_start', 'Interval start must be YYYY-MM-DD')
-            .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
-        check('interval_end', 'Interval end must be YYYY-MM-DD')
-            .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+        check('interval_start', 'Interval start must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
+        check('interval_end', 'Interval end must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
     ],checkActivate,
     asyncHandler(editRoute)
 );

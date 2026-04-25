@@ -43,6 +43,7 @@ const notificationsRouter = require('./Routes/notifications')
 const subscriptionsRouter = require('./Routes/subscriptions')
 const uploadsRouter = require('./Routes/uploads')
 const filtersRouter = require('./Routes/filters')
+const matchRouter = require('./Routes/match')
 
 const errorHandler = require('./Middlewares/errorHandler');
 
@@ -60,6 +61,8 @@ app.use('/api/notifications', notificationsRouter)
 app.use('/api/subscriptions', subscriptionsRouter)
 app.use('/api/uploads', uploadsRouter)
 app.use('/api/filter', filtersRouter)
+app.use('/api/match', matchRouter)
+
 
 app.use(errorHandler);
 

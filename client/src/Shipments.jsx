@@ -108,6 +108,22 @@ const parseItemDateValue = (value) => {
   return Number.isNaN(d.getTime()) ? null : d.getTime();
 };
 
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  const [datePart] = text.split("T");
+  return datePart || text;
+};
+
+const normalizeShipmentStatus = (value) => {
+  const raw = String(value || "").toLowerCase().trim();
+  if (!raw) return "active";
+  if (raw.includes("stock") || raw.includes("delivery") || raw === "active") return "active";
+  if (raw.includes("pending")) return "pending";
+  if (raw.includes("deliver") || raw.includes("complete") || raw.includes("done")) return "completed";
+  return raw;
+};
+
 const formatCreatedAt = (createdAt) => {
   if (!createdAt) return "Recently";
   try {
@@ -142,9 +158,9 @@ const normalizeShipment = (item, index, fallbackName) => {
     weightValue:        parsePriceValue(item?.weight),
     quantity:           item?.quantity != null ? Number(item.quantity) : null,
     size:               item?.size     != null ? Number(item.size)     : null,
-    date:               item?.date || item?.pickupDate || "",
+    date:               formatDateOnly(item?.date || item?.pickupDate || ""),
     dateValue:          parseItemDateValue(item?.date || item?.pickupDate),
-    status:             String(item?.status || "active").toLowerCase(),
+    status:             normalizeShipmentStatus(item?.status),
     specialInformation: item?.special_Information || "",
   };
 };
@@ -382,9 +398,25 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
   // All other filtering (price, city, cargo, date, weight, size) is done by the
   // backend. We no longer filter client-side.
   const processedShipments = useMemo(() => {
-    if (activeTab === "all") return shipments;
-    return shipments.filter((s) => s.status === activeTab);
-  }, [shipments, activeTab]);
+    const tabFiltered =
+      activeTab === "all" ? shipments : shipments.filter((s) => s.status === activeTab);
+
+    const getSortValue = (shipment) => {
+      if (sort.field === "price") return shipment.priceValue ?? -Infinity;
+      if (sort.field === "createdAt") return shipment.createdAtValue ?? -Infinity;
+      if (sort.field === "shippingDate") return shipment.dateValue ?? -Infinity;
+      if (sort.field === "quantity") return shipment.quantity ?? -Infinity;
+      if (sort.field === "size") return shipment.size ?? -Infinity;
+      return shipment.createdAtValue ?? -Infinity;
+    };
+
+    return [...tabFiltered].sort((a, b) => {
+      const aVal = getSortValue(a);
+      const bVal = getSortValue(b);
+      if (aVal === bVal) return 0;
+      return sort.dir === "asc" ? aVal - bVal : bVal - aVal;
+    });
+  }, [shipments, activeTab, sort]);
 
   const toggleArray   = useCallback((key, val) =>
     setFilters((p) => ({ ...p, [key]: p[key].includes(val) ? p[key].filter((v) => v !== val) : [...p[key], val] })), []);

@@ -58,7 +58,7 @@ const suggestShipments = async (req,res,next) => {
 
     const suggestions = await prisma.shipment.findMany({
         where: {
-            origin: { in: waypoints}
+            origin: { in: waypoints }
         }
     })
 

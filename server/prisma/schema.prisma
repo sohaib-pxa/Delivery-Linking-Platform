@@ -109,11 +109,11 @@ model Route {
   destination       String? 
   waypoints         String[] @default([])
   region            String?
-  date              String? @db.VarChar(30)
+  date              DateTime? 
   post_type         PostType @default(ORIGIN_DESTINATION)
   date_type         DateType @default(DAY)
-  interval_start    String? @db.VarChar(10)
-  interval_end      String? @db.VarChar(10)
+  interval_start    DateTime?
+  interval_end      DateTime?
   more_Information  String?  @db.Text
   status            String  @default("Active")
   createdAt         DateTime @default(now())
@@ -141,7 +141,7 @@ model Shipment {
   weight              Float 
   quantity            Int                   
   price               Float   @default(0)
-  date                String  @db.VarChar(11) 
+  date                DateTime
   time                String? @db.VarChar(5)
   priority            String  @default("Normal")
   special_Information String? @db.Text

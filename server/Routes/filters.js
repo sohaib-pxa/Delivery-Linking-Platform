@@ -6,7 +6,7 @@ const asyncHandler = require('../utils/asyncHandler');
 
 const { filterShipments, filterRoutes } = require('../Controllers/filtersController');
 
-router.get('/shipments', checkToken, checkActivate, asyncHandler(filterShipments))
-router.get('/routes', checkToken, checkActivate, asyncHandler(filterRoutes))
+router.get('/shipments', asyncHandler(filterShipments))
+router.get('/routes', asyncHandler(filterRoutes))
 
 module.exports = router;

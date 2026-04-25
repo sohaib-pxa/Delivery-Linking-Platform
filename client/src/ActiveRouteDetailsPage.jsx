@@ -18,6 +18,13 @@ const toTitle = (value) => {
     .join(" ");
 };
 
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  const [datePart] = text.split("T");
+  return datePart || text;
+};
+
 export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, source = "my", allowActions = true }) {
   const [mounted, setMounted] = useState(false);
   const [item, setItem] = useState(null);
@@ -82,12 +89,17 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
         ? item.waypoints.map((stop) => String(stop || "").trim()).filter(Boolean)
         : [],
       region: item?.region || "Region not specified",
-      date: item?.date || "Date not specified",
-      intervalStart: item?.interval_start || "-",
-      intervalEnd: item?.interval_end || "-",
+      date: formatDateOnly(item?.date) || "Date not specified",
+      intervalStart: formatDateOnly(item?.interval_start) || "-",
+      intervalEnd: formatDateOnly(item?.interval_end) || "-",
       plate: item?.vehicle?.plate_Number ?? item?.vehicle_plate ?? "N/A",
       vehicleName: item?.vehicle?.vehicle_Name || "Unknown vehicle",
+      vehicleType: item?.vehicle?.type || "N/A",
+      vehicleColor: item?.vehicle?.color || "N/A",
+      vehicleYear: item?.vehicle?.year || "N/A",
       capacity: item?.vehicle?.capacity ?? "N/A",
+      createdAt: formatDateOnly(item?.createdAt) || "N/A",
+      waypointCount: Array.isArray(item?.waypoints) ? item.waypoints.length : 0,
       ownerName,
       notes: String(item?.more_Information || "No additional notes").trim(),
     };
@@ -221,6 +233,36 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
                     {display.dateType === "Interval" ? "I" : "D"}
                   </button>
                 )}
+              </div>
+
+              <div className="sd-meta-section">
+                <h3 className="sd-timeline-title">Route Specs</h3>
+                <div className="sd-meta-grid">
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">DATE MODE</span>
+                    <span className="sd-meta-value">{display.dateType}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">WAYPOINTS</span>
+                    <span className="sd-meta-value">{display.waypointCount}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">VEHICLE TYPE</span>
+                    <span className="sd-meta-value">{display.vehicleType}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">VEHICLE STYLE</span>
+                    <span className="sd-meta-value">{display.vehicleColor} • {display.vehicleYear}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">CAPACITY</span>
+                    <span className="sd-meta-value">{display.capacity} kg</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">POSTED ON</span>
+                    <span className="sd-meta-value">{display.createdAt}</span>
+                  </div>
+                </div>
               </div>
 
               <div className="sd-route">

@@ -297,6 +297,40 @@
   transition: color 0.3s ease;
 }
 
+.sd-meta-section {
+  margin-bottom: 20px;
+}
+
+.sd-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sd-meta-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sd-meta-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.06em;
+}
+
+.sd-meta-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
 .sd-timeline { display: flex; flex-direction: column; gap: 0; }
 
 .sd-timeline-item {

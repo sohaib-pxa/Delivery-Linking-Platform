@@ -9,6 +9,13 @@ import "./ActiveManage.css";
 
 const isActiveRoute = (status) => String(status || "active").toLowerCase().includes("active");
 
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  const [datePart] = text.split("T");
+  return datePart || text;
+};
+
 export default function ActiveRoutesPage({ onBack, onNavigate }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -137,7 +144,7 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
                       <span className="sh-tag">Status: {item.status || "active"}</span>
                       <span className="sh-tag">Type: {item.post_type || "ORIGIN_DESTINATION"}</span>
                       {item.vehicle_plate != null ? <span className="sh-tag">Plate: {item.vehicle_plate}</span> : null}
-                      {item.date ? <span className="sh-tag">Date: {item.date}</span> : null}
+                      {item.date ? <span className="sh-tag">Date: {formatDateOnly(item.date)}</span> : null}
                     </div>
                   </div>
 
@@ -173,8 +180,8 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
                     )}
                   </div>
                   <div className="am-row-meta">
-                    {item.interval_start ? <span className="am-chip">From: {item.interval_start}</span> : null}
-                    {item.interval_end ? <span className="am-chip">To: {item.interval_end}</span> : null}
+                    {item.interval_start ? <span className="am-chip">From: {formatDateOnly(item.interval_start)}</span> : null}
+                    {item.interval_end ? <span className="am-chip">To: {formatDateOnly(item.interval_end)}</span> : null}
                   </div>
                 </article>
               ))}

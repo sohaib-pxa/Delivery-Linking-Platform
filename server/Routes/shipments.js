@@ -35,9 +35,7 @@ router.post(
         check('price', 'Price is required and must be a number')
             .notEmpty()
             .isFloat({ gt: 0 }),
-        check('date', 'Date must be in format YYYY-MM-DD').matches(
-            /^\d{4}-\d{2}-\d{2}$/
-        ),
+        check('date', 'Date must be a valid ISO date').isISO8601(),
         check('time', 'Time must be in format HH:MM')
             .notEmpty()
             .matches(/^\d{2}:\d{2}$/),
@@ -73,9 +71,9 @@ router.patch(
         check('price', 'Price must be a positive number')
             .optional()
             .isFloat({ gt: 0 }),
-        check('date', 'Date must be in format YYYY-MM-DD')
-            .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+        check('date', 'Date must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
         check('time', 'Time must be in format HH:MM')
             .optional()
             .matches(/^\d{2}:\d{2}$/),
