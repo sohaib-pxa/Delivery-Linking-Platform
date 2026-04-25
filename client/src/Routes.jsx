@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import ThemeToggle from "./ThemeToggle";
 import logoSvg from "./photo/Logo.svg";
 import "./Routes.css";
@@ -46,8 +46,7 @@ const SORT_OPTIONS = [
   { value: "shipping", label: "Shipping date" },
 ];
 
-// ─── CityAutocomplete ────────────────────────────────────────────────────────
-
+// ─── CityAutocomplete ─────────────────────────────────────────────────────────
 const CityAutocomplete = ({ onSelect, placeholder, excludes = [] }) => {
   const [inputValue, setInputValue] = useState("");
   const [suggestions, setSuggestions] = useState([]);
@@ -144,21 +143,18 @@ const CityAutocomplete = ({ onSelect, placeholder, excludes = [] }) => {
   );
 };
 
-// ─── Icons ───────────────────────────────────────────────────────────────────
-
+// ─── Icons ────────────────────────────────────────────────────────────────────
 const BellIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-
 const HomeIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-
 const TruckIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -166,13 +162,11 @@ const TruckIcon = ({ active }) => (
     <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
   </svg>
 );
-
 const RouteIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
-
 const ProfileIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <circle cx="12" cy="8" r="4" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
@@ -180,8 +174,7 @@ const ProfileIcon = ({ active }) => (
   </svg>
 );
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 const normalizeStatus = (status) => {
   const raw = String(status || "").toLowerCase().trim();
   if (raw.includes("pending")) return "pending";
@@ -192,286 +185,161 @@ const normalizeStatus = (status) => {
 const parseDateInput = (value) => {
   const raw = String(value || "").trim();
   if (!raw) return null;
-
   const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (isoMatch) {
-    const year = Number(isoMatch[1]);
-    const month = Number(isoMatch[2]);
-    const day = Number(isoMatch[3]);
+    const year = Number(isoMatch[1]), month = Number(isoMatch[2]), day = Number(isoMatch[3]);
     const date = new Date(year, month - 1, day);
-    if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day)
-      return date;
+    if (date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) return date;
     return null;
   }
-
   const dmyMatch = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
   if (!dmyMatch) return null;
-
-  const day = Number(dmyMatch[1]);
-  const month = Number(dmyMatch[2]);
-  const year = Number(dmyMatch[3]);
+  const day = Number(dmyMatch[1]), month = Number(dmyMatch[2]), year = Number(dmyMatch[3]);
   const date = new Date(year, month - 1, day);
-
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day)
-    return null;
-
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return date;
 };
 
 const parseItemDateValue = (value) => {
   if (!value) return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
-  if (typeof value === "string") {
-    const parsed = parseDateInput(value);
-    if (parsed) return parsed.getTime();
-  }
+  if (typeof value === "string") { const parsed = parseDateInput(value); if (parsed) return parsed.getTime(); }
   const date = new Date(value);
   if (!Number.isNaN(date.getTime())) return date.getTime();
   return null;
 };
 
-const DEFAULT_FILTERS = {
-  origins: [],
-  destinations: [],
-  waypoints: [],
-  region: "",
-  status: "",
-  afterDate: "",
-  beforeDate: "",
-  vehicleTypes: [],
-  capacityMin: "",
-  capacityMax: "",
-  sortBy: "created",
-  sortDir: "desc",
+const formatCreatedAt = (createdAt) => {
+  if (!createdAt) return "No date";
+  try {
+    const date = new Date(createdAt);
+    const diffDays = Math.floor((Date.now() - date) / 86400000);
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+    return date.toLocaleDateString();
+  } catch { return "No date"; }
 };
 
-// ─── Main Screen ─────────────────────────────────────────────────────────────
+// ─── normalizeRoute (outside component so fetchRoutes can use it) ─────────────
+const normalizeRoute = (item, index) => ({
+  id:               item?.route_ID || item?.id || `${index}-${item?.date || "route"}`,
+  ownerId:          item?.user?.id || null,
+  ownerPhoto:       item?.user?.profile_Photo || "",
+  userName:
+    item?.user?.individual?.full_Name ||
+    item?.user?.business?.business_Name ||
+    (item?.user?.email ? String(item.user.email).split("@")[0] : "Unknown user"),
+  name:             item?.name || item?.route_Name || "Route",
+  time:
+    item?.date_type === "INTERVAL"
+      ? `${item?.interval_start || "-"} to ${item?.interval_end || "-"}`
+      : item?.date || item?.createdAtLabel || formatCreatedAt(item?.createdAt),
+  dateValue:         parseItemDateValue(item?.date || item?.interval_start || item?.createdAt),
+  createdAtValue:    parseItemDateValue(item?.createdAt),
+  shipmentDateValue: parseItemDateValue(item?.shipment_date || item?.shipmentDate),
+  shippingDateValue: parseItemDateValue(item?.shipping_date || item?.shippingDate),
+  price:             item?.priceLabel || (item?.price != null ? `${item.price} DA` : ""),
+  priceRaw:          item?.price ?? null,
+  postType:          item?.post_type || "ORIGIN_DESTINATION",
+  origin:            item?.origin || "",
+  destination:       item?.destination || "",
+  region:            item?.region || "",
+  capacity:          item?.vehicle?.capacity ?? item?.capacity ?? item?.weight ?? null,
+  vehicleName:       item?.vehicle?.vehicle_Name || "Unknown vehicle",
+  vehiclePlate:      item?.vehicle?.plate_Number != null ? String(item.vehicle.plate_Number) : "-",
+  vehicleColor:      item?.vehicle?.color || "No color",
+  vehicleYear:       item?.vehicle?.year || "No year",
+  status:            normalizeStatus(item?.status),
+  description:       item?.more_Information || item?.description || "",
+});
 
+// ─── Initial State ────────────────────────────────────────────────────────────
+const DEFAULT_FILTERS = {
+  origins: [], destinations: [], waypoints: [],
+  region: "", status: "",
+  afterDate: "", beforeDate: "",
+  vehicleTypes: [],
+  capacityMin: "", capacityMax: "",
+  sortBy: "created", sortDir: "desc",
+};
+
+// ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function RoutesScreen({ onNavigate, hasUnreadNotifications = false }) {
-  const [activeTab, setActiveTab] = useState("all");
-  const [activeNav, setActiveNav] = useState("routes");
-  const [routes, setRoutes] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [activeTab,       setActiveTab]       = useState("all");
+  const [activeNav,       setActiveNav]       = useState("routes");
+  const [routes,          setRoutes]          = useState([]);
+  const [isLoading,       setIsLoading]       = useState(true);
+  const [error,           setError]           = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [filters, setFilters] = useState({ ...DEFAULT_FILTERS });
+  const [filters,         setFilters]         = useState({ ...DEFAULT_FILTERS });
 
-  useEffect(() => {
-    if (!error) return;
-    toastError(error);
-  }, [error]);
+  useEffect(() => { if (error) toastError(error); }, [error]);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const formatCreatedAt = (createdAt) => {
-      if (!createdAt) return "No date";
-      try {
-        const date = new Date(createdAt);
-        const now = new Date();
-        const diffMs = now - date;
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-        if (diffDays === 0) return "Today";
-        if (diffDays === 1) return "Yesterday";
-        if (diffDays < 7) return `${diffDays} days ago`;
-        if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-        return date.toLocaleDateString();
-      } catch {
-        return "No date";
-      }
-    };
-
-    const normalizeRoute = (item, index) => ({
-      id: item?.route_ID || item?.id || `${index}-${item?.date || "route"}`,
-      ownerId: item?.user?.id || null,
-      ownerPhoto: item?.user?.profile_Photo || "",
-      userName:
-        item?.user?.individual?.full_Name ||
-        item?.user?.business?.business_Name ||
-        (item?.user?.email ? String(item.user.email).split("@")[0] : "Unknown user"),
-      name: item?.name || item?.route_Name || "Route",
-      time:
-        item?.date_type === "INTERVAL"
-          ? `${item?.interval_start || "-"} to ${item?.interval_end || "-"}`
-          : item?.date || item?.createdAtLabel || formatCreatedAt(item?.createdAt),
-      dateValue: parseItemDateValue(item?.date || item?.interval_start || item?.createdAt),
-      createdAtValue: parseItemDateValue(item?.createdAt),
-      shipmentDateValue: parseItemDateValue(item?.shipment_date || item?.shipmentDate),
-      shippingDateValue: parseItemDateValue(item?.shipping_date || item?.shippingDate),
-      price: item?.priceLabel || (item?.price != null ? `${item.price} DA` : ""),
-      priceRaw: item?.price ?? null,
-      postType: item?.post_type || "ORIGIN_DESTINATION",
-      origin: item?.origin || "",
-      destination: item?.destination || "",
-      region: item?.region || "",
-      capacity: item?.vehicle?.capacity ?? item?.capacity ?? item?.weight ?? null,
-      vehicleName: item?.vehicle?.vehicle_Name || "Unknown vehicle",
-      vehiclePlate: item?.vehicle?.plate_Number != null ? String(item.vehicle.plate_Number) : "-",
-      vehicleColor: item?.vehicle?.color || "No color",
-      vehicleYear: item?.vehicle?.year || "No year",
-      status: normalizeStatus(item?.status),
-      description: item?.more_Information || item?.description || "",
-    });
-
-    const fetchRoutes = async () => {
-      setIsLoading(true);
-      setError("");
-      try {
-        const token = localStorage.getItem("token");
-        const list = await getRoutes(token);
-        if (!isMounted) return;
-        setRoutes(list.map(normalizeRoute));
-      } catch {
-        if (!isMounted) return;
-        setError("Could not load routes right now.");
-        setRoutes([]);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-
-    fetchRoutes();
-    return () => { isMounted = false; };
+  // ─── Single fetch function — mount (no args = all) + Apply Filters ──────────
+  const fetchRoutes = useCallback(async (activeFilters = DEFAULT_FILTERS) => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const list = await getRoutes(activeFilters);
+      setRoutes(list.map(normalizeRoute));
+    } catch {
+      setError("Could not load routes right now.");
+      setRoutes([]);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
+  // ─── On mount: fetch all ───────────────────────────────────────────────────
+  useEffect(() => {
+    fetchRoutes();
+  }, [fetchRoutes]);
+
+  // ─── filteredRoutes: ONLY handles tab switching now ────────────────────────
+  // All other filtering (cities, dates, vehicles, capacity) is done by backend.
   const filteredRoutes = useMemo(() => {
-    let filtered = routes;
-
-    // Tab filter
-    if (activeTab !== "all")
-      filtered = filtered.filter((r) => r.status === activeTab);
-
-    const afterDate = parseDateInput(filters.afterDate);
-    const beforeDate = parseDateInput(filters.beforeDate);
-    const afterDateMs = afterDate
-      ? new Date(afterDate.getFullYear(), afterDate.getMonth(), afterDate.getDate(), 0, 0, 0, 0).getTime()
-      : null;
-    const beforeDateMs = beforeDate
-      ? new Date(beforeDate.getFullYear(), beforeDate.getMonth(), beforeDate.getDate(), 23, 59, 59, 999).getTime()
-      : null;
-
-    if (filters.status)
-      filtered = filtered.filter((r) => r.status === filters.status);
-
-    // Multi-origin filter
-    if (filters.origins.length > 0)
-      filtered = filtered.filter((r) =>
-        filters.origins.some((o) => r.origin && r.origin.toLowerCase().includes(o.toLowerCase()))
-      );
-
-    // Multi-destination filter
-    if (filters.destinations.length > 0)
-      filtered = filtered.filter((r) =>
-        filters.destinations.some((d) => r.destination && r.destination.toLowerCase().includes(d.toLowerCase()))
-      );
-
-    // Waypoints: all must appear somewhere in the route
-    if (filters.waypoints.length > 0) {
-      filtered = filtered.filter((r) => {
-        const haystack = [r.origin, r.destination, r.region, r.description]
-          .join(" ")
-          .toLowerCase();
-        return filters.waypoints.every((wp) => haystack.includes(wp.trim().toLowerCase()));
-      });
-    }
-
-    if (filters.region)
-      filtered = filtered.filter((r) =>
-        r.region && r.region.toLowerCase().includes(filters.region.toLowerCase())
-      );
-
-    if (afterDateMs != null)
-      filtered = filtered.filter((r) => r.dateValue != null && r.dateValue >= afterDateMs);
-
-    if (beforeDateMs != null)
-      filtered = filtered.filter((r) => r.dateValue != null && r.dateValue <= beforeDateMs);
-
-    // Vehicle type filter
-    if (filters.vehicleTypes.length > 0)
-      filtered = filtered.filter((r) =>
-        filters.vehicleTypes.some((vt) =>
-          r.vehicleName && r.vehicleName.toLowerCase().includes(vt.toLowerCase())
-        )
-      );
-
-    // Capacity filter (capacity stored in kg)
-    if (filters.capacityMin !== "") {
-      const minKg = parseFloat(filters.capacityMin) * 1000;
-      if (!isNaN(minKg))
-        filtered = filtered.filter((r) => r.capacity != null && r.capacity >= minKg);
-    }
-    if (filters.capacityMax !== "") {
-      const maxKg = parseFloat(filters.capacityMax) * 1000;
-      if (!isNaN(maxKg))
-        filtered = filtered.filter((r) => r.capacity != null && r.capacity <= maxKg);
-    }
-
-    // Sorting
-    const dir = filters.sortDir === "desc" ? -1 : 1;
-    filtered = [...filtered].sort((a, b) => {
-      switch (filters.sortBy) {
-        case "price":
-          return dir * ((a.priceRaw ?? 0) - (b.priceRaw ?? 0));
-        case "created":
-          return dir * ((a.createdAtValue ?? 0) - (b.createdAtValue ?? 0));
-        case "shipment":
-          return dir * ((a.shipmentDateValue ?? 0) - (b.shipmentDateValue ?? 0));
-        case "shipping":
-          return dir * ((a.shippingDateValue ?? 0) - (b.shippingDateValue ?? 0));
-        default:
-          return 0;
-      }
-    });
-
-    return filtered;
-  }, [routes, filters, activeTab]);
+    if (activeTab === "all") return routes;
+    return routes.filter((r) => r.status === activeTab);
+  }, [routes, activeTab]);
 
   const handleNav = (tab) => {
     setActiveNav(tab);
-    if (tab === "home") onNavigate("dashboard");
+    if (tab === "home")      onNavigate("dashboard");
     if (tab === "shipments") onNavigate("shipments");
-    if (tab === "profile") onNavigate("profile");
+    if (tab === "profile")   onNavigate("profile");
   };
 
-  const openFilterModal = () => setShowFilterModal(true);
+  const openFilterModal  = () => setShowFilterModal(true);
   const closeFilterModal = () => setShowFilterModal(false);
-  const applyFilters = () => closeFilterModal();
-  const clearFilters = () => setFilters({ ...DEFAULT_FILTERS });
+
+  const clearFilters = useCallback(() => {
+    setFilters({ ...DEFAULT_FILTERS });
+    fetchRoutes(DEFAULT_FILTERS); // re-fetch all immediately
+  }, [fetchRoutes]);
 
   const hasActiveFilters =
-    filters.origins.length > 0 ||
-    filters.destinations.length > 0 ||
-    filters.waypoints.length > 0 ||
-    filters.region ||
-    filters.status ||
-    filters.afterDate ||
-    filters.beforeDate ||
-    filters.vehicleTypes.length > 0 ||
-    filters.capacityMin !== "" ||
-    filters.capacityMax !== "";
+    filters.origins.length > 0 || filters.destinations.length > 0 || filters.waypoints.length > 0 ||
+    filters.region || filters.status || filters.afterDate || filters.beforeDate ||
+    filters.vehicleTypes.length > 0 || filters.capacityMin !== "" || filters.capacityMax !== "";
 
-  // ── City chip helpers ─────────────────────────────────────────────────────
+  // ─── City chip helpers ─────────────────────────────────────────────────────
   const addCity = (field, city) => {
     setFilters((prev) => {
       if (prev[field].includes(city)) return prev;
       return { ...prev, [field]: [...prev[field], city] };
     });
   };
-
   const removeCity = (field, city) => {
     setFilters((prev) => ({ ...prev, [field]: prev[field].filter((c) => c !== city) }));
   };
 
-  // ── Vehicle type toggle ───────────────────────────────────────────────────
+  // ─── Vehicle type toggle ───────────────────────────────────────────────────
   const toggleVehicleType = (vehicleName) => {
     setFilters((prev) => {
       const exists = prev.vehicleTypes.includes(vehicleName);
-      return {
-        ...prev,
-        vehicleTypes: exists
-          ? prev.vehicleTypes.filter((v) => v !== vehicleName)
-          : [...prev.vehicleTypes, vehicleName],
-      };
+      return { ...prev, vehicleTypes: exists ? prev.vehicleTypes.filter((v) => v !== vehicleName) : [...prev.vehicleTypes, vehicleName] };
     });
   };
 
@@ -481,7 +349,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
     { value: "pending", label: "Pending" },
   ];
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <div className="sh-screen">
       <div className="sh-container">
@@ -533,7 +401,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
             </div>
           </div>
 
-          {/* Section row — title + inline sort + filter */}
+          {/* Section row */}
           <div className="sh-section-row">
             <h2 className="sh-section-title">Explore Available Truckers</h2>
             <div className="sh-inline-controls">
@@ -550,7 +418,6 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
               <button
                 className="sh-sort-dir-btn"
                 type="button"
-                aria-label="Toggle sort direction"
                 onClick={() => setFilters((prev) => ({ ...prev, sortDir: prev.sortDir === "asc" ? "desc" : "asc" }))}
               >
                 {filters.sortDir === "asc" ? (
@@ -563,12 +430,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                   </svg>
                 )}
               </button>
-              <button
-                className="sh-filter-btn"
-                type="button"
-                aria-label="Filter routes"
-                onClick={openFilterModal}
-              >
+              <button className="sh-filter-btn" type="button" onClick={openFilterModal}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                   <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
@@ -592,7 +454,6 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                   <button
                     className="sh-avatar"
                     type="button"
-                    aria-label="Open user profile"
                     onClick={() => route.ownerId && onNavigate("publicProfile", { userId: route.ownerId, from: "routes" })}
                   >
                     {route.ownerPhoto ? (
@@ -689,7 +550,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
         </div>
 
         {/* FAB */}
-        <button className="sh-fab" type="button" aria-label="Create route" onClick={() => onNavigate("createRoute")}>
+        <button className="sh-fab" type="button" onClick={() => onNavigate("createRoute")}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path d="M12 5v14M5 12h14" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
@@ -712,12 +573,11 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
         </div>
       </div>
 
-      {/* ── Filter Modal ─────────────────────────────────────────────────────── */}
+      {/* ── Filter Modal ──────────────────────────────────────────────────────── */}
       {showFilterModal && (
         <div className="routes-filter-overlay" onClick={closeFilterModal}>
           <div className="routes-filter-modal" onClick={(e) => e.stopPropagation()}>
 
-            {/* Header */}
             <div className="routes-filter-header">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color: "#22c55e", flexShrink: 0 }}>
                 <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -732,7 +592,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
 
             <div className="routes-filter-body">
 
-              {/* ── Status ── */}
+              {/* Status */}
               <div className="routes-filter-group">
                 <label className="routes-filter-label">Status</label>
                 <div className="routes-status-options">
@@ -748,27 +608,18 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                 </div>
               </div>
 
-              {/* ── Origin Cities ── */}
+              {/* Origin Cities */}
               <div className="routes-filter-group">
                 <label className="routes-filter-label">Origin Cities</label>
-                <CityAutocomplete
-                  onSelect={(city) => addCity("origins", city)}
-                  placeholder="Search and add a city..."
-                  excludes={filters.origins}
-                />
+                <CityAutocomplete onSelect={(city) => addCity("origins", city)} placeholder="Search and add a city..." excludes={filters.origins} />
                 {filters.origins.length > 0 && (
                   <div className="routes-chips-row">
                     {filters.origins.map((city) => (
                       <span key={city} className="routes-chip routes-chip--origin">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-                          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
-                        </svg>
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/></svg>
                         {city}
                         <button className="routes-chip-remove" onClick={() => removeCity("origins", city)}>
-                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none">
-                            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-                          </svg>
+                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>
                         </button>
                       </span>
                     ))}
@@ -776,27 +627,18 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                 )}
               </div>
 
-              {/* ── Destination Cities ── */}
+              {/* Destination Cities */}
               <div className="routes-filter-group">
                 <label className="routes-filter-label">Destination Cities</label>
-                <CityAutocomplete
-                  onSelect={(city) => addCity("destinations", city)}
-                  placeholder="Search and add a city..."
-                  excludes={filters.destinations}
-                />
+                <CityAutocomplete onSelect={(city) => addCity("destinations", city)} placeholder="Search and add a city..." excludes={filters.destinations} />
                 {filters.destinations.length > 0 && (
                   <div className="routes-chips-row">
                     {filters.destinations.map((city) => (
                       <span key={city} className="routes-chip routes-chip--dest">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-                          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
-                        </svg>
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/></svg>
                         {city}
                         <button className="routes-chip-remove" onClick={() => removeCity("destinations", city)}>
-                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none">
-                            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-                          </svg>
+                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>
                         </button>
                       </span>
                     ))}
@@ -804,27 +646,18 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                 )}
               </div>
 
-              {/* ── Waypoints / Stops ── */}
+              {/* Waypoints */}
               <div className="routes-filter-group">
                 <label className="routes-filter-label">Waypoints / Stops</label>
-                <CityAutocomplete
-                  onSelect={(city) => addCity("waypoints", city)}
-                  placeholder="Search and add a city..."
-                  excludes={filters.waypoints}
-                />
+                <CityAutocomplete onSelect={(city) => addCity("waypoints", city)} placeholder="Search and add a city..." excludes={filters.waypoints} />
                 {filters.waypoints.length > 0 && (
                   <div className="routes-chips-row">
                     {filters.waypoints.map((city) => (
                       <span key={city} className="routes-chip routes-chip--waypoint">
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
-                          <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-                          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
-                        </svg>
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/></svg>
                         {city}
                         <button className="routes-chip-remove" onClick={() => removeCity("waypoints", city)}>
-                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none">
-                            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-                          </svg>
+                          <svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/></svg>
                         </button>
                       </span>
                     ))}
@@ -832,32 +665,24 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                 )}
               </div>
 
-              {/* ── Date Range ── */}
+              {/* Date Range */}
               <div className="routes-filter-group">
                 <label className="routes-filter-label">Date Range</label>
                 <div className="routes-date-range">
                   <div className="routes-date-field">
                     <span className="routes-date-field-label">After</span>
-                    <input
-                      type="date"
-                      className="routes-filter-input"
-                      value={filters.afterDate}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, afterDate: e.target.value }))}
-                    />
+                    <input type="date" className="routes-filter-input" value={filters.afterDate}
+                      onChange={(e) => setFilters((prev) => ({ ...prev, afterDate: e.target.value }))} />
                   </div>
                   <div className="routes-date-field">
                     <span className="routes-date-field-label">Before</span>
-                    <input
-                      type="date"
-                      className="routes-filter-input"
-                      value={filters.beforeDate}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, beforeDate: e.target.value }))}
-                    />
+                    <input type="date" className="routes-filter-input" value={filters.beforeDate}
+                      onChange={(e) => setFilters((prev) => ({ ...prev, beforeDate: e.target.value }))} />
                   </div>
                 </div>
               </div>
 
-              {/* ── Available Capacity ── */}
+              {/* Capacity */}
               <div className="routes-filter-group">
                 <label className="routes-filter-label">Available Capacity (tonnes)</label>
                 <div className="routes-capacity-row">
@@ -865,35 +690,21 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ color: "#22c55e", flexShrink: 0 }}>
                       <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      className="routes-capacity-input"
-                      placeholder="Min"
-                      value={filters.capacityMin}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, capacityMin: e.target.value }))}
-                    />
+                    <input type="number" min="0" step="0.5" className="routes-capacity-input" placeholder="Min"
+                      value={filters.capacityMin} onChange={(e) => setFilters((prev) => ({ ...prev, capacityMin: e.target.value }))} />
                   </div>
                   <span className="routes-capacity-sep">–</span>
                   <div className="routes-capacity-box">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ color: "#22c55e", flexShrink: 0 }}>
                       <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.5"
-                      className="routes-capacity-input"
-                      placeholder="Max"
-                      value={filters.capacityMax}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, capacityMax: e.target.value }))}
-                    />
+                    <input type="number" min="0" step="0.5" className="routes-capacity-input" placeholder="Max"
+                      value={filters.capacityMax} onChange={(e) => setFilters((prev) => ({ ...prev, capacityMax: e.target.value }))} />
                   </div>
                 </div>
               </div>
 
-              {/* ── Vehicle Types ── */}
+              {/* Vehicle Types */}
               <div className="routes-filter-group">
                 <label className="routes-filter-label">
                   Category
@@ -922,8 +733,18 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
 
             {/* Footer */}
             <div className="routes-filter-footer">
+              {/* Clear: reset state + re-fetch all */}
               <button className="routes-filter-clear" onClick={clearFilters}>Clear All</button>
-              <button className="routes-filter-apply" onClick={applyFilters}>Apply Filters</button>
+              {/* Apply: close modal + fetch with current filters */}
+              <button
+                className="routes-filter-apply"
+                onClick={() => {
+                  closeFilterModal();
+                  fetchRoutes(filters); // ← sends filters to backend
+                }}
+              >
+                Apply Filters
+              </button>
             </div>
           </div>
         </div>

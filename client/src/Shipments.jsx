@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef, useCallback } from "react";
+import React, { useMemo, useState, useRef, useCallback, useEffect } from "react";
 import {
   Bell, Home, Truck, Navigation, User, Plus, SlidersHorizontal,
   MapPin, X, ChevronUp, ChevronDown, Tag, Weight, Package,
@@ -119,6 +119,34 @@ const formatCreatedAt = (createdAt) => {
     if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
     return date.toLocaleDateString();
   } catch { return "Recently"; }
+};
+
+// ─── normalizeShipment (moved out of useEffect so fetchShipments can use it) ──
+const normalizeShipment = (item, index, fallbackName) => {
+  const routeParts = String(item?.route || item?.routeName || "").split(/->|→|-/).map((p) => p.trim());
+  return {
+    id:                 item?.shipment_ID || item?.id || item?._id || `${index}`,
+    ownerId:            item?.user?.id || null,
+    ownerPhoto:         item?.user?.profile_Photo || "",
+    name:               item?.user?.individual?.full_Name || item?.user?.business?.business_Name || fallbackName,
+    time:               item?.createdAtLabel || formatCreatedAt(item?.createdAt),
+    createdAtValue:     parseItemDateValue(item?.createdAt),
+    price:              item?.priceLabel || (item?.price != null ? `${item.price} DA` : "Price not specified"),
+    priceValue:         parsePriceValue(item?.price ?? item?.priceLabel),
+    origin:             item?.origin || item?.pickupAddress || routeParts[0] || "Origin not specified",
+    destination:        item?.destination || item?.dropoffAddress || routeParts[1] || "Destination not specified",
+    waypoints:          Array.isArray(item?.waypoints) ? item.waypoints : [],
+    productType:        item?.productType || item?.category || item?.cargoType || "",
+    vehicleType:        item?.vehicleType || "",
+    weight:             item?.weightLabel || (item?.weight != null ? `${item.weight}${item?.weightUnit ? ` ${item.weightUnit}` : " kg"}` : ""),
+    weightValue:        parsePriceValue(item?.weight),
+    quantity:           item?.quantity != null ? Number(item.quantity) : null,
+    size:               item?.size     != null ? Number(item.size)     : null,
+    date:               item?.date || item?.pickupDate || "",
+    dateValue:          parseItemDateValue(item?.date || item?.pickupDate),
+    status:             String(item?.status || "active").toLowerCase(),
+    specialInformation: item?.special_Information || "",
+  };
 };
 
 // ─── Initial State ────────────────────────────────────────────────────────────
@@ -323,106 +351,40 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
 
   useEffect(() => { if (error) toastError(error); }, [error]);
 
-  useEffect(() => {
-    let isMounted = true;
+  // ─── Single fetch function — called on mount AND on "Apply Filters" ──────────
+  // Pass no argument (or INITIAL_FILTERS) to get all shipments.
+  // Pass the current filters object to let the backend filter.
+  const fetchShipments = useCallback(async (activeFilters = INITIAL_FILTERS) => {
+    setIsLoading(true);
+    setError("");
+
     const storedUser   = JSON.parse(localStorage.getItem("user") || "{}");
     const fallbackName = storedUser?.full_Name || storedUser?.business_Name || storedUser?.name;
 
-    const normalizeShipment = (item, index) => {
-      const routeParts = String(item?.route || item?.routeName || "").split(/->|→|-/).map((p) => p.trim());
-      return {
-        id:              item?.shipment_ID || item?.id || item?._id || `${index}`,
-        ownerId:         item?.user?.id || null,
-        ownerPhoto:      item?.user?.profile_Photo || "",
-        name:            item?.user?.individual?.full_Name || item?.user?.business?.business_Name || fallbackName,
-        time:            item?.createdAtLabel || formatCreatedAt(item?.createdAt),
-        createdAtValue:  parseItemDateValue(item?.createdAt),
-        price:           item?.priceLabel || (item?.price != null ? `${item.price} DA` : "Price not specified"),
-        priceValue:      parsePriceValue(item?.price ?? item?.priceLabel),
-        origin:          item?.origin || item?.pickupAddress || routeParts[0] || "Origin not specified",
-        destination:     item?.destination || item?.dropoffAddress || routeParts[1] || "Destination not specified",
-        waypoints:       Array.isArray(item?.waypoints) ? item.waypoints : [],
-        productType:     item?.productType || item?.category || item?.cargoType || "",
-        vehicleType:     item?.vehicleType || "",
-        weight:          item?.weightLabel || (item?.weight != null ? `${item.weight}${item?.weightUnit ? ` ${item.weightUnit}` : " kg"}` : ""),
-        weightValue:     parsePriceValue(item?.weight),
-        quantity:        item?.quantity != null ? Number(item.quantity) : null,
-        size:            item?.size     != null ? Number(item.size)     : null,
-        date:            item?.date || item?.pickupDate || "",
-        dateValue:       parseItemDateValue(item?.date || item?.pickupDate),
-        status:          String(item?.status || "active").toLowerCase(),
-        specialInformation: item?.special_Information || "",
-      };
-    };
+    try {
+      // getShipments() now accepts a filters object and builds the query string internally
+      const list = await getShipments(activeFilters);
+      setShipments(list.map((item, index) => normalizeShipment(item, index, fallbackName)));
+    } catch {
+      setError("Could not load shipments right now.");
+      setShipments([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
 
-    const fetchShipments = async () => {
-      setIsLoading(true); setError("");
-      try {
-        const token = localStorage.getItem("token");
-        const list  = await getShipments(token);
-        if (!isMounted) return;
-        setShipments(list.map(normalizeShipment));
-      } catch {
-        if (!isMounted) return;
-        setError("Could not load shipments right now.");
-        setShipments([]);
-      } finally { if (isMounted) setIsLoading(false); }
-    };
+  // ─── On mount (and whenever refreshKey changes): fetch all, no filters ───────
+  useEffect(() => {
     fetchShipments();
-    return () => { isMounted = false; };
-  }, [refreshKey]);
+  }, [refreshKey, fetchShipments]);
 
+  // ─── processedShipments: now ONLY handles tab filtering ─────────────────────
+  // All other filtering (price, city, cargo, date, weight, size) is done by the
+  // backend. We no longer filter client-side.
   const processedShipments = useMemo(() => {
-    let list = [...shipments];
-    if (activeTab !== "all") list = list.filter((s) => s.status === activeTab);
-    if (filters.status)      list = list.filter((s) => s.status === filters.status);
-
-    if (filters.origins.length > 0)
-      list = list.filter((s) => filters.origins.some((o) => s.origin?.toLowerCase().includes(o.toLowerCase())));
-    if (filters.destinations.length > 0)
-      list = list.filter((s) => filters.destinations.some((d) => s.destination?.toLowerCase().includes(d.toLowerCase())));
-    if (filters.waypoints.length > 0)
-      list = list.filter((s) =>
-        filters.waypoints.some((w) =>
-          s.waypoints?.some((sw) => sw.toLowerCase().includes(w.toLowerCase())) ||
-          s.origin?.toLowerCase().includes(w.toLowerCase()) ||
-          s.destination?.toLowerCase().includes(w.toLowerCase())
-        )
-      );
-    if (filters.productTypes.length > 0)
-      list = list.filter((s) => filters.productTypes.some((pt) => s.productType?.toLowerCase().includes(pt.toLowerCase())));
-    if (filters.vehicleTypes.length > 0)
-      list = list.filter((s) => filters.vehicleTypes.some((vt) => s.vehicleType?.toLowerCase().includes(vt.toLowerCase())));
-
-    if (filters.priceMin > 0)               list = list.filter((s) => s.priceValue == null || s.priceValue >= filters.priceMin);
-    if (filters.priceMax < MAX_PRICE_LIMIT) list = list.filter((s) => s.priceValue == null || s.priceValue <= filters.priceMax);
-    if (filters.minQuantity !== "") list = list.filter((s) => s.quantity    == null || s.quantity    >= Number(filters.minQuantity));
-    if (filters.maxQuantity !== "") list = list.filter((s) => s.quantity    == null || s.quantity    <= Number(filters.maxQuantity));
-    if (filters.minWeight   !== "") list = list.filter((s) => s.weightValue == null || s.weightValue >= Number(filters.minWeight));
-    if (filters.maxWeight   !== "") list = list.filter((s) => s.weightValue == null || s.weightValue <= Number(filters.maxWeight));
-    if (filters.minSize     !== "") list = list.filter((s) => s.size        == null || s.size        >= Number(filters.minSize));
-    if (filters.maxSize     !== "") list = list.filter((s) => s.size        == null || s.size        <= Number(filters.maxSize));
-
-    const afterMs  = filters.afterDate  ? new Date(filters.afterDate  + "T00:00:00").getTime() : null;
-    const beforeMs = filters.beforeDate ? new Date(filters.beforeDate + "T23:59:59").getTime() : null;
-    if (afterMs  != null) list = list.filter((s) => s.dateValue == null || s.dateValue >= afterMs);
-    if (beforeMs != null) list = list.filter((s) => s.dateValue == null || s.dateValue <= beforeMs);
-
-    const dir = sort.dir === "asc" ? 1 : -1;
-    list.sort((a, b) => {
-      let va, vb;
-      switch (sort.field) {
-        case "price":        va = a.priceValue     ?? -Infinity; vb = b.priceValue     ?? -Infinity; break;
-        case "createdAt":    va = a.createdAtValue ?? 0;         vb = b.createdAtValue ?? 0;         break;
-        case "shippingDate": va = a.dateValue      ?? 0;         vb = b.dateValue      ?? 0;         break;
-        case "quantity":     va = a.quantity        ?? -Infinity; vb = b.quantity        ?? -Infinity; break;
-        case "size":         va = a.size            ?? -Infinity; vb = b.size            ?? -Infinity; break;
-        default: return 0;
-      }
-      return va < vb ? -dir : va > vb ? dir : 0;
-    });
-    return list;
-  }, [shipments, filters, sort, activeTab]);
+    if (activeTab === "all") return shipments;
+    return shipments.filter((s) => s.status === activeTab);
+  }, [shipments, activeTab]);
 
   const toggleArray   = useCallback((key, val) =>
     setFilters((p) => ({ ...p, [key]: p[key].includes(val) ? p[key].filter((v) => v !== val) : [...p[key], val] })), []);
@@ -430,7 +392,11 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
     setFilters((p) => ({ ...p, [key]: p[key].includes(val) ? p[key] : [...p[key], val] })), []);
   const removeFromArr = useCallback((key, val) =>
     setFilters((p) => ({ ...p, [key]: p[key].filter((v) => v !== val) })), []);
-  const clearFilters  = () => setFilters(INITIAL_FILTERS);
+
+  const clearFilters = useCallback(() => {
+    setFilters(INITIAL_FILTERS);
+    fetchShipments(INITIAL_FILTERS); // immediately re-fetch all with no filters
+  }, [fetchShipments]);
 
   const hasActiveFilters = useMemo(() => (
     filters.origins.length > 0 || filters.destinations.length > 0 || filters.waypoints.length > 0 ||
@@ -441,13 +407,14 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
     filters.afterDate || filters.beforeDate
   ), [filters]);
 
-  const handleNav     = (tab) => {
+  const handleNav = (tab) => {
     setActiveNav(tab);
     if (tab === "home")    onNavigate("dashboard");
     if (tab === "routes")  onNavigate("routes");
     if (tab === "profile") onNavigate("profile");
   };
-  const toggleSortDir = () => setSort((s) => ({ ...s, dir: s.dir === "asc" ? "desc" : "asc" }));
+
+  const toggleSortDir  = () => setSort((s) => ({ ...s, dir: s.dir === "asc" ? "desc" : "asc" }));
   const ActiveSortIcon = SORT_FIELDS.find((f) => f.value === sort.field)?.Icon || ArrowUpDown;
 
   return (
@@ -718,7 +685,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               <MultiCitySelector label="Waypoints / Stops" selected={filters.waypoints}
                 onAdd={(c) => addToArray("waypoints",c)} onRemove={(c) => removeFromArr("waypoints",c)} type="waypoint" />
 
-              {/* Vehicle types available */}
+              {/* Vehicle types */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
                   <Truck size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
@@ -741,7 +708,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                 </div>
               </div>
 
-              {/* ── Category (merged cargo + vehicle) ── */}
+              {/* Category */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
                   <Tag size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
@@ -840,10 +807,18 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
             </div>
 
             <div className="shipments-filter-footer">
+              {/* Clear: reset filters state + re-fetch all */}
               <button className="shipments-filter-clear" onClick={clearFilters}>
                 <X size={14} /> Clear All
               </button>
-              <button className="shipments-filter-apply" onClick={() => setShowFilterModal(false)}>
+              {/* Apply: close modal + fetch with current filters */}
+              <button
+                className="shipments-filter-apply"
+                onClick={() => {
+                  setShowFilterModal(false);
+                  fetchShipments(filters); // ← sends filters to backend
+                }}
+              >
                 <CheckCircle2 size={14} /> Apply
               </button>
             </div>
