@@ -31,6 +31,7 @@ enum Statustype {
   ACTIVE
   SUSPENDED
 }
+
 model User {
   id            Int      @id @default(autoincrement())
   email         String   @unique @db.VarChar(50)
@@ -66,7 +67,7 @@ model Individual {
   user      User   @relation(fields: [user_ID], references: [id])
 
   full_Name String
-  nin       String @unique
+  nin       String @unique @db.VarChar(18)
   location  String
 }
 
@@ -75,23 +76,25 @@ model Business {
   user          User     @relation(fields: [user_ID], references: [id])
 
   business_Name String
-  rc_Number     String   @unique
+  rc_Number     String   @unique @db.VarChar(12)
   form          String
-  nif           Int
-  nis           Int
+  nif           String   @db.VarChar(15)
+  nis           String   @db.VarChar(15)
   locations     String[]
+  
 }
 
 model Vehicle {
-  plate_Number  Int     @id
+  plate_Number  String  @id @db.VarChar(12)
   vehicle_Name  String  
   type          String?
   color         String?
   year          Int?
-  capacity      Int
+  capacity      Float
+  size          Float
   photo         String
   deleted_at    DateTime?
-  
+  status        String  // Used - Available
   user_ID       Int
   user          User    @relation(fields: [user_ID], references: [id])
 
@@ -120,7 +123,7 @@ model Route {
   user              User    @relation(fields: [user_ID], references: [id])
   
 
-  vehicle_plate     Int
+  vehicle_plate     String  @db.VarChar(12)
   vehicle           Vehicle    @relation(fields: [vehicle_plate], references: [plate_Number])
 
 }
@@ -129,12 +132,14 @@ model Route {
 model Shipment {
   shipment_ID         Int     @id @default(autoincrement())
   title               String?
-  category            String?
+  product_Type        String?
+  possible_Veh        String?
   photo               String? @db.Text
   origin              String  
   destination         String  
   volume              Float
-  weight              Float                    
+  weight              Float 
+  quantity            Int                   
   price               Float   @default(0)
   date                String  @db.VarChar(11) 
   time                String? @db.VarChar(5)
