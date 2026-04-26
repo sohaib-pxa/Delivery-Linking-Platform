@@ -2,9 +2,7 @@ const { StatusCodes } = require('http-status-codes');
 const prisma = require('../config/prismaClient');
 const AppError = require('../utils/AppError');
 
-// Express gives a plain string when one value is sent, an array when multiple
-// are sent. [].concat(x) normalises both cases into an array so Prisma's
-// { in: [...] } always receives String[] instead of a bare String.
+
 const toArray = (x) => x ? [].concat(x) : null
 
 const filterShipments = async (req,res,next) => {
@@ -14,8 +12,8 @@ const filterShipments = async (req,res,next) => {
     const where = {}
 
     if (status)          where.status          = status
-    if (productTypes)    where.productTypes    = { in: toArray(productTypes) }
-    if (possibleVehicles)where.possibleVehicles= { in: toArray(possibleVehicles) }
+    if (productTypes)    where.product_Type    = { in: toArray(productTypes) }
+    if (possibleVehicles)where.possible_Veh = { in: toArray(possibleVehicles) }
     if (origins)         where.origin          = { in: toArray(origins) }
     if (destinations)    where.destination     = { in: toArray(destinations) }
     
@@ -57,8 +55,12 @@ const filterShipments = async (req,res,next) => {
     
 }
 
+// Add Filter For Capacity in filterRoutes + Solve Vehicle Type (this two are related to the vehicles, not routes)
+// Change The Status definition in all the app
+
+
 const filterRoutes = async (req,res,next) => {
-    const {status, vehicleType,
+    const { status, vehicleType, minCapacity, maxCapacity,
         origins, destinations, waypoints, region, beforeDate, afterDate, sortBy, sortOrder } = req.query
 
     const where = {}
@@ -66,17 +68,23 @@ const filterRoutes = async (req,res,next) => {
     if (status)  where.status = status
     if (region)  where.region = region
 
-    // vehicleType also comes in as a string or array depending on how many
-    // values are sent — normalise to array and use { in: [...] } for consistency
-    if (vehicleType) where.vehicleType = { in: toArray(vehicleType) }
+    if (vehicleType || minCapacity || maxCapacity) where.vehicle = {
+            ...(vehicleType && { type: { in: toArray(vehicleType) } }),
+            ...(( minCapacity || maxCapacity) && {
+                capacity: {
+                    ...(minCapacity && { gte: parseFloat(minCapacity) }),
+                    ...(maxCapacity && { lte: parseFloat(maxCapacity) }),
+                }
+            }),
+        }
 
-    if (waypoints)    where.waypoints   = { in: toArray(waypoints) }
+    if (waypoints)    where.waypoints   = { hasSome: toArray(waypoints) }
     if (origins)      where.origin      = { in: toArray(origins) }
     if (destinations) where.destination = { in: toArray(destinations) }
 
     if (beforeDate || afterDate) where.date = {
-        ...(afterDate  && { gte: afterDate }),
-        ...(beforeDate && { lte: beforeDate }),
+        ...(afterDate  && { gte: new Date(afterDate) }),
+        ...(beforeDate && { lte: new Date(beforeDate) }),
     }
     
     const orderBy = sortBy ? {[sortBy]: sortOrder || 'asc'} : {createdAt: 'desc'}
