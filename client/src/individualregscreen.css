@@ -1,25 +1,28 @@
-/* individualregscreen.css - Dark/Light theme + Desktop redesign */
+/* individualregscreen.css - Dark navy theme + Desktop split layout */
 
-/* ---- Theme variables (light = default, .dark-mode overrides) ---- */
 :root {
   --bg-primary: #ffffff;
-  --bg-secondary: #f5f6f3;
-  --text-primary: #0a0a0a;
+  --bg-secondary: #f8fafc;
+  --text-primary: #0a1628;
   --text-secondary: #6b7280;
   --border-color: #e5e7eb;
   --button-secondary-bg: #f3f4f6;
   --button-secondary-hover: #e5e7eb;
   --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.08);
+  --brand-green: #22c55e;
+  --brand-green-dark: #16a34a;
+  --brand-green-darker: #15803d;
+  --brand-green-hover: #16a34a;
 }
 body.dark-mode {
-  --bg-primary: #0a0a0a;
-  --bg-secondary: #111111;
+  --bg-primary: #0a1628;
+  --bg-secondary: #11203a;
   --text-primary: #ffffff;
-  --text-secondary: #9ca3af;
-  --border-color: #2a2a2a;
+  --text-secondary: #94a3b8;
+  --border-color: #1e3556;
   --button-secondary-bg: rgba(255, 255, 255, 0.06);
   --button-secondary-hover: rgba(255, 255, 255, 0.12);
-  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
 }
 
 .ir-screen {
@@ -34,6 +37,7 @@ body.dark-mode {
 
 .ir-card {
   background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
   border-radius: 20px;
   padding: 28px 24px 24px;
   width: 100%;
@@ -41,6 +45,7 @@ body.dark-mode {
   box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
+  position: relative;
   opacity: 0;
   transform: translateY(16px);
   transition: opacity 0.35s ease, transform 0.35s ease,
@@ -79,7 +84,6 @@ body.dark-mode {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
-  transition: color 0.3s ease;
 }
 
 .ir-section-tag {
@@ -90,18 +94,17 @@ body.dark-mode {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  transition: color 0.3s ease;
 }
 .ir-step-tag {
-  background: #dcfce7;
-  color: #16a34a;
+  background: rgba(34, 197, 94, 0.18);
+  color: #22c55e;
   font-size: 10px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 20px;
   letter-spacing: 0.04em;
 }
-.dark-mode .ir-step-tag { background: #166534; color: #86efac; }
+.dark-mode .ir-step-tag { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
 
 .ir-progress-track {
   width: 100%;
@@ -110,7 +113,6 @@ body.dark-mode {
   border-radius: 10px;
   margin-bottom: 20px;
   overflow: hidden;
-  transition: background-color 0.3s ease;
 }
 .ir-progress-bar {
   height: 100%;
@@ -125,14 +127,12 @@ body.dark-mode {
   color: var(--text-primary);
   margin: 0 0 6px;
   letter-spacing: -0.3px;
-  transition: color 0.3s ease;
 }
 .ir-subtitle {
   font-size: 13px;
   color: var(--text-secondary);
   margin: 0 0 24px;
   line-height: 1.55;
-  transition: color 0.3s ease;
 }
 
 .ir-field-group {
@@ -145,7 +145,6 @@ body.dark-mode {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
-  transition: color 0.3s ease;
 }
 
 .ir-input {
@@ -157,17 +156,15 @@ body.dark-mode {
   color: var(--text-primary);
   outline: none;
   background: var(--bg-primary);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease,
-    background 0.2s ease, color 0.3s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   box-sizing: border-box;
 }
+body.dark-mode .ir-input { background: #0e2138; }
 .ir-input::placeholder { color: var(--text-secondary); opacity: 0.7; }
 .ir-input:focus {
   border-color: #22c55e;
-  background: var(--bg-secondary);
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
 }
-.dark-mode .ir-input:focus { box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25); }
 .ir-input--error {
   border-color: #ef4444 !important;
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
@@ -192,13 +189,14 @@ body.dark-mode {
   gap: 3px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
+body.dark-mode .ir-upload-box { background: #0e2138; }
 .ir-upload-box:hover {
   border-color: #22c55e;
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
 .ir-upload-main { color: var(--text-primary); font-size: 14px; font-weight: 600; }
 .ir-upload-sub { color: var(--text-secondary); font-size: 12px; }
-.ir-upload-selected { margin-top: 2px; color: #16a34a; font-size: 12px; font-weight: 600; }
+.ir-upload-selected { margin-top: 2px; color: #22c55e; font-size: 12px; font-weight: 600; }
 
 .ir-error {
   font-size: 11.5px;
@@ -215,17 +213,17 @@ body.dark-mode {
 .ir-next-btn {
   width: 100%;
   background: linear-gradient(135deg, #22c55e, #16a34a);
-  color: #fff;
+  color: #ffffff;
   border: none;
   border-radius: 14px;
   padding: 15px;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 6px 20px rgba(34, 197, 94, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
-.ir-next-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4); }
+.ir-next-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(34, 197, 94, 0.45); filter: brightness(1.05); }
 .ir-next-btn:active { transform: scale(0.97); box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3); }
 .ir-next-btn:disabled { opacity: 0.7; cursor: not-allowed; }
 
@@ -234,7 +232,6 @@ body.dark-mode {
   margin-top: 14px;
   font-size: 13px;
   color: var(--text-secondary);
-  transition: color 0.3s ease;
 }
 .ir-login-link {
   background: none;
@@ -245,10 +242,13 @@ body.dark-mode {
   font-size: 13px;
   padding: 0;
   font-family: 'DM Sans', sans-serif;
-  transition: color 0.15s ease;
   text-decoration: underline;
 }
 .ir-login-link:hover { color: #16a34a; }
+
+/* Hidden by default — shown only on desktop */
+.ir-theme-toggle-floating { display: none; }
+.ir-brand-panel { display: none; }
 
 /* ============================================================
    DESKTOP REDESIGN ( ≥ 992px )
@@ -260,136 +260,139 @@ body.dark-mode {
   }
 
   .ir-screen {
-    align-items: flex-start;
+    align-items: stretch;
+    justify-content: stretch;
     padding: 0;
     min-height: 100vh;
-    background:
-      radial-gradient(circle at 15% 20%, rgba(34, 197, 94, 0.07), transparent 45%),
-      radial-gradient(circle at 85% 80%, rgba(34, 197, 94, 0.05), transparent 50%),
-      var(--bg-primary);
+    background: var(--bg-primary);
     position: relative;
   }
-  body.dark-mode .ir-screen { background:
-    radial-gradient(circle at 15% 20%, rgba(34, 197, 94, 0.07), transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(34, 197, 94, 0.05), transparent 50%),
-    #000000;
-  }
-
-  .ir-screen::before {
-    content: "Weeslie";
-    position: absolute;
-    top: 28px;
-    left: 40px;
-    font-size: 22px;
-    font-weight: 800;
-    color: #22ff66;
-    letter-spacing: -0.5px;
-    z-index: 5;
-    pointer-events: none;
-  }
+  body.dark-mode .ir-screen { background: #0a1628; }
 
   .ir-card {
-    margin-top: 96px;
-    margin-bottom: 48px;
-    max-width: 760px;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: 18px;
-    padding: 56px 120px 48px;
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.15),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    margin: 0;
+    max-width: none;
+    width: 100%;
+    min-height: 100vh;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    background: var(--bg-primary);
+    box-shadow: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
   }
-  body.dark-mode .ir-card {
-    background: #0a0a0a;
-    border-color: rgba(255, 255, 255, 0.05);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6),
-      inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  }
+  body.dark-mode .ir-card { background: #0a1628; }
 
-  .ir-header {
+  /* Floating toggle visible on desktop, top-right */
+  .ir-theme-toggle-floating {
+    display: block;
     position: fixed;
     top: 20px;
-    right: 32px;
-    margin: 0;
-    background: transparent;
-    z-index: 10;
+    right: 24px;
+    z-index: 50;
   }
-  .ir-header .ir-back-btn,
-  .ir-header .ir-step-label { display: none; }
 
+  .ir-brand-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #2f6a45;
+    color: #ffffff;
+    padding: 64px 56px;
+    position: relative;
+    overflow: hidden;
+  }
+  body.dark-mode .ir-brand-panel {
+    background: linear-gradient(180deg, #2f6a45 0%, #1f5d3a 100%);
+  }
+
+  .ir-brand-icon { width: 44px; height: 44px; margin-bottom: 18px; opacity: 0.95; }
+  .ir-brand-title {
+    font-size: 28px; font-weight: 800; letter-spacing: -0.5px;
+    margin: 0 0 18px; color: #ffffff;
+  }
+  .ir-brand-tagline {
+    max-width: 420px; font-size: 14px; line-height: 1.65;
+    color: rgba(255, 255, 255, 0.82); margin: 0 0 40px;
+  }
+  .ir-brand-truck {
+    width: 100%; max-width: 360px; height: auto;
+    display: block; margin: 8px auto 32px;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.25));
+  }
+  .ir-brand-footer { margin-top: auto; font-size: 13px; color: rgba(255, 255, 255, 0.78); }
+  .ir-brand-footer-link {
+    background: none; border: none; color: #ffffff;
+    font-weight: 700; cursor: pointer; padding: 0 0 0 6px;
+    font-family: inherit; font-size: 13px;
+  }
+  .ir-brand-footer-link:hover { text-decoration: underline; }
+
+  /* Hide mobile-only bits on desktop */
+  .ir-header,
   .ir-section-tag,
-  .ir-progress-track { display: none; }
+  .ir-progress-track,
+  .ir-login-text { display: none; }
 
-  .ir-title {
-    text-align: center;
-    font-size: 28px;
-    color: #d4a73a;
-    margin-bottom: 8px;
+  .ir-form-panel {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 80px 88px; background: var(--bg-primary); min-width: 0;
   }
-  .ir-title::before { content: "Create "; }
+  body.dark-mode .ir-form-panel { background: #0a1628; }
 
-  .ir-subtitle {
-    text-align: center;
-    font-size: 14px;
-    color: var(--text-secondary);
-    margin-bottom: 36px;
+  .ir-form-panel .ir-title {
+    text-align: left; font-size: 32px; font-weight: 800;
+    color: var(--text-primary); margin: 0 0 6px; letter-spacing: -0.5px;
   }
-
-  .ir-label {
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-size: 11px;
-    color: var(--text-secondary);
-    font-weight: 700;
+  .ir-form-panel .ir-subtitle {
+    text-align: left; font-size: 14px; color: var(--text-secondary); margin: 0 0 28px;
   }
-
-  .ir-input {
-    background: transparent;
-    border: 1px solid var(--border-color);
-    border-radius: 999px;
-    padding: 14px 22px;
-    font-size: 14px;
+  .ir-form-panel .ir-label {
+    font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;
   }
-  .ir-input:focus {
-    border-color: #22c55e;
-    background: rgba(34, 197, 94, 0.04);
+  .ir-form-panel .ir-field-group { margin-bottom: 18px; gap: 6px; }
+  .ir-form-panel .ir-input {
+    background: var(--bg-primary); border: 1.5px solid var(--border-color);
+    border-radius: 10px; padding: 13px 16px; font-size: 14px;
+  }
+  body.dark-mode .ir-form-panel .ir-input { background: #0e2138; }
+  .ir-form-panel .ir-input:focus {
+    border-color: #22c55e; background: var(--bg-primary);
     box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
   }
+  body.dark-mode .ir-form-panel .ir-input:focus { background: #0e2138; }
 
-  .ir-field-group { margin-bottom: 18px; gap: 8px; }
-
-  .ir-upload-box {
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-    border: 1px dashed var(--border-color);
-    border-radius: 999px;
-    padding: 12px 22px;
-    background: transparent;
+  .ir-form-panel .ir-upload-box {
+    flex-direction: row; align-items: center; gap: 14px;
+    border: 1.5px dashed var(--border-color); border-radius: 10px;
+    padding: 13px 16px; background: var(--bg-primary);
   }
-  .ir-upload-main { color: #22c55e; font-size: 13px; font-weight: 700; }
-  .ir-upload-sub { color: var(--text-secondary); font-size: 13px; font-weight: 400; }
+  body.dark-mode .ir-form-panel .ir-upload-box { background: #0e2138; }
+  .ir-form-panel .ir-upload-main { color: #22c55e; font-size: 13px; font-weight: 700; }
+  .ir-form-panel .ir-upload-sub { color: var(--text-secondary); font-size: 12px; }
 
-  .ir-spacer { display: none; }
+  .ir-form-panel .ir-spacer { display: none; }
 
-  .ir-next-btn {
-    margin-top: 16px;
-    background: #1f5d3a;
-    border-radius: 999px;
-    padding: 16px;
-    font-size: 13px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    box-shadow: 0 8px 24px rgba(31, 93, 58, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  .ir-form-panel .ir-next-btn {
+    margin-top: 14px;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #ffffff;
+    border-radius: 10px; padding: 15px; font-size: 15px;
+    font-weight: 700; letter-spacing: 0; text-transform: none;
+    box-shadow: 0 6px 18px rgba(34, 197, 94, 0.35);
   }
-  .ir-next-btn:hover {
-    background: #246a44;
-    box-shadow: 0 10px 28px rgba(31, 93, 58, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  .ir-form-panel .ir-next-btn:hover {
+    transform: translateY(-1px); filter: brightness(1.05);
+    box-shadow: 0 8px 22px rgba(34, 197, 94, 0.45);
   }
 
-  .ir-login-text { margin-top: 22px; color: var(--text-secondary); font-size: 13px; }
-  .ir-login-link { color: var(--text-primary); text-decoration: underline; }
-  .ir-login-link:hover { color: #22c55e; }
+  @media (max-width: 1180px) {
+    .ir-brand-panel { padding: 56px 36px; }
+    .ir-form-panel { padding: 64px 56px; }
+  }
 }

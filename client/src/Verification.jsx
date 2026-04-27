@@ -21,7 +21,7 @@ export default function Verification({ onBack, onSuccess }) {
 
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
-    setUserEmail(user.email || "your@email.com");
+    setUserEmail(user.email || "");
   }, []);
 
   useEffect(() => {
@@ -87,6 +87,29 @@ export default function Verification({ onBack, onSuccess }) {
       inputsRef.current[index - 1]?.focus();
   };
 
+  const handleSendEmail = async () => {
+    if (!userEmail) {
+      showError("Please enter your email address.");
+      return;
+    }
+    setResending(true);
+    try {
+      const data = await resendVerificationCode(userEmail);
+      if (data?.success) {
+        setTimeLeft(60);
+        setCode(["", "", "", "", "", ""]);
+        toastSuccess("Code sent", { description: "A verification code has been sent to your email." });
+        setTimeout(() => inputsRef.current[0]?.focus(), 100);
+      } else {
+        showError(data?.message || "Failed to send code");
+      }
+    } catch (err) {
+      showError("Could not send code. Try again later.");
+    } finally {
+      setResending(false);
+    }
+  };
+
   const handleResend = async () => {
     if (timeLeft > 0) return;
     setResending(true);
@@ -110,80 +133,36 @@ export default function Verification({ onBack, onSuccess }) {
   const allFilled = code.every(d => d !== "");
 
   return (
-    <div className={`vf-screen ${mounted ? "vf-screen--visible" : ""}`}>
-      {/* ===== DESKTOP-ONLY decorative shapes ===== */}
-      <div className="vf-deco vf-deco--diamond-lg" aria-hidden="true" />
-      <div className="vf-deco vf-deco--dot-green" aria-hidden="true" />
-      <div className="vf-deco vf-deco--corner" aria-hidden="true" />
-      <div className="vf-deco vf-deco--dots-grid" aria-hidden="true" />
-      <div className="vf-deco vf-deco--leaf" aria-hidden="true" />
-      <div className="vf-deco vf-deco--square-rot" aria-hidden="true" />
-      <div className="vf-deco vf-deco--line" aria-hidden="true" />
-      <div className="vf-deco vf-deco--dot-tan" aria-hidden="true" />
-      <div className="vf-deco vf-deco--star" aria-hidden="true" />
-      <div className="vf-deco vf-deco--triangle" aria-hidden="true" />
-      <div className="vf-deco vf-deco--ring" aria-hidden="true" />
-      <div className="vf-deco vf-deco--plus-1" aria-hidden="true">+</div>
-      <div className="vf-deco vf-deco--plus-2" aria-hidden="true">+</div>
-      <div className="vf-deco vf-deco--plus-3" aria-hidden="true">+</div>
-
-      {/* ===== DESKTOP-ONLY delivery-truck themed motifs ===== */}
-      <div className="vf-deco vf-deco--truck" aria-hidden="true">
-        <svg viewBox="0 0 64 32" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <rect x="1" y="8" width="32" height="16" rx="1" />
-          <path d="M33 14 L45 14 L52 20 L52 24 L33 24 Z" />
-          <circle cx="12" cy="26" r="3.5" fill="none" />
-          <circle cx="44" cy="26" r="3.5" fill="none" />
-        </svg>
-      </div>
-
-      <div className="vf-deco vf-deco--package vf-deco--package-1" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M3 7 L12 3 L21 7 L21 17 L12 21 L3 17 Z" />
-          <path d="M3 7 L12 11 L21 7 M12 11 L12 21" />
-        </svg>
-      </div>
-
-      <div className="vf-deco vf-deco--package vf-deco--package-2" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M3 7 L12 3 L21 7 L21 17 L12 21 L3 17 Z" />
-          <path d="M3 7 L12 11 L21 7 M12 11 L12 21" />
-        </svg>
-      </div>
-
-      <div className="vf-deco vf-deco--pin" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-          <path d="M12 2 C7.5 2 4 5.5 4 10 C4 16 12 22 12 22 C12 22 20 16 20 10 C20 6.5 16.5 2 12 2 Z" />
-          <circle cx="12" cy="10" r="3" />
-        </svg>
-      </div>
-
-      <div className="vf-deco vf-deco--route" aria-hidden="true">
-        <svg viewBox="0 0 120 40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 4">
-          <path d="M2 20 Q30 2, 60 20 T118 20" />
-        </svg>
-      </div>
-
-      <div className="vf-deco vf-deco--speed" aria-hidden="true">
-        <span></span><span></span><span></span>
-      </div>
-
+    <div className="vf-screen">
       {/* ===== DESKTOP-ONLY top bar ===== */}
-      <header className="vf-desktop-topbar">
-        <div className="vf-brand">Weeslie</div>
-        <div className="vf-desktop-theme">
-          <ThemeToggle />
+      <div className="vf-desktop-topbar">
+        <div className="vf-brand">Wesselli</div>
+
+        <div className="vf-topbar-links">
+          <button type="button" className="vf-topbar-link vf-topbar-link--active">Main Page</button>
+          <button type="button" className="vf-topbar-link">Terms of Service</button>
+          <button type="button" className="vf-topbar-link">Security</button>
+          <button type="button" className="vf-topbar-link">Contact</button>
         </div>
-      </header>
+
+        <div className="vf-topbar-right">
+          <div className="vf-desktop-theme">
+            <ThemeToggle />
+          </div>
+          <button type="button" className="vf-topbar-login">Login</button>
+          <button type="button" className="vf-topbar-cta">Get Started</button>
+        </div>
+      </div>
 
       <div className={`vf-card ${mounted ? "vf-card--visible" : ""}`}>
+        {/* Mobile-only header */}
         <div className="vf-header">
-          <button className="vf-back-btn" onClick={onBack} aria-label="Back">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6"></polyline>
+          <button className="vf-back-btn" onClick={onBack} aria-label="Go back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
-          <div className="vf-step-label">Step 3 of 3</div>
+          <span className="vf-step-label">Step 3 of 3</span>
           <ThemeToggle />
         </div>
 
@@ -193,32 +172,51 @@ export default function Verification({ onBack, onSuccess }) {
         </div>
 
         <div className="vf-progress-track">
-          <div className="vf-progress-bar" style={{ width: "100%" }}></div>
+          <div className="vf-progress-bar" style={{ width: "100%" }} />
         </div>
 
+        {/* Icon circle */}
         <div className="vf-icon-circle">
-          <img src={myemail} alt="email" className="vf-icon-img" />
-          <span className="vf-icon-check" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-          </span>
+          <img src={myemail} alt="" className="vf-icon-img" />
         </div>
 
-        <h2 className="vf-title">Verify your email</h2>
+        <h1 className="vf-title">Verify your email</h1>
 
         <p className="vf-subtitle vf-subtitle--mobile">
-          We've sent a 6-digit code to <strong>{userEmail}</strong>. Enter it below to continue.
+          We've sent a 6-digit code to {userEmail || "your email"}. Enter it below to continue.
         </p>
-
         <p className="vf-subtitle vf-subtitle--desktop">Enter your details.</p>
 
+        {/* Desktop-only email field */}
         <div className="vf-field">
-          <label className="vf-field-label">EMAIL ADDRESS</label>
-          <div className="vf-field-input">{userEmail}</div>
+          <label className="vf-field-label" htmlFor="vf-email">Email Address</label>
+          <div className="vf-field-input-wrap">
+            <span className="vf-field-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg>
+            </span>
+            <input
+              id="vf-email"
+              type="email"
+              className="vf-field-input"
+              placeholder="omar@example.com"
+              value={userEmail}
+              onChange={(e) => setUserEmail(e.target.value)}
+            />
+          </div>
         </div>
 
-        <label className="vf-field-label vf-code-label">VERIFICATION CODE</label>
+        {/* Desktop-only send button */}
+        <button
+          type="button"
+          className="vf-send-btn"
+          onClick={handleSendEmail}
+          disabled={resending}
+        >
+          {resending ? "Sending..." : "Send"}
+        </button>
 
         <div className="vf-code-inputs">
           {code.map((digit, index) => (
@@ -226,7 +224,7 @@ export default function Verification({ onBack, onSuccess }) {
               key={index}
               type="text"
               inputMode="numeric"
-              maxLength={6}
+              maxLength={index === 0 ? 6 : 1}
               value={digit}
               ref={el => (inputsRef.current[index] = el)}
               onChange={e => handleChange(e.target.value, index)}
@@ -240,25 +238,27 @@ export default function Verification({ onBack, onSuccess }) {
         <div className="vf-timer-row">
           <div className="vf-timer-box">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
             </svg>
             <span className="vf-timer-mobile">00:{String(timeLeft).padStart(2, "0")}</span>
-            <span className="vf-timer-desktop">Code expires in 00:{String(timeLeft).padStart(2, "0")}</span>
+            <span className="vf-timer-desktop">00:{String(timeLeft).padStart(2, "0")}</span>
           </div>
         </div>
 
-        <div className="vf-spacer"></div>
+        <p className="vf-resend-helper">Wait before resending code</p>
+
+        <div className="vf-spacer" />
 
         <button
+          className={`vf-verify-btn ${allFilled ? "vf-verify-btn--ready" : ""} ${loading ? "vf-verify-btn--loading" : ""}`}
           onClick={handleSubmit}
           disabled={!allFilled || loading}
-          className={`vf-verify-btn ${allFilled ? "vf-verify-btn--ready" : ""} ${loading ? "vf-verify-btn--loading" : ""}`}
         >
-          {loading ? <div className="vf-spinner"></div> : "Verify"}
+          {loading ? <div className="vf-spinner" /> : "Verify"}
         </button>
 
-        <div className="vf-resend">
+        <p className="vf-resend">
           Didn't receive the code?{" "}
           <span
             onClick={handleResend}
@@ -267,10 +267,10 @@ export default function Verification({ onBack, onSuccess }) {
             {resending
               ? "Sending..."
               : timeLeft > 0
-              ? <>Resend <span className="vf-resend-timer">({timeLeft}s)</span></>
+              ? <>Resend (<span className="vf-resend-timer">{timeLeft}s</span>)</>
               : "Resend"}
           </span>
-        </div>
+        </p>
       </div>
     </div>
   );

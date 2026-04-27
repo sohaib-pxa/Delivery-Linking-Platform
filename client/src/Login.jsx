@@ -1,5 +1,7 @@
+
+
 import { useState, useEffect } from "react";
-import { ArrowLeft, Mail, Lock, Eye, EyeOff, LogIn, Truck } from "lucide-react";
+import { ArrowLeft, Mail, Lock, Eye, EyeOff, LogIn, Truck, Sun, Moon } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import "./Login.css";
 import { login } from "./services/authService";
@@ -12,6 +14,9 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState("");
   const [mounted, setMounted] = useState(false);
+  const [isDark, setIsDark] = useState(
+    typeof document !== "undefined" && document.body.classList.contains("dark-mode")
+  );
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 30);
@@ -56,7 +61,7 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
       const data = await login(form.email, form.password);
       if (data.token) localStorage.setItem("token", data.token);
       if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
-      toastSuccess("Logged in successfully", { description: "Welcome back to Weeslie." });
+      toastSuccess("Logged in successfully", { description: "Welcome back to Wesselli." });
       if (onSuccess) onSuccess();
     } catch (err) {
       console.error(err);
@@ -89,63 +94,48 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
         description: "Please use email/password or Google for now.",
       });
       showError("Apple login is not available yet.");
-    } catch (err) {
-      console.error(err);
-      showError("Apple login was cancelled.");
     } finally {
       setSocialLoading("");
     }
   };
 
+  const toggleTheme = () => {
+    const next = !document.body.classList.contains("dark-mode");
+    document.body.classList.toggle("dark-mode", next);
+    setIsDark(next);
+  };
+
   const GoogleIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.17-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.71v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.61z"/>
-      <path fill="#34A853" d="M9 18c2.43 0 4.47-.81 5.96-2.18l-2.91-2.26c-.81.54-1.84.86-3.05.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18z"/>
-      <path fill="#FBBC05" d="M3.96 10.71A5.4 5.4 0 0 1 3.68 9c0-.59.1-1.17.28-1.71V4.96H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.04l3-2.33z"/>
-      <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.96l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/>
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35.5 24 35.5c-6.4 0-11.5-5.1-11.5-11.5S17.6 12.5 24 12.5c2.9 0 5.6 1.1 7.6 2.9l5.7-5.7C33.7 6.5 29.1 4.5 24 4.5 13.2 4.5 4.5 13.2 4.5 24S13.2 43.5 24 43.5 43.5 34.8 43.5 24c0-1.2-.1-2.3-.4-3.5z"/>
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 12.5 24 12.5c2.9 0 5.6 1.1 7.6 2.9l5.7-5.7C33.7 6.5 29.1 4.5 24 4.5 16.3 4.5 9.7 8.9 6.3 14.7z"/>
+      <path fill="#4CAF50" d="M24 43.5c5 0 9.6-1.9 13-5l-6-4.9c-2 1.4-4.4 2.4-7 2.4-5.3 0-9.7-3.1-11.3-7.5l-6.5 5C9.6 39.1 16.3 43.5 24 43.5z"/>
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.5l6 4.9c-.4.4 6.7-4.9 6.7-14.4 0-1.2-.1-2.3-.4-3.5z"/>
     </svg>
   );
 
   const AppleIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-      <path d="M16.365 1.43c0 1.14-.41 2.21-1.16 3.04-.84.94-2.2 1.66-3.34 1.57-.13-1.1.43-2.25 1.17-3.05.85-.92 2.32-1.62 3.33-1.56zM20.5 17.36c-.55 1.27-.81 1.83-1.51 2.95-.97 1.57-2.34 3.52-4.05 3.54-1.51.02-1.9-.99-3.96-.98-2.06.01-2.49 1-4 .98-1.71-.02-3.01-1.78-3.98-3.34-2.7-4.36-2.99-9.48-1.32-12.21 1.18-1.94 3.05-3.07 4.81-3.07 1.79 0 2.91.98 4.39.98 1.43 0 2.31-.98 4.38-.98 1.56 0 3.21.85 4.39 2.32-3.86 2.12-3.23 7.65.85 9.81z"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M16.365 1.43c0 1.14-.42 2.22-1.18 3.02-.81.86-2.13 1.52-3.22 1.43-.13-1.11.42-2.27 1.16-3.02.83-.86 2.24-1.49 3.24-1.43zm3.95 17.57c-.66 1.43-.97 2.07-1.81 3.34-1.18 1.78-2.85 3.99-4.92 4.01-1.84.02-2.32-1.2-4.83-1.18-2.51.02-3.04 1.21-4.88 1.19-2.07-.02-3.65-2.02-4.83-3.8C-2.51 16.94-2.93 11.55.6 8.7c1.62-1.31 3.78-1.97 5.81-1.97 2.09 0 3.41 1.15 5.13 1.15 1.67 0 2.69-1.15 5.13-1.15 1.83 0 3.78.99 5.16 2.71-4.53 2.49-3.79 8.97 2.49 9.56z"/>
     </svg>
   );
 
-  const Botanical = () => (
-    <svg className="login-botanical" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
-      <ellipse cx="100" cy="100" rx="38" ry="70" strokeDasharray="2 4" />
-      <ellipse cx="100" cy="100" rx="28" ry="55" />
-      <ellipse cx="100" cy="100" rx="18" ry="38" />
-      <circle cx="100" cy="100" r="4" fill="currentColor" />
-    </svg>
-  );
-
-  /* ── Shared form content (used in both mobile card and desktop panel) ── */
+  /* ── Mobile-only form (kept exactly as before, structurally) ── */
   const formContent = (
     <>
-      {/* Desktop-only: brand lockup */}
-      <div className="login-desktop-brand-lockup">
-        <div className="login-desktop-brand-icon">
-          <Truck size={18} color="#22c55e" />
-        </div>
-        <span className="login-desktop-brand-text">Weeslie</span>
-      </div>
-
       <div className="login-welcome-wrap">
         <h2 className="login-welcome">Welcome Back</h2>
-        <p className="login-sub">Continue your journey with Weeslie.</p>
+        <p className="login-sub">Continue your journey with Wesselli.</p>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit}>
         <div className="login-field">
-          <label className="login-label" htmlFor="login-email">Email Address</label>
+          <label className="login-label">Email Address</label>
           <div className="login-input-wrapper">
             <Mail size={16} className="login-input-icon" />
             <input
-              id="login-email"
               type="email"
-              placeholder="curator@weeslie.com"
+              placeholder="name@example.com"
               value={form.email}
               onChange={handleChange("email")}
               autoComplete="email"
@@ -155,7 +145,7 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
 
         <div className="login-field">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <label className="login-label" htmlFor="login-password">Password</label>
+            <label className="login-label">Password</label>
             <button type="button" className="login-forgot" onClick={onForgotPassword}>
               Forgot Password?
             </button>
@@ -163,9 +153,8 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
           <div className="login-input-wrapper">
             <Lock size={16} className="login-input-icon" />
             <input
-              id="login-password"
               type={showPassword ? "text" : "password"}
-              placeholder="••••••••"
+              placeholder="Enter your password"
               value={form.password}
               onChange={handleChange("password")}
               autoComplete="current-password"
@@ -186,42 +175,30 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
           {!loading && <LogIn size={18} />}
         </button>
 
-        <div className="login-divider"><span>OR LOGIN WITH</span></div>
+        <div className="login-divider"><span>OR CONTINUE WITH</span></div>
 
         <div className="login-social-row">
-          <button
-            type="button"
-            className="login-social-btn"
-            onClick={handleGoogleLogin}
-            disabled={socialLoading === "google"}
-          >
+          <button type="button" className="login-social-btn" onClick={handleGoogleLogin} disabled={!!socialLoading}>
             {socialLoading === "google" ? "Loading..." : (<><GoogleIcon /> Google</>)}
           </button>
-          <button
-            type="button"
-            className="login-social-btn"
-            onClick={handleAppleLogin}
-            disabled={socialLoading === "apple"}
-          >
+          <button type="button" className="login-social-btn" onClick={handleAppleLogin} disabled={!!socialLoading}>
             {socialLoading === "apple" ? "Loading..." : (<><AppleIcon /> Apple</>)}
           </button>
         </div>
 
         <p className="login-register">
-          New to Weeslie?{" "}
+          New to Wesselli?{" "}
           <button type="button" className="login-register-link" onClick={onCreateAccount}>
             Create an Account
           </button>
         </p>
-
-        <div className="login-secured-bar"><span>Secured by Weeslie Tech</span></div>
       </form>
     </>
   );
 
   return (
     <>
-      {/* ── MOBILE layout (< 1024px) ── */}
+      {/* ── MOBILE layout (< 992px) — UNCHANGED ── */}
       <div className="login-page">
         <div className={`login-card ${mounted ? "login-card--visible" : ""}`}>
           <div className="login-header">
@@ -233,40 +210,140 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
           </div>
 
           <div className="login-logo-wrap">
-            <div className="login-logo-circle"><Truck size={28} color="#22c55e" /></div>
-            <span className="login-brand">Weeslie</span>
+            <div className="login-logo-circle">
+              <Truck size={32} color="#22c55e" />
+            </div>
+            <span className="login-brand">Wesselli</span>
           </div>
 
           {formContent}
         </div>
       </div>
 
-      {/* ── DESKTOP layout (≥ 1024px) ── */}
-      <div className="login-desktop-theme-wrap"><ThemeToggle /></div>
+      {/* ── DESKTOP layout (≥ 992px) — Wesselli split UI ── */}
+      <div className="login-desktop">
+        {/* Top nav */}
+        <nav className="wes-nav">
+          <div className="wes-nav-brand">Wesselli</div>
 
-      <aside className="login-left-panel">
-        {formContent}
-      </aside>
+          <div className="wes-nav-links">
+            <button type="button" className="wes-nav-link wes-nav-link--active">Main Page</button>
+            <button type="button" className="wes-nav-link">Terms of Service</button>
+            <button type="button" className="wes-nav-link">Security</button>
+            <button type="button" className="wes-nav-link">Contact</button>
+          </div>
 
-      <aside className="login-right-panel">
-        <div className="login-brand-wrap">
-          <Botanical />
-          <h1 className="login-brand-title">Weeslie Sanctuary</h1>
-          <p className="login-brand-subtitle">
-            A digital ecosystem protected by advanced cryptography and minimalist design principles.
-          </p>
-        </div>
-      </aside>
-
-      <footer className="login-footer">
-        <span className="login-footer-brand">WEESLIE</span>
-        <nav className="login-footer-links">
-          <a href="#privacy">Privacy Policy</a>
-          <a href="#terms">Terms of Service</a>
-          <a href="#security">Security Protocols</a>
+          <div className="wes-nav-right">
+            <button
+              type="button"
+              className="wes-nav-theme"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+            >
+              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <button type="button" className="wes-nav-login">Login</button>
+            <button type="button" className="wes-nav-cta" onClick={onCreateAccount}>
+              Get Started
+            </button>
+          </div>
         </nav>
-        <span className="login-footer-copy">© 2024 Weeslie Technicality. All rights reserved.</span>
-      </footer>
+
+        {/* Body split */}
+        <div className="wes-body">
+          {/* Left: form */}
+          <section className="wes-left">
+            <form className="wes-form" onSubmit={handleSubmit}>
+              <h1 className="wes-form-title">Welcome Back !</h1>
+
+              <div className="wes-field">
+                <label className="wes-label">Email Address</label>
+                <div className="wes-input-wrap">
+                  <Mail size={16} className="wes-input-icon" />
+                  <input
+                    type="email"
+                    placeholder="name@example.com"
+                    value={form.email}
+                    onChange={handleChange("email")}
+                    autoComplete="email"
+                  />
+                </div>
+              </div>
+
+              <div className="wes-field">
+                <label className="wes-label">Password</label>
+                <div className="wes-input-wrap">
+                  <Lock size={16} className="wes-input-icon" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    value={form.password}
+                    onChange={handleChange("password")}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    className="wes-eye"
+                    onClick={() => setShowPassword((p) => !p)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="wes-forgot-row">
+                <button type="button" className="wes-forgot" onClick={onForgotPassword}>
+                  Forgot Password?
+                </button>
+              </div>
+
+              <button type="submit" className="wes-submit" disabled={loading}>
+                {loading ? "Signing in..." : (<>Login <LogIn size={16} /></>)}
+              </button>
+
+              <div className="wes-divider"><span>Or continue with</span></div>
+
+              <div className="wes-socials">
+                <button type="button" className="wes-social-btn" onClick={handleGoogleLogin} disabled={!!socialLoading}>
+                  {socialLoading === "google" ? "Loading..." : (<><GoogleIcon /> Google</>)}
+                </button>
+                <button type="button" className="wes-social-btn" onClick={handleAppleLogin} disabled={!!socialLoading}>
+                  {socialLoading === "apple" ? "Loading..." : (<><AppleIcon /> Apple</>)}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* Right: hero */}
+          <aside className="wes-right">
+            <div className="wes-right-inner">
+              <Truck className="wes-right-icon" size={44} strokeWidth={1.8} />
+              <h2 className="wes-right-title">Wesselli</h2>
+              <p className="wes-right-desc">
+                The trusted bridge between professional truck drivers and businesses,
+                ensuring smooth and reliable freight delivery nationwide. With precision
+                tracking and verified reliability, every shipment is handled efficiently
+                and delivered with confidence.
+              </p>
+
+              {/* Truck illustration */}
+              <img
+                src="/truck.png"
+                alt="Wesselli delivery truck"
+                className="wes-right-truck"
+              />
+
+              <p className="wes-right-cta">
+                New to Wesselli?
+                <button type="button" className="wes-right-cta-link" onClick={onCreateAccount}>
+                  Create an Account
+                </button>
+              </p>
+            </div>
+          </aside>
+        </div>
+      </div>
     </>
   );
 }

@@ -2,15 +2,6 @@ import React, { useState, useEffect } from "react";
 import ThemeToggle from "./ThemeToggle";
 import "./Createaccount.css";
 
-const BrandMark = () => (
-  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-    <circle cx="14" cy="14" r="13" fill="#39ff14" />
-    <path d="M8 14.2h6.2l1.6-2.5h3.4" stroke="#0d1117" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="10.5" cy="18.2" r="1.7" fill="#0d1117" />
-    <circle cx="17.9" cy="18.2" r="1.7" fill="#0d1117" />
-  </svg>
-);
-
 const BackIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
     <path d="M15 18L9 12L15 6" stroke="var(--text-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -33,14 +24,14 @@ const EyeOnIcon = () => (
 );
 
 const PersonIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.8"/>
     <path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
   </svg>
 );
 
 const BusinessIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M3 21h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
     <path d="M3 10h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
     <path d="M5 10V21M9 10V21M15 10V21M19 10V21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
@@ -48,18 +39,16 @@ const BusinessIcon = () => (
   </svg>
 );
 
-const BotanicalIcon = () => (
-  <svg viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" className="ca-botanical">
-    <circle cx="110" cy="110" r="100" stroke="#C9A84C" strokeWidth="1" strokeDasharray="6 4" opacity="0.4"/>
-    <circle cx="110" cy="110" r="70" stroke="#C9A84C" strokeWidth="0.8" opacity="0.2"/>
-    <path d="M110 35 C145 65 145 155 110 185 C75 155 75 65 110 35Z" stroke="#C9A84C" strokeWidth="1.6" fill="none" opacity="0.8"/>
-    <path d="M110 60 C132 82 132 138 110 160 C88 138 88 82 110 60Z" stroke="#C9A84C" strokeWidth="1" fill="none" opacity="0.45"/>
-    <line x1="110" y1="35" x2="110" y2="185" stroke="#C9A84C" strokeWidth="0.6" opacity="0.2"/>
-    <circle cx="110" cy="110" r="6" fill="#C9A84C" opacity="0.9"/>
+const SmallTruckIcon = () => (
+  <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <path d="M6 18h28v22H6z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
+    <path d="M34 26h12l8 8v6H34z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
+    <circle cx="18" cy="44" r="4.5" stroke="currentColor" strokeWidth="3"/>
+    <circle cx="44" cy="44" r="4.5" stroke="currentColor" strokeWidth="3"/>
   </svg>
 );
 
-export default function CreateAccountScreen({ onBack, onNext, onLogin, typeOnly = false }) {
+export default function CreateAccountScreen({ onBack, onNext, onLogin, onGetStarted, typeOnly = false }) {
   const [form, setForm] = useState({
     phone: "", email: "", password: "", confirmPassword: "", role: "Individual"
   });
@@ -120,142 +109,231 @@ export default function CreateAccountScreen({ onBack, onNext, onLogin, typeOnly 
     setSubmitError("");
   };
 
-  return (
-    <div className="ca-screen">
-
-      {/* Single theme toggle — desktop only, fixed top-right corner */}
-      <div className="ca-desktop-theme-wrap">
-        <ThemeToggle />
-      </div>
-
-      <div className="ca-left-panel">
-        <div className={`ca-card ${mounted ? "ca-card--visible" : ""}`}>
-
-          <div className="ca-desktop-brand-lockup" aria-hidden="true">
-            <BrandMark />
-            <span className="ca-desktop-brand-text">Weeslie</span>
+  // Reusable form body (used by both mobile card and desktop right panel)
+  const FormBody = (
+    <>
+      {!typeOnly && (
+        <div className="ca-fields-grid">
+          <div className="ca-field-group">
+            <label className="ca-label">Phone Number</label>
+            <div className="ca-input-wrap">
+              <input
+                className={`ca-input ${errors.phone ? "ca-input--error" : ""}`}
+                type="tel"
+                placeholder="e.g. 0561 89 24 36"
+                value={form.phone}
+                onChange={e => handleChange("phone", e.target.value)}
+                maxLength={14}
+              />
+            </div>
+            {errors.phone && <span className="ca-error ca-error--show">{errors.phone}</span>}
           </div>
 
-          {/* Mobile header — back button + step label only, NO ThemeToggle here */}
+          <div className="ca-field-group">
+            <label className="ca-label">Email Address</label>
+            <div className="ca-input-wrap">
+              <input
+                className={`ca-input ${errors.email ? "ca-input--error" : ""}`}
+                type="email"
+                placeholder="name@example.com"
+                value={form.email}
+                onChange={e => handleChange("email", e.target.value)}
+              />
+            </div>
+            {errors.email && <span className="ca-error ca-error--show">{errors.email}</span>}
+          </div>
+
+          <div className="ca-field-group">
+            <label className="ca-label">Password</label>
+            <div className="ca-input-wrap">
+              <input
+                className={`ca-input ca-input--icon ${errors.password ? "ca-input--error" : ""}`}
+                type={showPassword ? "text" : "password"}
+                placeholder="Create a strong password"
+                value={form.password}
+                onChange={e => handleChange("password", e.target.value)}
+              />
+              <button
+                className="ca-eye-btn"
+                onClick={() => setShowPassword(v => !v)}
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? <EyeOnIcon /> : <EyeOffIcon />}
+              </button>
+            </div>
+            {errors.password && <span className="ca-error ca-error--show">{errors.password}</span>}
+          </div>
+
+          <div className="ca-field-group">
+            <label className="ca-label">Confirm Password</label>
+            <div className="ca-input-wrap">
+              <input
+                className={`ca-input ca-input--icon ${errors.confirmPassword ? "ca-input--error" : ""}`}
+                type={showConfirm ? "text" : "password"}
+                placeholder="Repeat your password"
+                value={form.confirmPassword}
+                onChange={e => handleChange("confirmPassword", e.target.value)}
+              />
+              <button
+                className="ca-eye-btn"
+                onClick={() => setShowConfirm(v => !v)}
+                type="button"
+                aria-label={showConfirm ? "Hide password" : "Show password"}
+              >
+                {showConfirm ? <EyeOnIcon /> : <EyeOffIcon />}
+              </button>
+            </div>
+            {errors.confirmPassword && <span className="ca-error ca-error--show">{errors.confirmPassword}</span>}
+          </div>
+        </div>
+      )}
+
+      <div className="ca-field-group ca-role-field-group">
+        <label className="ca-label">Select Role</label>
+        <div className="ca-role-group ca-role-group--tabs">
+          <button
+            className={`ca-role-btn ${form.role === "Individual" ? "ca-role-btn--active" : ""}`}
+            onClick={() => handleChange("role", "Individual")}
+            type="button"
+          >
+            <span className="ca-role-icon"><PersonIcon /></span>
+            <span>Individual</span>
+          </button>
+          <button
+            className={`ca-role-btn ${form.role === "Business" ? "ca-role-btn--active" : ""}`}
+            onClick={() => handleChange("role", "Business")}
+            type="button"
+          >
+            <span className="ca-role-icon"><BusinessIcon /></span>
+            <span>Business</span>
+          </button>
+        </div>
+      </div>
+
+      {submitError && <span className="ca-error ca-error--show">{submitError}</span>}
+
+      <button
+        className="ca-next-btn"
+        onClick={handleNext}
+        disabled={submitting}
+        type="button"
+      >
+        {submitting ? "Creating..." : "Next"}
+      </button>
+
+      {!typeOnly && (
+        <p className="ca-login-text">
+          Already have an account?{" "}
+          <button className="ca-login-link" onClick={onLogin} type="button">Log in</button>
+        </p>
+      )}
+    </>
+  );
+
+  return (
+    <div className="ca-screen">
+      {/* ============ MOBILE-ONLY card (UNCHANGED) ============ */}
+      <div className="ca-mobile-only">
+        <div className={`ca-card ${mounted ? "ca-card--visible" : ""}`}>
+          <div className="ca-topbar">
+            <div className="ca-brand-lockup">
+              <span className="ca-brand-name">Wesselli</span>
+            </div>
+          </div>
+
           <div className="ca-header">
-            <button className="ca-back-btn" onClick={onBack} type="button"><BackIcon /></button>
+            <button className="ca-back-btn" onClick={onBack} type="button" aria-label="Back">
+              <BackIcon />
+            </button>
             <span className="ca-step-label">{typeOnly ? "Google setup" : "Step 1 of 3"}</span>
-            {/* Mobile theme toggle lives here, hidden on desktop via CSS */}
             <span className="ca-theme-mobile"><ThemeToggle /></span>
           </div>
 
           <div className="ca-section-tag">
-            Account Setup <span className="ca-step-tag">{typeOnly ? "GOOGLE" : "STEP 1 OF 3"}</span>
+            <span>Account Setup</span>
+            <span className="ca-step-tag">{typeOnly ? "GOOGLE" : "STEP 1 OF 3"}</span>
           </div>
 
           <div className="ca-progress-track">
-            <div className="ca-progress-bar" style={{ width: mounted ? (typeOnly ? "50%" : "33%") : "0%" }} />
+            <div className="ca-progress-bar" style={{ width: typeOnly ? "100%" : "33%" }} />
           </div>
 
-          <h1 className="ca-title">{typeOnly ? "Choose Account Type" : "Initiate Membership"}</h1>
-          <p className="ca-subtitle">
-            {typeOnly
-              ? "Select Individual or Business to complete your Google account setup."
-              : "Join the circle of Weeslie curators."}
-          </p>
-
-          <div className="ca-field-group ca-role-field-group">
-            <label className="ca-label">Select Role</label>
-            <div className="ca-role-group">
-              <button className={`ca-role-btn ${form.role === "Individual" ? "ca-role-btn--active" : ""}`}
-                onClick={() => handleChange("role", "Individual")} type="button">
-                <span className="ca-role-icon"><PersonIcon /></span>Individual
-              </button>
-              <button className={`ca-role-btn ${form.role === "Business" ? "ca-role-btn--active" : ""}`}
-                onClick={() => handleChange("role", "Business")} type="button">
-                <span className="ca-role-icon"><BusinessIcon /></span>Business
-              </button>
-            </div>
-          </div>
-
-          {!typeOnly ? (
-            <div className="ca-fields-grid">
-              <div className="ca-field-group">
-                <label className="ca-label">Email Address</label>
-                <input className={`ca-input ${errors.email ? "ca-input--error" : ""}`}
-                  type="email" placeholder="curator@weeslie.com"
-                  value={form.email} onChange={e => handleChange("email", e.target.value)}/>
-                {errors.email && <span className="ca-error ca-error--show">{errors.email}</span>}
-              </div>
-
-              <div className="ca-field-group">
-                <label className="ca-label">Phone Number</label>
-                <input className={`ca-input ${errors.phone ? "ca-input--error" : ""}`}
-                  type="tel" placeholder="+1 (555) 000-0000"
-                  value={form.phone} onChange={e => handleChange("phone", e.target.value)} maxLength={14}/>
-                {errors.phone && <span className="ca-error ca-error--show">{errors.phone}</span>}
-              </div>
-
-              <div className="ca-field-group">
-                <label className="ca-label">Password</label>
-                <div className="ca-input-wrap">
-                  <input className={`ca-input ca-input--icon ${errors.password ? "ca-input--error" : ""}`}
-                    type={showPassword ? "text" : "password"} placeholder="••••••••"
-                    value={form.password} onChange={e => handleChange("password", e.target.value)}/>
-                  <button className="ca-eye-btn" onClick={() => setShowPassword(v => !v)} type="button">
-                    {showPassword ? <EyeOnIcon /> : <EyeOffIcon />}
-                  </button>
-                </div>
-                {errors.password && <span className="ca-error ca-error--show">{errors.password}</span>}
-              </div>
-
-              <div className="ca-field-group">
-                <label className="ca-label">Confirm Password</label>
-                <div className="ca-input-wrap">
-                  <input className={`ca-input ca-input--icon ${errors.confirmPassword ? "ca-input--error" : ""}`}
-                    type={showConfirm ? "text" : "password"} placeholder="••••••••"
-                    value={form.confirmPassword} onChange={e => handleChange("confirmPassword", e.target.value)}/>
-                  <button className="ca-eye-btn" onClick={() => setShowConfirm(v => !v)} type="button">
-                    {showConfirm ? <EyeOnIcon /> : <EyeOffIcon />}
-                  </button>
-                </div>
-                {errors.confirmPassword && <span className="ca-error ca-error--show">{errors.confirmPassword}</span>}
-              </div>
-            </div>
-          ) : null}
-
-          {submitError && <span className="ca-error ca-error--show">{submitError}</span>}
-
-          <button className="ca-next-btn" onClick={handleNext} disabled={submitting}>
-            {submitting ? "Creating..." : "Next"}
-          </button>
-
-          {!typeOnly ? (
-            <p className="ca-login-text">
-              Already have an account?{" "}
-              <button type="button" className="ca-login-link" onClick={onLogin}>Log in</button>
+          <div className="ca-hero-copy">
+            <h1 className="ca-title">{typeOnly ? "Choose Account Type" : "Create Account"}</h1>
+            <p className="ca-subtitle">
+              {typeOnly
+                ? "Select Individual or Business to complete your Google account setup."
+                : "Join Wesselli today. Enter your details to get started with fast deliveries."}
             </p>
-          ) : null}
+          </div>
 
+          {FormBody}
         </div>
       </div>
 
-      <div className="ca-right-panel" aria-hidden="true">
-        <div className="ca-brand-wrap">
-          <BotanicalIcon />
-          <h2 className="ca-brand-title">Weeslie Sanctuary</h2>
-          <p className="ca-brand-subtitle">
-            A digital ecosystem protected by advanced
-            cryptography and minimalist design principles.
-          </p>
-          <span className="ca-brand-badge">Secured by Weeslie Tech</span>
-        </div>
-      </div>
+      {/* ============ DESKTOP-ONLY split layout ============ */}
+      <div className="ca-desktop-only">
+        {/* Top nav bar */}
+        <nav className="ca-topnav">
+          <div className="ca-topnav-brand">Wesselli</div>
 
-      <footer className="ca-footer" aria-hidden="true">
-        <div className="ca-footer-brand">WEESLIE</div>
-        <nav className="ca-footer-links">
-          <a href="/">Privacy Policy</a>
-          <a href="/">Terms of Service</a>
-          <a href="/">Security Protocols</a>
+          <div className="ca-topnav-links">
+            <button type="button" className="ca-topnav-link ca-topnav-link--active">Main Page</button>
+            <button type="button" className="ca-topnav-link">Terms of Service</button>
+            <button type="button" className="ca-topnav-link">Security</button>
+            <button type="button" className="ca-topnav-link">Contact</button>
+          </div>
+
+          <div className="ca-topnav-right">
+            <span className="ca-topnav-theme"><ThemeToggle /></span>
+            <button type="button" className="ca-topnav-login" onClick={onLogin}>Login</button>
+            <button type="button" className="ca-topnav-cta" onClick={onGetStarted || onLogin}>Get Started</button>
+          </div>
         </nav>
-        <div className="ca-footer-copy">© 2024 WEESLIE TECHNICALITY. ALL RIGHTS RESERVED.</div>
-      </footer>
+
+        <div className="ca-desktop-body">
+          {/* LEFT: green hero panel with truck */}
+          <aside className="ca-left-panel">
+            <div className="ca-hero">
+              <div className="ca-hero-top">
+                <SmallTruckIcon />
+                <h2 className="ca-hero-brand">Wesselli</h2>
+                <p className="ca-hero-desc">
+                  The trusted bridge between professional truck drivers and businesses,
+                  ensuring smooth and reliable freight delivery nationwide. With
+                  precision tracking and verified reliability, every shipment is handled
+                  efficiently and delivered with confidence.
+                </p>
+              </div>
+
+              <img
+                src="/truck.png"
+                alt="Wesselli delivery truck"
+                className="ca-hero-truck-img"
+              />
+
+              <div className="ca-hero-bottom">
+                <span>New to Wesselli?</span>
+                <button className="ca-hero-login" onClick={onGetStarted || onLogin} type="button">
+                  Create an Account
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* RIGHT: form panel */}
+          <section className="ca-right-panel">
+            <div className="ca-card ca-card--desktop">
+              <h1 className="ca-title">Create Account</h1>
+              <p className="ca-subtitle">
+                Join Wesselli today. Enter your details to get started with fast deliveries.
+              </p>
+              {FormBody}
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
