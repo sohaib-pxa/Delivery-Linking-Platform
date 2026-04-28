@@ -69,7 +69,7 @@ const fetchSuggestions = async (origin, destination) => {
     destination,
   });
 
-  const res = await fetch(`/api/match/routes?${params.toString()}`, {
+  const res = await fetch(`http://localhost:4000/api/match/routes?${params.toString()}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -483,6 +483,7 @@ const ChipGrid = ({ options, selected, onToggle, labelKey, subKey, iconKey, sing
 // ═══════════════════════════════════════════════════════════════════════════════
 export default function CreateShipment({ onBack, onCreated }) {
   const [form, setForm] = useState({
+    title: "",
     productType: "",
     vehicleTypes: [],
     quantity: "",
@@ -563,6 +564,7 @@ export default function CreateShipment({ onBack, onCreated }) {
 
   const handleSubmit = async () => {
     const isValid =
+      form.title &&
       form.productType &&
       form.vehicleTypes.length > 0 &&
       form.quantity &&
@@ -617,10 +619,13 @@ export default function CreateShipment({ onBack, onCreated }) {
       const special_Information = [vehiclePart, quantityPart, descPart].filter(Boolean).join(" | ") || null;
 
       const payload = {
-        category:           form.productType,
+        title:              form.title.trim(),
+        product_Type:           form.productType,
         photo:              photoData,
         origin:             form.pickup.trim(),
         destination:        form.delivery.trim(),
+        possible_Veh:       form.vehicleTypes[0] || "",
+        quantity,
         volume,
         weight,
         price,
@@ -635,7 +640,7 @@ export default function CreateShipment({ onBack, onCreated }) {
       setSuccess(true);
       toastSuccess("Shipment created", { description: "Your shipment is now available in the list." });
       setForm({
-        productType: "", vehicleTypes: [], quantity: "",
+        title: "", productType: "", vehicleTypes: [], quantity: "",
         weight: "", volume: "", price: "",
         pickup: "", delivery: "", date: "", time: "", priority: "Normal", description: "",
       });
@@ -700,6 +705,15 @@ export default function CreateShipment({ onBack, onCreated }) {
           <div className="cs-section-header">
             <span className="cs-section-dot" />
             <span className="cs-section-label">SHIPMENT INFORMATION</span>
+          </div>
+
+          {/* Product Type */}
+          <div className="cs-field">
+            <label className="cs-label">Title</label>
+            <input
+              className="cs-input" type="text" placeholder="Shipment title"
+              value={form.title} onChange={e => handleChange("title", e.target.value)}
+            />
           </div>
 
           {/* Product Type */}

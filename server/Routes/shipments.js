@@ -22,7 +22,7 @@ router.post(
     requireProfile,
     [
         check('title', 'Title is required').notEmpty().isString(),
-        check('category', 'Category is required').notEmpty().isString(),
+        check('product_Type', 'Category is required').notEmpty().isString(),
         check('photo', 'Photo must be a string').optional(),
         check('origin', 'Origin is required').notEmpty().isString(),
         check('destination', 'Destination is required').notEmpty().isString(),

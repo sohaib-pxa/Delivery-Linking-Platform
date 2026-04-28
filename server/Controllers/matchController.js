@@ -40,14 +40,14 @@ const suggestRoutes = async (req,res,next) => {
         where: {
             vehicles: {
                 some: {
-                    status: "Available"
+                    status: "AVAILABLE"
                 }
             }
         },
         include: {
             vehicles: {
                 where: {
-                    status: "Available"
+                    status: "AVAILABLE"
                 }
             }
         }
