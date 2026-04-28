@@ -31,6 +31,7 @@ enum Statustype {
   ACTIVE
   SUSPENDED
 }
+
 model User {
   id            Int      @id @default(autoincrement())
   email         String   @unique @db.VarChar(50)
@@ -58,6 +59,12 @@ model User {
   shipments      Shipment[]
   routes         Route[]
   notifications  Notification[]
+
+  sentMessages      Message[]     @relation("SentMessages")
+  receivedMessages  Message[]     @relation("ReceivedMessages")
+
+  userContacts  Contact[]  @relation("UserContacts")
+  contactsOf    Contact[]  @relation("ContactOf")
   
 }
 
@@ -66,7 +73,7 @@ model Individual {
   user      User   @relation(fields: [user_ID], references: [id])
 
   full_Name String
-  nin       String @unique
+  nin       String @unique @db.VarChar(18)
   location  String
 }
 
@@ -75,27 +82,30 @@ model Business {
   user          User     @relation(fields: [user_ID], references: [id])
 
   business_Name String
-  rc_Number     String   @unique
+  rc_Number     String   @unique @db.VarChar(12)
   form          String
-  nif           Int
-  nis           Int
+  nif           String   @db.VarChar(15)
+  nis           String   @db.VarChar(15)
   locations     String[]
+  
 }
 
 model Vehicle {
-  plate_Number  Int     @id
+  plate_Number  String  @id @db.VarChar(12)
   vehicle_Name  String  
   type          String?
   color         String?
   year          Int?
-  capacity      Int
+  capacity      Float
   photo         String
   deleted_at    DateTime?
-  
+  status        String @default("AVAILABLE")
   user_ID       Int
   user          User    @relation(fields: [user_ID], references: [id])
 
   routes        Route[]
+
+  @@index([user_ID])
 }
 
 model Route {
@@ -106,11 +116,11 @@ model Route {
   destination       String? 
   waypoints         String[] @default([])
   region            String?
-  date              String? @db.VarChar(30)
+  date              DateTime? 
   post_type         PostType @default(ORIGIN_DESTINATION)
   date_type         DateType @default(DAY)
-  interval_start    String? @db.VarChar(10)
-  interval_end      String? @db.VarChar(10)
+  interval_start    DateTime?
+  interval_end      DateTime?
   more_Information  String?  @db.Text
   status            String  @default("Active")
   createdAt         DateTime @default(now())
@@ -120,23 +130,27 @@ model Route {
   user              User    @relation(fields: [user_ID], references: [id])
   
 
-  vehicle_plate     Int
+  vehicle_plate     String  @db.VarChar(12)
   vehicle           Vehicle    @relation(fields: [vehicle_plate], references: [plate_Number])
 
+  @@index([user_ID])
+  @@index([vehicle_plate])
 }
 
 
 model Shipment {
   shipment_ID         Int     @id @default(autoincrement())
   title               String?
-  category            String?
+  product_Type        String?
+  possible_Veh        String?
   photo               String? @db.Text
   origin              String  
   destination         String  
   volume              Float
-  weight              Float                    
+  weight              Float 
+  quantity            Int                   
   price               Float   @default(0)
-  date                String  @db.VarChar(11) 
+  date                DateTime
   time                String? @db.VarChar(5)
   priority            String  @default("Normal")
   special_Information String? @db.Text
@@ -146,6 +160,7 @@ model Shipment {
   user_ID             Int
   user                User    @relation(fields: [user_ID], references: [id])
 
+  @@index([user_ID])
 }
 
 model Subscription {
@@ -172,6 +187,8 @@ model Notification {
 
   user_ID    Int
   user       User     @relation(fields: [user_ID], references: [id])
+
+  @@index([user_ID])
 }
 
 model NotificationSettings {
@@ -185,3 +202,34 @@ model NotificationSettings {
   user_ID          Int    @unique
   user             User   @relation(fields: [user_ID], references: [id])
 }
+
+model Message {
+
+  id              Int @id @default(autoincrement())
+  fromUser        Int
+  from            User @relation("SentMessages", fields: [fromUser], references: [id])
+  toUser          Int
+  to              User @relation("ReceivedMessages", fields: [toUser], references: [id])
+  msg             String
+  image           String?
+  createdAt       DateTime @default(now())
+  deletedAt       DateTime?
+
+  @@index([fromUser])
+  @@index([toUser])
+}
+
+model Contact{
+  id              Int @id @default(autoincrement())
+  user            Int
+  userRel         User @relation("UserContacts", fields: [user], references: [id])
+  contactOf       Int
+  contactRel      User @relation("ContactOf", fields: [contactOf], references: [id])
+  createdAt       DateTime @default(now())
+  deletedAt       DateTime?
+
+  @@unique([user, contactOf])
+  @@index([user])
+  @@index([contactOf])
+}
+

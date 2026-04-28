@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const { StatusCodes } = require('http-status-codes');
 const AppError = require('../utils/AppError');
 
-const authToken = (req, res, next) => {
+const checkToken = (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
         if (!authHeader) {
@@ -42,4 +42,4 @@ const authToken = (req, res, next) => {
     }
 };
 
-module.exports = authToken;
+module.exports = checkToken;

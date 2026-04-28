@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { check } = require('express-validator');
-const authToken = require('../Middlewares/checkToken');
+const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
@@ -13,16 +13,16 @@ const {
     deleteShipment,
 } = require('../Controllers/shipmentController');
 
-router.get('/', authToken, checkActivate, asyncHandler(listShipments));
-router.get('/me', authToken, checkActivate, asyncHandler(listMyShipments));
+router.get('/', checkToken, checkActivate, asyncHandler(listShipments));
+router.get('/me', checkToken, checkActivate, asyncHandler(listMyShipments));
 
 router.post(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('title', 'Title is required').notEmpty().isString(),
-        check('category', 'Category is required').notEmpty().isString(),
+        check('product_Type', 'Category is required').notEmpty().isString(),
         check('photo', 'Photo must be a string').optional(),
         check('origin', 'Origin is required').notEmpty().isString(),
         check('destination', 'Destination is required').notEmpty().isString(),
@@ -35,9 +35,7 @@ router.post(
         check('price', 'Price is required and must be a number')
             .notEmpty()
             .isFloat({ gt: 0 }),
-        check('date', 'Date must be in format YYYY-MM-DD').matches(
-            /^\d{4}-\d{2}-\d{2}$/
-        ),
+        check('date', 'Date must be a valid ISO date').isISO8601(),
         check('time', 'Time must be in format HH:MM')
             .notEmpty()
             .matches(/^\d{2}:\d{2}$/),
@@ -51,7 +49,7 @@ router.post(
 
 router.patch(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('shipment_ID', 'Shipment ID is required and must be a number')
@@ -73,9 +71,9 @@ router.patch(
         check('price', 'Price must be a positive number')
             .optional()
             .isFloat({ gt: 0 }),
-        check('date', 'Date must be in format YYYY-MM-DD')
-            .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+        check('date', 'Date must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
         check('time', 'Time must be in format HH:MM')
             .optional()
             .matches(/^\d{2}:\d{2}$/),
@@ -93,6 +91,6 @@ router.patch(
     asyncHandler(editShipment)
 );
 
-router.delete('/:id', authToken, checkActivate, asyncHandler(deleteShipment));
+router.delete('/:id', checkToken, checkActivate, asyncHandler(deleteShipment));
 
 module.exports = router;

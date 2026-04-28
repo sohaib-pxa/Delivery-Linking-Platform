@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { check } = require('express-validator');
-const authToken = require('../Middlewares/checkToken');
+const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
@@ -13,12 +13,13 @@ const {
     deleteRoute,
 } = require('../Controllers/routesController');
 
-router.get('/', authToken, checkActivate, asyncHandler(listRoutes));
-router.get('/me', authToken, checkActivate, asyncHandler(listMyRoutes));
+
+router.get('/', checkToken, checkActivate, asyncHandler(listRoutes));
+router.get('/me', checkToken, checkActivate, asyncHandler(listMyRoutes));
 
 router.post(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('name', 'Route name is required').notEmpty().isString(),
@@ -40,31 +41,31 @@ router.post(
         check('region', 'Region must be a string')
             .optional({ nullable: true })
             .isString(),
-        check('date', 'Date must be in format YYYY-MM-DD')
+        check('date', 'Date must be a valid ISO date')
             .optional({ nullable: true })
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+            .isISO8601(),
         check('vehicle_plate', 'Vehicle plate number is required')
             .notEmpty()
-            .isNumeric(),
+            .matches(/^\d{5}-\d{3}-\d{2}$/),
         check('post_type', 'Post type must be REGION or ORIGIN_DESTINATION')
             .optional()
             .isIn(['REGION', 'ORIGIN_DESTINATION']),
         check('date_type', 'Date type must be DAY or INTERVAL')
             .optional()
             .isIn(['DAY', 'INTERVAL']),
-        check('interval_start', 'Interval start must be YYYY-MM-DD')
+        check('interval_start', 'Interval start must be a valid ISO date')
             .optional({ nullable: true })
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
-        check('interval_end', 'Interval end must be YYYY-MM-DD')
+            .isISO8601(),
+        check('interval_end', 'Interval end must be a valid ISO date')
             .optional({ nullable: true })
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+            .isISO8601(),
     ],checkActivate,
     asyncHandler(postRoute)
 );
 
 router.patch(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('route_ID', 'Route ID is required and must be numeric')
@@ -85,28 +86,28 @@ router.patch(
             .trim()
             .notEmpty(),
         check('region', 'Region must be a string').optional().isString(),
-        check('date', 'Date must be YYYY-MM-DD or YYYY-MM-DD to YYYY-MM-DD')
+        check('date', 'Date must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
+        check('vehicle_plate', 'Vehicle plate must match 12345-123-12')
             .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}(\s+to\s+\d{4}-\d{2}-\d{2})?$/),
-        check('vehicle_plate', 'Vehicle plate must be numeric')
-            .optional()
-            .isNumeric(),
+            .matches(/^\d{5}-\d{3}-\d{2}$/),
         check('post_type', 'Post type must be REGION or ORIGIN_DESTINATION')
             .optional()
             .isIn(['REGION', 'ORIGIN_DESTINATION']),
         check('date_type', 'Date type must be DAY or INTERVAL')
             .optional()
             .isIn(['DAY', 'INTERVAL']),
-        check('interval_start', 'Interval start must be YYYY-MM-DD')
-            .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
-        check('interval_end', 'Interval end must be YYYY-MM-DD')
-            .optional()
-            .matches(/^\d{4}-\d{2}-\d{2}$/),
+        check('interval_start', 'Interval start must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
+        check('interval_end', 'Interval end must be a valid ISO date')
+            .optional({ nullable: true })
+            .isISO8601(),
     ],checkActivate,
     asyncHandler(editRoute)
 );
 
-router.delete('/:id', authToken, checkActivate, asyncHandler(deleteRoute));
+router.delete('/:id', checkToken, checkActivate, asyncHandler(deleteRoute));
 
 module.exports = router;

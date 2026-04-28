@@ -13,11 +13,13 @@ import {
   GripVertical,
   Search,
   X,
+  Users,
 } from "lucide-react";
 import { createRoute } from "./services/routeService";
 import { getVehicles } from "./services/profileService";
 import { uploadPhoto } from "./services/uploadService";
 import { toastError, toastSuccess } from "./services/toastService";
+import SuggestedModal from "./SuggestedModal";
 import "./Createroute.css";
 
 const algerianCities = [
@@ -140,6 +142,7 @@ const CityAutocomplete = ({ value, onChange, placeholder, icon: Icon, iconColor 
 
 export default function CreateRoute() {
   const navigate = useNavigate();
+  const [suggestedOpen, setSuggestedOpen] = useState(false);
   const [form, setForm] = useState({
     routeName: "",
     vehicle: "",
@@ -165,41 +168,26 @@ export default function CreateRoute() {
 
     const fetchVehicles = async () => {
       setVehiclesLoading(true);
-
       try {
         const data = await getVehicles();
         const list = Array.isArray(data?.vehicles) ? data.vehicles : [];
-
         if (!isMounted) return;
         setVehicles(
           list.map((vehicle, index) => ({
-            value:
-              vehicle?.plate_Number ||
-              vehicle?.plate ||
-              vehicle?.id ||
-              String(index + 1),
-            label:
-              vehicle?.vehicle_Name ||
-              vehicle?.model ||
-              vehicle?.name ||
-              `Vehicle ${index + 1}`,
+            value: vehicle?.plate_Number || vehicle?.plate || vehicle?.id || String(index + 1),
+            label: vehicle?.vehicle_Name || vehicle?.model || vehicle?.name || `Vehicle ${index + 1}`,
           }))
         );
       } catch {
         if (!isMounted) return;
         setVehicles([]);
       } finally {
-        if (isMounted) {
-          setVehiclesLoading(false);
-        }
+        if (isMounted) setVehiclesLoading(false);
       }
     };
 
     fetchVehicles();
-
-    return () => {
-      isMounted = false;
-    };
+    return () => { isMounted = false; };
   }, []);
 
   const handleChange = (field) => (e) =>
@@ -232,10 +220,6 @@ export default function CreateRoute() {
     setPhotos(files.slice(0, 5));
   };
 
-  const showError = (msg) => {
-    toastError(msg);
-  };
-
   const isValidCity = (city) => {
     if (!city || city.trim() === "") return false;
     return algerianCities.some(
@@ -246,80 +230,65 @@ export default function CreateRoute() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.routeName || !form.vehicle) {
-      showError("Please fill in all required fields.");
+      toastError("Please fill in all required fields.");
       return;
     }
-
     if (form.postType === "originDestination" && (!form.startLocation || !form.endLocation)) {
-      showError("Please provide both origin and destination.");
+      toastError("Please provide both origin and destination.");
       return;
     }
-
     if (form.postType === "region" && !form.region) {
-      showError("Please provide the region.");
+      toastError("Please provide the region.");
       return;
     }
-
     if (form.postType === "originDestination") {
       if (!isValidCity(form.startLocation)) {
-        showError(`"${form.startLocation}" is not a valid Algerian city. Please choose from the list.`);
+        toastError(`"${form.startLocation}" is not a valid Algerian city. Please choose from the list.`);
         return;
       }
       if (!isValidCity(form.endLocation)) {
-        showError(`"${form.endLocation}" is not a valid Algerian city. Please choose from the list.`);
+        toastError(`"${form.endLocation}" is not a valid Algerian city. Please choose from the list.`);
         return;
       }
       for (let i = 0; i < form.waypoints.length; i++) {
         if (form.waypoints[i] && !isValidCity(form.waypoints[i])) {
-          showError(`"${form.waypoints[i]}" is not a valid Algerian city. Please choose from the list.`);
+          toastError(`"${form.waypoints[i]}" is not a valid Algerian city. Please choose from the list.`);
           return;
         }
       }
     }
-
     if (form.postType === "region" && !isValidCity(form.region)) {
-      showError(`"${form.region}" is not a valid Algerian region. Please choose from the list.`);
+      toastError(`"${form.region}" is not a valid Algerian region. Please choose from the list.`);
       return;
     }
-
     if (form.dateMode === "day" && !form.dayDate) {
-      showError("Please select a date.");
+      toastError("Please select a date.");
       return;
     }
-
     if (form.dateMode === "interval" && (!form.intervalStart || !form.intervalEnd)) {
-      showError("Please provide start and end dates.");
+      toastError("Please provide start and end dates.");
       return;
     }
-
-    if (
-      form.dateMode === "interval" &&
-      form.intervalStart &&
-      form.intervalEnd &&
-      form.intervalStart > form.intervalEnd
-    ) {
-      showError("Interval start date must be before end date.");
+    if (form.dateMode === "interval" && form.intervalStart && form.intervalEnd && form.intervalStart > form.intervalEnd) {
+      toastError("Interval start date must be before end date.");
       return;
     }
 
     const token = localStorage.getItem("token");
     if (!token) {
-      showError("Please login first.");
+      toastError("Please login first.");
       return;
     }
 
-    const vehiclePlate = Number(form.vehicle);
-    if (!Number.isInteger(vehiclePlate)) {
-      showError("Please select a valid vehicle.");
+    const vehiclePlate = String(form.vehicle || "").trim();
+    if (!/^\d{5}-\d{3}-\d{2}$/.test(vehiclePlate)) {
+      toastError("Please select a valid vehicle.");
       return;
     }
 
     const isRegion = form.postType === "region";
     const isInterval = form.dateMode === "interval";
-    const normalizedWaypoints = (form.waypoints || [])
-      .map((stop) => stop.trim())
-      .filter(Boolean);
-
+    const normalizedWaypoints = (form.waypoints || []).map((stop) => stop.trim()).filter(Boolean);
     const origin = isRegion ? null : form.startLocation.trim();
     const destination = isRegion ? null : form.endLocation.trim();
     const region = isRegion ? form.region.trim() : null;
@@ -327,9 +296,7 @@ export default function CreateRoute() {
 
     try {
       setLoading(true);
-
       const photoData = photos[0] ? await uploadPhoto(photos[0]) : null;
-
       const payload = {
         name: form.routeName.trim(),
         photo: photoData,
@@ -352,23 +319,14 @@ export default function CreateRoute() {
       toastSuccess("Route created", { description: "Your route has been published successfully." });
       setPhotos([]);
       setForm({
-        routeName: "",
-        vehicle: "",
-        postType: "originDestination",
-        region: "",
-        startLocation: "",
-        endLocation: "",
-        waypoints: [],
-        dateMode: "day",
-        dayDate: "",
-        intervalStart: "",
-        intervalEnd: "",
-        description: "",
+        routeName: "", vehicle: "", postType: "originDestination", region: "",
+        startLocation: "", endLocation: "", waypoints: [], dateMode: "day",
+        dayDate: "", intervalStart: "", intervalEnd: "", description: "",
       });
       setTimeout(() => navigate("/routes"), 2000);
     } catch (err) {
       console.error(err);
-      showError(err.message || "Something went wrong. Please try again.");
+      toastError(err.message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -382,7 +340,18 @@ export default function CreateRoute() {
             <ArrowLeft size={20} />
           </button>
           <h2 className="cr-title">Create Route</h2>
-          <ThemeToggle />
+          <div className="cr-header-right">
+            <button
+              type="button"
+              className="cr-suggested-btn"
+              onClick={() => setSuggestedOpen(true)}
+              aria-label="Suggested"
+            >
+              <Users size={15} />
+              <span>Suggested</span>
+            </button>
+            <ThemeToggle />
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
@@ -557,9 +526,7 @@ export default function CreateRoute() {
                 </div>
 
                 <div className="cr-stop-card cr-stop-card--start">
-                  <div className="cr-stop-drag" aria-hidden="true">
-                    <GripVertical size={16} />
-                  </div>
+                  <div className="cr-stop-drag" aria-hidden="true"><GripVertical size={16} /></div>
                   <div className="cr-stop-main">
                     <span className="cr-stop-tag cr-stop-tag--start">Start</span>
                     <CityAutocomplete
@@ -575,9 +542,7 @@ export default function CreateRoute() {
 
                 {form.waypoints.map((stop, index) => (
                   <div className="cr-stop-card" key={`waypoint-${index}`}>
-                    <div className="cr-stop-drag" aria-hidden="true">
-                      <GripVertical size={16} />
-                    </div>
+                    <div className="cr-stop-drag" aria-hidden="true"><GripVertical size={16} /></div>
                     <div className="cr-stop-main">
                       <span className="cr-stop-tag cr-stop-tag--waypoint">Stop {index + 1}</span>
                       <CityAutocomplete
@@ -600,9 +565,7 @@ export default function CreateRoute() {
                 ))}
 
                 <div className="cr-stop-card cr-stop-card--destination">
-                  <div className="cr-stop-drag" aria-hidden="true">
-                    <GripVertical size={16} />
-                  </div>
+                  <div className="cr-stop-drag" aria-hidden="true"><GripVertical size={16} /></div>
                   <div className="cr-stop-main">
                     <span className="cr-stop-tag cr-stop-tag--destination">Destination</span>
                     <CityAutocomplete
@@ -645,6 +608,15 @@ export default function CreateRoute() {
           </button>
         </form>
       </div>
+
+      <SuggestedModal
+        open={suggestedOpen}
+        onClose={() => setSuggestedOpen(false)}
+        origin={form.startLocation}
+        destination={form.endLocation}
+        waypoints={form.waypoints}
+        postType={form.postType}
+      />
     </div>
   );
 }

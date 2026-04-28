@@ -22,6 +22,19 @@ const parseSpecialInformation = (text) => {
   return String(text).trim();
 };
 
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  const [datePart] = text.split("T");
+  return datePart || text;
+};
+
+const formatMoney = (value) => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "N/A";
+  return `${amount.toLocaleString("fr-DZ")} DA`;
+};
+
 export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
   const [mounted, setMounted] = useState(false);
   const [shipment, setShipment] = useState(null);
@@ -99,13 +112,20 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
       photo: typeof shipment?.photo === "string" ? shipment.photo.trim() : "",
       senderId: shipment?.user?.id || null,
       senderPhoto: shipment?.user?.profile_Photo || storedUser?.profile_Photo || "",
+      title: shipment?.title || "Untitled shipment",
       type: `${toTitle(shipment.priority)} Priority`,
       status: toTitle(shipment.status || "In-Stock"),
+      productType: shipment?.product_Type || shipment?.category || "N/A",
+      compatibleVehicle: shipment?.possible_Veh || shipment?.possibleVehicle || "N/A",
       origin: shipment.origin || "Origin not specified",
       destination: shipment.destination || "Destination not specified",
-      date: shipment.date || "Date not specified",
+      date: formatDateOnly(shipment.date) || "Date not specified",
+      time: shipment?.time || "N/A",
       weight: `${shipment.weight ?? "-"}kg`,
       volume: `${shipment.volume ?? "-"}m³`,
+      quantity: shipment?.quantity ?? "N/A",
+      price: formatMoney(shipment?.price),
+      createdAt: formatDateOnly(shipment?.createdAt) || "N/A",
       senderName,
       specialInformation: parseSpecialInformation(shipment.special_Information),
       priority: shipment.priority || "Normal",
@@ -140,7 +160,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
               <div className="sd-id-row">
                 <div>
                   <h1 className="sd-id">#WES-{display.id}</h1>
-                  <p className="sd-type">{display.type}</p>
+                  <p className="sd-type">{display.title} • {display.type}</p>
                 </div>
                 <span className="sd-status-badge">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
@@ -221,6 +241,36 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
                     </svg>
                   </button>
                 ) : null}
+              </div>
+
+              <div className="sd-meta-section">
+                <h3 className="sd-timeline-title">Shipment Specs</h3>
+                <div className="sd-meta-grid">
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">PRODUCT TYPE</span>
+                    <span className="sd-meta-value">{display.productType}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">COMPATIBLE VEHICLE</span>
+                    <span className="sd-meta-value">{display.compatibleVehicle}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">QUANTITY</span>
+                    <span className="sd-meta-value">{display.quantity}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">PRICE</span>
+                    <span className="sd-meta-value">{display.price}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">TIME</span>
+                    <span className="sd-meta-value">{display.time}</span>
+                  </div>
+                  <div className="sd-meta-card">
+                    <span className="sd-meta-label">POSTED ON</span>
+                    <span className="sd-meta-value">{display.createdAt}</span>
+                  </div>
+                </div>
               </div>
 
               <div className="sd-route">

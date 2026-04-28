@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useState, useRef } from "react";
+import React, { useMemo, useState, useRef, useCallback, useEffect } from "react";
+import {
+  Bell, Home, Truck, Navigation, User, Plus, SlidersHorizontal,
+  MapPin, X, ChevronUp, ChevronDown, Tag, Weight, Package,
+  CheckCircle2, Clock, Search, ArrowUpDown,
+  DollarSign, CalendarDays, Layers, Milestone,
+} from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import logoSvg from "./photo/Logo.svg";
 import "./Shipments.css";
@@ -6,26 +12,72 @@ import { getShipments } from "./services/shipmentService";
 import { toastError } from "./services/toastService";
 import { resolveMediaUrl } from "./utils/media";
 
+// ─── Algerian Cities ───────────────────────────────────────────────────────────
 const algerianCities = [
-  "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra", "Béchar", "Blida", "Bouira",
-  "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Algiers", "Djelfa", "Jijel", "Sétif", "Saïda",
-  "Skikda", "Sidi Bel Abbès", "Annaba", "Guelma", "Constantine", "Médéa", "Mostaganem", "M'Sila", "Mascara",
-  "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt",
-  "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent", "Ghardaïa",
-  "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam",
-  "Touggourt", "Djanet", "El M'Ghair", "El Menia"
+  "Adrar","Chlef","Laghouat","Oum El Bouaghi","Batna","Béjaïa","Biskra","Béchar",
+  "Blida","Bouira","Tamanrasset","Tébessa","Tlemcen","Tiaret","Tizi Ouzou","Algiers",
+  "Djelfa","Jijel","Sétif","Saïda","Skikda","Sidi Bel Abbès","Annaba","Guelma",
+  "Constantine","Médéa","Mostaganem","M'Sila","Mascara","Ouargla","Oran","El Bayadh",
+  "Illizi","Bordj Bou Arréridj","Boumerdès","El Tarf","Tindouf","Tissemsilt",
+  "El Oued","Khenchela","Souk Ahras","Tipaza","Mila","Aïn Defla","Naâma",
+  "Aïn Témouchent","Ghardaïa","Relizane","Timimoun","Bordj Badji Mokhtar",
+  "Ouled Djellal","Béni Abbès","In Salah","In Guezzam","Touggourt","Djanet",
+  "El M'Ghair","El Menia",
 ];
 
-const categories = ["Electronics", "Furniture", "Apparel", "Food & Beverages", "Machinery", "Documents", "Other"];
+// ─── Logistics Mapping ────────────────────────────────────────────────────────
+const CARGO_TYPES = [
+  { product: "Small Parcels",           vehicle: "Small Van",          vehicleFr: "Camionnette",       icon: "📦" },
+  { product: "Furniture",               vehicle: "Fourgon",            vehicleFr: "Fourgon",           icon: "🛋️" },
+  { product: "Electronics / Fragile",  vehicle: "Closed Box Van",     vehicleFr: "Fourgon Fermé",     icon: "📺" },
+  { product: "Perishables / Food",     vehicle: "Refrigerated Truck",  vehicleFr: "Frigo",             icon: "🧊" },
+  { product: "Agricultural Products",  vehicle: "Open-Slat Truck",    vehicleFr: "Maraîcher",         icon: "🌾" },
+  { product: "Construction Materials", vehicle: "Dropside Truck",     vehicleFr: "Camion à ridelles", icon: "🏗️" },
+  { product: "Industrial / Bulk",      vehicle: "Semi-trailer",       vehicleFr: "Semi-remorque",     icon: "🏭" },
+  { product: "Liquids & Chemicals",    vehicle: "Tanker",             vehicleFr: "Citerne",           icon: "🛢️" },
+  { product: "Livestock",              vehicle: "Livestock Carrier",  vehicleFr: "Camion à Bétail",   icon: "🐄" },
+  { product: "Towing & Recovery",      vehicle: "Tow Truck",          vehicleFr: "Dépanneuse",        icon: "🔧" },
+];
 
+const VEHICLE_TYPES = [
+  { vehicle: "Small Van",          vehicleFr: "Camionnette",       icon: "🚐" },
+  { vehicle: "Fourgon",            vehicleFr: "Fourgon",           icon: "🚚" },
+  { vehicle: "Closed Box Van",     vehicleFr: "Fourgon Fermé",     icon: "🚛" },
+  { vehicle: "Refrigerated Truck", vehicleFr: "Frigo",             icon: "❄️" },
+  { vehicle: "Open-Slat Truck",    vehicleFr: "Maraîcher",         icon: "🌿" },
+  { vehicle: "Dropside Truck",     vehicleFr: "Camion à ridelles", icon: "🏗️" },
+  { vehicle: "Semi-trailer",       vehicleFr: "Semi-remorque",     icon: "🚜" },
+  { vehicle: "Tanker",             vehicleFr: "Citerne",           icon: "🛢️" },
+  { vehicle: "Livestock Carrier",  vehicleFr: "Camion à Bétail",   icon: "🐄" },
+  { vehicle: "Tow Truck",          vehicleFr: "Dépanneuse",        icon: "🔧" },
+  { vehicle: "Flatbed Truck",      vehicleFr: "Plateau",           icon: "🛻" },
+  { vehicle: "Tipper Truck",       vehicleFr: "Benne",             icon: "⛏️" },
+  { vehicle: "Crane Truck",        vehicleFr: "Camion Grue",       icon: "🏗️" },
+  { vehicle: "Concrete Mixer",     vehicleFr: "Toupie / Malaxeur", icon: "🔄" },
+  { vehicle: "Car Transporter",    vehicleFr: "Porte-voiture",     icon: "🚗" },
+  { vehicle: "Motorcycle Courier", vehicleFr: "Coursier Moto",     icon: "🏍️" },
+  { vehicle: "Pickup Truck",       vehicleFr: "Pick-up",           icon: "🛻" },
+  { vehicle: "Container Truck",    vehicleFr: "Porte-conteneur",   icon: "📦" },
+  { vehicle: "Bulk Carrier",       vehicleFr: "Vrac",              icon: "⚙️" },
+  { vehicle: "Medical Transport",  vehicleFr: "Transport Médical", icon: "🏥" },
+];
+
+const SORT_FIELDS = [
+  { value: "price",        label: "Price",        Icon: DollarSign },
+  { value: "createdAt",    label: "Date Created", Icon: CalendarDays },
+  { value: "shippingDate", label: "Ship Date",    Icon: CalendarDays },
+  { value: "quantity",     label: "Quantity",     Icon: Layers },
+  { value: "size",         label: "Size",         Icon: Package },
+];
+
+const MAX_PRICE_LIMIT = 500000;
+
+// ─── Parsers ──────────────────────────────────────────────────────────────────
 const parsePriceValue = (value) => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value !== "string") return null;
-
-  const normalized = value.replace(/,/g, ".");
-  const match = normalized.match(/\d+(?:\.\d+)?/);
+  const match = value.replace(/,/g, ".").match(/\d+(?:\.\d+)?/);
   if (!match) return null;
-
   const parsed = Number(match[0]);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -33,148 +85,225 @@ const parsePriceValue = (value) => {
 const parseDateInput = (value) => {
   const raw = String(value || "").trim();
   if (!raw) return null;
-
   const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (isoMatch) {
-    const year = Number(isoMatch[1]);
-    const month = Number(isoMatch[2]);
-    const day = Number(isoMatch[3]);
-    const date = new Date(year, month - 1, day);
-    if (
-      date.getFullYear() === year &&
-      date.getMonth() === month - 1 &&
-      date.getDate() === day
-    ) {
-      return date;
-    }
+    const y = Number(isoMatch[1]), m = Number(isoMatch[2]), d = Number(isoMatch[3]);
+    const date = new Date(y, m - 1, d);
+    if (date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d) return date;
     return null;
   }
-
   const dmyMatch = raw.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
   if (!dmyMatch) return null;
-
-  const day = Number(dmyMatch[1]);
-  const month = Number(dmyMatch[2]);
-  const year = Number(dmyMatch[3]);
-  const date = new Date(year, month - 1, day);
-
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
+  const d = Number(dmyMatch[1]), m = Number(dmyMatch[2]), y = Number(dmyMatch[3]);
+  const date = new Date(y, m - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
   return date;
 };
 
 const parseItemDateValue = (value) => {
   if (!value) return null;
-
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value.getTime();
-  }
-
-  if (typeof value === "string") {
-    const parsed = parseDateInput(value);
-    if (parsed) return parsed.getTime();
-  }
-
-  const date = new Date(value);
-  if (!Number.isNaN(date.getTime())) return date.getTime();
-
-  return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
+  if (typeof value === "string") { const p = parseDateInput(value); if (p) return p.getTime(); }
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d.getTime();
 };
 
-const CityAutocomplete = ({ value, onChange, placeholder }) => {
-  const [inputValue, setInputValue] = useState(value || "");
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(-1);
-  const wrapperRef = useRef(null);
+const formatDateOnly = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  const [datePart] = text.split("T");
+  return datePart || text;
+};
+
+const normalizeShipmentStatus = (value) => {
+  const raw = String(value || "").toLowerCase().trim();
+  if (!raw) return "active";
+  if (raw.includes("stock") || raw.includes("delivery") || raw === "active") return "active";
+  if (raw.includes("pending")) return "pending";
+  if (raw.includes("deliver") || raw.includes("complete") || raw.includes("done")) return "completed";
+  return raw;
+};
+
+const formatCreatedAt = (createdAt) => {
+  if (!createdAt) return "Recently";
+  try {
+    const date = new Date(createdAt);
+    const diffDays = Math.floor((Date.now() - date) / 86400000);
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`;
+    return date.toLocaleDateString();
+  } catch { return "Recently"; }
+};
+
+// ─── normalizeShipment (moved out of useEffect so fetchShipments can use it) ──
+const normalizeShipment = (item, index, fallbackName) => {
+  const routeParts = String(item?.route || item?.routeName || "").split(/->|→|-/).map((p) => p.trim());
+  return {
+    id:                 item?.shipment_ID || item?.id || item?._id || `${index}`,
+    ownerId:            item?.user?.id || null,
+    ownerPhoto:         item?.user?.profile_Photo || "",
+    name:               item?.user?.individual?.full_Name || item?.user?.business?.business_Name || fallbackName,
+    time:               item?.createdAtLabel || formatCreatedAt(item?.createdAt),
+    createdAtValue:     parseItemDateValue(item?.createdAt),
+    price:              item?.priceLabel || (item?.price != null ? `${item.price} DA` : "Price not specified"),
+    priceValue:         parsePriceValue(item?.price ?? item?.priceLabel),
+    origin:             item?.origin || item?.pickupAddress || routeParts[0] || "Origin not specified",
+    destination:        item?.destination || item?.dropoffAddress || routeParts[1] || "Destination not specified",
+    waypoints:          Array.isArray(item?.waypoints) ? item.waypoints : [],
+    productType:        item?.productType || item?.category || item?.cargoType || "",
+    vehicleType:        item?.vehicleType || "",
+    weight:             item?.weightLabel || (item?.weight != null ? `${item.weight}${item?.weightUnit ? ` ${item.weightUnit}` : " kg"}` : ""),
+    weightValue:        parsePriceValue(item?.weight),
+    quantity:           item?.quantity != null ? Number(item.quantity) : null,
+    size:               item?.size     != null ? Number(item.size)     : null,
+    date:               formatDateOnly(item?.date || item?.pickupDate || ""),
+    dateValue:          parseItemDateValue(item?.date || item?.pickupDate),
+    status:             normalizeShipmentStatus(item?.status),
+    specialInformation: item?.special_Information || "",
+  };
+};
+
+// ─── Initial State ────────────────────────────────────────────────────────────
+const INITIAL_FILTERS = {
+  origins: [], destinations: [], waypoints: [],
+  productTypes: [], vehicleTypes: [],
+  status: "",
+  priceMin: 0, priceMax: MAX_PRICE_LIMIT,
+  minQuantity: "", maxQuantity: "",
+  minWeight: "", maxWeight: "",
+  minSize: "", maxSize: "",
+  afterDate: "", beforeDate: "",
+};
+const INITIAL_SORT = { field: "createdAt", dir: "desc" };
+
+// ─── Beautiful Dual Range Slider ──────────────────────────────────────────────
+const DualRangeSlider = ({ min, max, valueMin, valueMax, onChange }) => {
+  const pct      = (v) => ((v - min) / (max - min)) * 100;
+  const leftPct  = pct(valueMin);
+  const rightPct = pct(valueMax);
+
+  const handleMin = (e) => {
+    const val = Math.min(Number(e.target.value), valueMax - 500);
+    onChange(Math.max(min, val), valueMax);
+  };
+  const handleMax = (e) => {
+    const val = Math.max(Number(e.target.value), valueMin + 500);
+    onChange(valueMin, Math.min(max, val));
+  };
+
+  const fmtShort = (v) =>
+    v >= MAX_PRICE_LIMIT ? "∞" : v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : String(v);
+  const fmtFull = (v) =>
+    v >= MAX_PRICE_LIMIT ? "No limit" : `${v.toLocaleString("fr-DZ")} DA`;
+
+  return (
+    <div className="sh-price-slider">
+      <div className="sh-price-bubbles">
+        <div className="sh-price-bubble">
+          <DollarSign size={10} />
+          <span>{fmtFull(valueMin)}</span>
+        </div>
+        <ArrowUpDown size={14} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
+        <div className="sh-price-bubble sh-price-bubble--max">
+          <DollarSign size={10} />
+          <span>{fmtFull(valueMax)}</span>
+        </div>
+      </div>
+      <div className="sh-slider-track-wrap">
+        <div className="sh-slider-rail" />
+        <div
+          className="sh-slider-fill"
+          style={{ left: `${leftPct}%`, width: `${rightPct - leftPct}%` }}
+        />
+        <div className="sh-thumb-label sh-thumb-label--left" style={{ left: `${leftPct}%` }}>
+          {fmtShort(valueMin)}
+        </div>
+        <div className="sh-thumb-label sh-thumb-label--right" style={{ left: `${rightPct}%` }}>
+          {fmtShort(valueMax)}
+        </div>
+        <input
+          type="range" min={min} max={max} step={500} value={valueMin}
+          onChange={handleMin}
+          className="sh-slider-input sh-slider-input--left"
+        />
+        <input
+          type="range" min={min} max={max} step={500} value={valueMax}
+          onChange={handleMax}
+          className="sh-slider-input sh-slider-input--right"
+        />
+      </div>
+      <div className="sh-slider-rail-labels">
+        <span>0 DA</span>
+        <span>500 000+ DA</span>
+      </div>
+    </div>
+  );
+};
+
+// ─── City Autocomplete Input ──────────────────────────────────────────────────
+const CityAutocomplete = ({ placeholder, onSelect }) => {
+  const [val, setVal]          = useState("");
+  const [suggestions, setSugg] = useState([]);
+  const [show, setShow]        = useState(false);
+  const [selIdx, setSelIdx]    = useState(-1);
+  const wrapRef  = useRef(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
-    setInputValue(value || "");
-  }, [value]);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
-        setShowSuggestions(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    const h = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setShow(false); };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
   }, []);
 
-  const handleInputChange = (e) => {
-    const newValue = e.target.value;
-    setInputValue(newValue);
-    setSelectedIndex(-1);
-    if (newValue.length > 0) {
-      const filtered = algerianCities.filter((city) =>
-        city.toLowerCase().includes(newValue.toLowerCase())
-      );
-      setSuggestions(filtered.slice(0, 10));
-      setShowSuggestions(true);
-    } else {
-      setSuggestions([]);
-      setShowSuggestions(false);
-    }
-    onChange(newValue);
+  const handleChange = (e) => {
+    const v = e.target.value; setVal(v); setSelIdx(-1);
+    if (v.length > 0) {
+      setSugg(algerianCities.filter((c) => c.toLowerCase().includes(v.toLowerCase())).slice(0, 8));
+      setShow(true);
+    } else { setSugg([]); setShow(false); }
   };
 
-  const handleSelectCity = (city) => {
-    setInputValue(city);
-    setSuggestions([]);
-    setShowSuggestions(false);
-    onChange(city);
+  const handleSelect = (city) => {
+    onSelect(city); setVal(""); setSugg([]); setShow(false);
     inputRef.current?.focus();
   };
 
   const handleKeyDown = (e) => {
-    if (!showSuggestions || suggestions.length === 0) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % suggestions.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelectedIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length);
-    } else if (e.key === "Enter" && selectedIndex >= 0) {
-      e.preventDefault();
-      handleSelectCity(suggestions[selectedIndex]);
-    } else if (e.key === "Escape") {
-      setShowSuggestions(false);
-    }
+    if (!show || !suggestions.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setSelIdx((p) => (p + 1) % suggestions.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setSelIdx((p) => (p - 1 + suggestions.length) % suggestions.length); }
+    else if (e.key === "Enter" && selIdx >= 0) { e.preventDefault(); handleSelect(suggestions[selIdx]); }
+    else if (e.key === "Escape") setShow(false);
   };
 
   return (
-    <div className="shipments-filter-autocomplete" ref={wrapperRef}>
-      <input
-        ref={inputRef}
-        type="text"
-        className="shipments-filter-input"
-        placeholder={placeholder}
-        value={inputValue}
-        onChange={handleInputChange}
-        onKeyDown={handleKeyDown}
-        onFocus={() => inputValue.length > 0 && setShowSuggestions(true)}
-        autoComplete="off"
-      />
-      {showSuggestions && suggestions.length > 0 && (
-        <ul className="shipments-filter-suggestions">
-          {suggestions.map((city, index) => (
+    <div className="sh-city-autocomplete" ref={wrapRef}>
+      <div className="sh-city-input-wrap">
+        <Search size={14} className="sh-city-input-icon" />
+        <input
+          ref={inputRef} type="text" value={val}
+          placeholder={placeholder}
+          onChange={handleChange} onKeyDown={handleKeyDown}
+          onFocus={() => val.length > 0 && setShow(true)}
+          autoComplete="off" className="sh-city-input"
+        />
+        {val && (
+          <button className="sh-city-clear" type="button" onClick={() => { setVal(""); setSugg([]); setShow(false); }}>
+            <X size={13} />
+          </button>
+        )}
+      </div>
+      {show && suggestions.length > 0 && (
+        <ul className="sh-city-dropdown">
+          {suggestions.map((city, i) => (
             <li
               key={city}
-              className={`shipments-filter-suggestion-item ${index === selectedIndex ? "selected" : ""}`}
-              onClick={() => handleSelectCity(city)}
+              className={`sh-city-option${i === selIdx ? " selected" : ""}`}
+              onClick={() => handleSelect(city)}
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
-              </svg>
+              <MapPin size={12} className="sh-city-pin" />
               <span>{city}</span>
             </li>
           ))}
@@ -184,264 +313,147 @@ const CityAutocomplete = ({ value, onChange, placeholder }) => {
   );
 };
 
-const BellIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
+// ─── Location Chip ────────────────────────────────────────────────────────────
+const CHIP_STYLES = {
+  origin:      { bg: "rgba(34,197,94,0.13)",  border: "rgba(34,197,94,0.4)",  color: "#16a34a", glow: "rgba(34,197,94,0.2)"  },
+  destination: { bg: "rgba(99,102,241,0.13)", border: "rgba(99,102,241,0.4)", color: "#6366f1", glow: "rgba(99,102,241,0.2)" },
+  waypoint:    { bg: "rgba(245,158,11,0.13)", border: "rgba(245,158,11,0.4)", color: "#d97706", glow: "rgba(245,158,11,0.2)" },
+};
+
+const LocationChip = ({ label, type, onRemove }) => {
+  const s = CHIP_STYLES[type] || CHIP_STYLES.origin;
+  return (
+    <span
+      className="sh-loc-chip"
+      style={{ background: s.bg, borderColor: s.border, boxShadow: `0 2px 8px ${s.glow}` }}
+    >
+      <MapPin size={11} style={{ color: s.color, flexShrink: 0 }} />
+      <span className="sh-loc-chip-label" style={{ color: s.color }}>{label}</span>
+      <button className="sh-loc-chip-remove" style={{ color: s.color }} onClick={onRemove} type="button">
+        <X size={10} />
+      </button>
+    </span>
+  );
+};
+
+// ─── Multi City Selector ──────────────────────────────────────────────────────
+const MultiCitySelector = ({ label, selected, onAdd, onRemove, type }) => (
+  <div className="shipments-filter-group">
+    <label className="shipments-filter-label">{label}</label>
+    <CityAutocomplete
+      placeholder="Search and add a city…"
+      onSelect={(city) => { if (!selected.includes(city)) onAdd(city); }}
+    />
+    {selected.length > 0 && (
+      <div className="sh-loc-chips-row">
+        {selected.map((c) => (
+          <LocationChip key={c} label={c} type={type} onRemove={() => onRemove(c)} />
+        ))}
+      </div>
+    )}
+  </div>
 );
 
-const HomeIcon = ({ active }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const TruckIcon = ({ active }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="5.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
-    <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
-  </svg>
-);
-
-const RouteIcon = ({ active }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>
-);
-
-const ProfileIcon = ({ active }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="8" r="4" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
-    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round"/>
-  </svg>
-);
-
+// ─── Main Shipments Component ─────────────────────────────────────────────────
 export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnreadNotifications = false }) {
-  const [activeTab, setActiveTab] = useState("all");
-  const [activeNav, setActiveNav] = useState("shipments");
-  const [shipments, setShipments] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [activeTab,       setActiveTab]       = useState("all");
+  const [activeNav,       setActiveNav]       = useState("shipments");
+  const [shipments,       setShipments]       = useState([]);
+  const [isLoading,       setIsLoading]       = useState(true);
+  const [error,           setError]           = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [filters, setFilters] = useState({
-    origin: "",
-    destination: "",
-    status: "",
-    category: "",
-    minPrice: "",
-    maxPrice: "",
-    afterDate: "",
-    beforeDate: ""
-  });
+  const [filters,         setFilters]         = useState(INITIAL_FILTERS);
+  const [sort,            setSort]            = useState(INITIAL_SORT);
 
+  useEffect(() => { if (error) toastError(error); }, [error]);
+
+  // ─── Single fetch function — called on mount AND on "Apply Filters" ──────────
+  // Pass no argument (or INITIAL_FILTERS) to get all shipments.
+  // Pass the current filters object to let the backend filter.
+  const fetchShipments = useCallback(async (activeFilters = INITIAL_FILTERS) => {
+    setIsLoading(true);
+    setError("");
+
+    const storedUser   = JSON.parse(localStorage.getItem("user") || "{}");
+    const fallbackName = storedUser?.full_Name || storedUser?.business_Name || storedUser?.name;
+
+    try {
+      // getShipments() now accepts a filters object and builds the query string internally
+      const list = await getShipments(activeFilters);
+      setShipments(list.map((item, index) => normalizeShipment(item, index, fallbackName)));
+    } catch {
+      setError("Could not load shipments right now.");
+      setShipments([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // ─── On mount (and whenever refreshKey changes): fetch all, no filters ───────
   useEffect(() => {
-    if (!error) return;
-    toastError(error);
-  }, [error]);
-
-  useEffect(() => {
-    let isMounted = true;
-    const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
-    const fallbackName =
-      storedUser?.full_Name ||
-      storedUser?.business_Name ||
-      storedUser?.name 
-
-    const formatCreatedAt = (createdAt) => {
-      if (!createdAt) return "Recently";
-      try {
-        const date = new Date(createdAt);
-        const now = new Date();
-        const diffMs = now - date;
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-        
-        if (diffDays === 0) return "Today";
-        if (diffDays === 1) return "Yesterday";
-        if (diffDays < 7) return `${diffDays} days ago`;
-        if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
-        return date.toLocaleDateString();
-      } catch {
-        return "Recently";
-      }
-    };
-
-    const normalizeShipment = (item, index) => {
-      const routeText = item?.route || item?.routeName || "";
-      const routeParts = String(routeText).split(/->|→|-/).map((part) => part.trim());
-      const originFromRoute = routeParts[0] || "Origin not specified";
-      const destinationFromRoute = routeParts[1] || "Destination not specified";
-
-      return {
-        id: item?.shipment_ID || item?.id || item?._id || `${index}-${item?.createdAt || "shipment"}`,
-        ownerId: item?.user?.id || null,
-        ownerPhoto: item?.user?.profile_Photo || "",
-        name:
-          item?.user?.individual?.full_Name ||
-          item?.user?.business?.business_Name ||
-          fallbackName,
-        time: item?.createdAtLabel || formatCreatedAt(item?.createdAt),
-        price:
-          item?.priceLabel ||
-          (item?.price != null ? `${item.price} DA` : "Price not specified"),
-        priceValue: parsePriceValue(item?.price ?? item?.priceLabel),
-        origin: item?.origin || item?.pickupAddress || originFromRoute,
-        destination: item?.destination || item?.dropoffAddress || destinationFromRoute,
-        category: item?.category || item?.cargoType || "General",
-        weight:
-          item?.weightLabel ||
-          (item?.weight != null ? `${item.weight}${item?.weightUnit ? ` ${item.weightUnit}` : " kg"}` : ""),
-        date: item?.date || item?.pickupDate || "",
-        dateValue: parseItemDateValue(item?.date || item?.pickupDate || item?.createdAt),
-        status: String(item?.status || "active").toLowerCase(),
-        priority: item?.priority || "Normal",
-        specialInformation: item?.special_Information || "",
-      };
-    };
-
-    const fetchShipments = async () => {
-      setIsLoading(true);
-      setError("");
-
-      try {
-        const token = localStorage.getItem("token");
-        const list = await getShipments(token);
-
-        if (!isMounted) return;
-        setShipments(list.map(normalizeShipment));
-      } catch (fetchError) {
-        if (!isMounted) return;
-        setError("Could not load shipments right now.");
-        setShipments([]);
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    };
-
     fetchShipments();
+  }, [refreshKey, fetchShipments]);
 
-    return () => {
-      isMounted = false;
+  // ─── processedShipments: now ONLY handles tab filtering ─────────────────────
+  // All other filtering (price, city, cargo, date, weight, size) is done by the
+  // backend. We no longer filter client-side.
+  const processedShipments = useMemo(() => {
+    const tabFiltered =
+      activeTab === "all" ? shipments : shipments.filter((s) => s.status === activeTab);
+
+    const getSortValue = (shipment) => {
+      if (sort.field === "price") return shipment.priceValue ?? -Infinity;
+      if (sort.field === "createdAt") return shipment.createdAtValue ?? -Infinity;
+      if (sort.field === "shippingDate") return shipment.dateValue ?? -Infinity;
+      if (sort.field === "quantity") return shipment.quantity ?? -Infinity;
+      if (sort.field === "size") return shipment.size ?? -Infinity;
+      return shipment.createdAtValue ?? -Infinity;
     };
-  }, [refreshKey]);
 
-  const filteredShipments = useMemo(() => {
-    let filtered = shipments;
-    const minPrice = Number(filters.minPrice);
-    const maxPrice = Number(filters.maxPrice);
-    const hasMinPrice = filters.minPrice !== "" && Number.isFinite(minPrice);
-    const hasMaxPrice = filters.maxPrice !== "" && Number.isFinite(maxPrice);
-    const afterDate = parseDateInput(filters.afterDate);
-    const beforeDate = parseDateInput(filters.beforeDate);
-    const afterDateMs = afterDate
-      ? new Date(afterDate.getFullYear(), afterDate.getMonth(), afterDate.getDate(), 0, 0, 0, 0).getTime()
-      : null;
-    const beforeDateMs = beforeDate
-      ? new Date(beforeDate.getFullYear(), beforeDate.getMonth(), beforeDate.getDate(), 23, 59, 59, 999).getTime()
-      : null;
-    
-    if (filters.status) {
-      filtered = filtered.filter((shipment) => shipment.status === filters.status);
-    }
-    
-    if (filters.category) {
-      filtered = filtered.filter((shipment) => shipment.category === filters.category);
-    }
-    
-    if (filters.origin) {
-      filtered = filtered.filter((shipment) => 
-        shipment.origin && shipment.origin.toLowerCase().includes(filters.origin.toLowerCase())
-      );
-    }
-    
-    if (filters.destination) {
-      filtered = filtered.filter((shipment) => 
-        shipment.destination && shipment.destination.toLowerCase().includes(filters.destination.toLowerCase())
-      );
-    }
+    return [...tabFiltered].sort((a, b) => {
+      const aVal = getSortValue(a);
+      const bVal = getSortValue(b);
+      if (aVal === bVal) return 0;
+      return sort.dir === "asc" ? aVal - bVal : bVal - aVal;
+    });
+  }, [shipments, activeTab, sort]);
 
-    if (hasMinPrice) {
-      filtered = filtered.filter(
-        (shipment) => shipment.priceValue != null && shipment.priceValue >= minPrice
-      );
-    }
+  const toggleArray   = useCallback((key, val) =>
+    setFilters((p) => ({ ...p, [key]: p[key].includes(val) ? p[key].filter((v) => v !== val) : [...p[key], val] })), []);
+  const addToArray    = useCallback((key, val) =>
+    setFilters((p) => ({ ...p, [key]: p[key].includes(val) ? p[key] : [...p[key], val] })), []);
+  const removeFromArr = useCallback((key, val) =>
+    setFilters((p) => ({ ...p, [key]: p[key].filter((v) => v !== val) })), []);
 
-    if (hasMaxPrice) {
-      filtered = filtered.filter(
-        (shipment) => shipment.priceValue != null && shipment.priceValue <= maxPrice
-      );
-    }
+  const clearFilters = useCallback(() => {
+    setFilters(INITIAL_FILTERS);
+    fetchShipments(INITIAL_FILTERS); // immediately re-fetch all with no filters
+  }, [fetchShipments]);
 
-    if (afterDateMs != null) {
-      filtered = filtered.filter(
-        (shipment) => shipment.dateValue != null && shipment.dateValue >= afterDateMs
-      );
-    }
-
-    if (beforeDateMs != null) {
-      filtered = filtered.filter(
-        (shipment) => shipment.dateValue != null && shipment.dateValue <= beforeDateMs
-      );
-    }
-    
-    return filtered;
-  }, [shipments, filters]);
+  const hasActiveFilters = useMemo(() => (
+    filters.origins.length > 0 || filters.destinations.length > 0 || filters.waypoints.length > 0 ||
+    filters.productTypes.length > 0 || filters.vehicleTypes.length > 0 || filters.status ||
+    filters.priceMin > 0 || filters.priceMax < MAX_PRICE_LIMIT ||
+    filters.minQuantity || filters.maxQuantity || filters.minWeight ||
+    filters.maxWeight || filters.minSize || filters.maxSize ||
+    filters.afterDate || filters.beforeDate
+  ), [filters]);
 
   const handleNav = (tab) => {
     setActiveNav(tab);
-    if (tab === "home") onNavigate("dashboard");
-    if (tab === "routes") onNavigate("routes");
+    if (tab === "home")    onNavigate("dashboard");
+    if (tab === "routes")  onNavigate("routes");
     if (tab === "profile") onNavigate("profile");
   };
 
-  const openFilterModal = () => {
-    setShowFilterModal(true);
-  };
-
-  const closeFilterModal = () => {
-    setShowFilterModal(false);
-  };
-
-  const applyFilters = () => {
-    closeFilterModal();
-  };
-
-  const clearFilters = () => {
-    setFilters({
-      origin: "",
-      destination: "",
-      status: "",
-      category: "",
-      minPrice: "",
-      maxPrice: "",
-      afterDate: "",
-      beforeDate: ""
-    });
-  };
-
-  const hasActiveFilters =
-    filters.origin ||
-    filters.destination ||
-    filters.status ||
-    filters.category ||
-    filters.minPrice ||
-    filters.maxPrice ||
-    filters.afterDate ||
-    filters.beforeDate;
-
-  const statusOptions = [
-    { value: "", label: "All Status" },
-    { value: "active", label: "Active" },
-    { value: "pending", label: "Pending" }
-  ];
+  const toggleSortDir  = () => setSort((s) => ({ ...s, dir: s.dir === "asc" ? "desc" : "asc" }));
+  const ActiveSortIcon = SORT_FIELDS.find((f) => f.value === sort.field)?.Icon || ArrowUpDown;
 
   return (
     <div className="sh-screen">
       <div className="sh-container">
 
+        {/* ── Header ─────────────────────────────────────────────────────── */}
         <div className="sh-header">
           <div className="sh-logo-row">
             <div className="sh-logo-box">
@@ -451,7 +463,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
           </div>
           <div className="sh-header-icons">
             <button className="sh-icon-btn sh-bell" onClick={() => onNavigate("notifications")}>
-              <BellIcon />
+              <Bell size={20} />
               {hasUnreadNotifications && <span className="sh-notif-dot" />}
             </button>
             <ThemeToggle />
@@ -459,313 +471,387 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
         </div>
 
         <div className="sh-body">
+          {/* Tabs */}
           <div className="sh-tabs">
-            {["all", "active", "pending"].map(tab => (
-              <button
-                key={tab}
-                className={`sh-tab ${activeTab === tab ? "sh-tab--active" : ""}`}
-                onClick={() => setActiveTab(tab)}
-              >
-                {tab === "all" ? "All Shipments" : tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {[{key:"all",label:"All Shipments"},{key:"active",label:"Active"},{key:"pending",label:"Pending"}].map(({key,label}) => (
+              <button key={key} className={`sh-tab${activeTab===key?" sh-tab--active":""}`} onClick={() => setActiveTab(key)}>
+                {label}
               </button>
             ))}
           </div>
 
+          {/* CTA */}
           <div className="sh-cta-card">
             <h3 className="sh-cta-title">Have something to ship?</h3>
             <p className="sh-cta-sub">Create a new request and reach thousands of shippers nearby.</p>
             <button className="sh-cta-btn" onClick={() => onNavigate("createShipment")}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2"/>
-                <path d="M12 8v8M8 12h8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-              Create Post
+              <Plus size={17} /> Create Post
             </button>
           </div>
 
+          {/* Section row */}
           <div className="sh-section-row">
-            <h2 className="sh-section-title">Explore Available Shipments</h2>
-            <button className="sh-filter-btn" onClick={openFilterModal}>
-              Filter
-              {hasActiveFilters && <span className="shipments-filter-active-dot"></span>}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              </svg>
-            </button>
+            <h2 className="sh-section-title">Explore Shipments</h2>
+            <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+              <div className="sh-sort-row">
+                <ActiveSortIcon size={12} style={{ color:"#22c55e" }} />
+                <select className="sh-sort-select" value={sort.field} onChange={(e) => setSort((s) => ({...s, field:e.target.value}))}>
+                  {SORT_FIELDS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+                </select>
+                <button className="sh-sort-dir-btn" onClick={toggleSortDir}>
+                  {sort.dir==="asc" ? <ChevronUp size={13}/> : <ChevronDown size={13}/>}
+                </button>
+              </div>
+              <button className="sh-filter-btn" onClick={() => setShowFilterModal(true)}>
+                <SlidersHorizontal size={13} />
+                Filter
+                {hasActiveFilters && <span className="shipments-filter-active-dot" />}
+              </button>
+            </div>
           </div>
 
+          {/* Count */}
+          {!isLoading && !error && (
+            <p className="sh-results-count">
+              <Package size={11} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+              {processedShipments.length} shipment{processedShipments.length !== 1 ? "s" : ""}
+            </p>
+          )}
+
+          {/* Cards */}
           {isLoading ? (
-            <div className="sh-empty-state">Loading shipments...</div>
+            <div className="sh-empty-state">
+              <Truck size={32} style={{color:"#22c55e",marginBottom:10}} />
+              Loading shipments…
+            </div>
           ) : error ? (
             <div className="sh-empty-state">{error}</div>
-          ) : filteredShipments.length === 0 ? (
-            <div className="sh-empty-state">Nothing to explore right now.</div>
-          ) : (
-            filteredShipments.map((s) => (
-              <div key={s.id} className="sh-card" onClick={() => onNavigate("shipmentDetails", { shipmentId: s.id })}>
-                <div className="sh-card-top">
-                  <button
-                    className="sh-avatar"
-                    type="button"
-                    aria-label="Open user profile"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      if (s.ownerId) {
-                        onNavigate("publicProfile", { userId: s.ownerId, from: "shipments" });
-                      }
-                    }}
-                  >
-                    {s.ownerPhoto ? (
-                      <img
-                        src={resolveMediaUrl(s.ownerPhoto)}
-                        alt={s.name}
-                        style={{ width: 38, height: 38, borderRadius: "50%", objectFit: "cover" }}
-                      />
-                    ) : (
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <circle cx="12" cy="8" r="4" stroke="#9ca3af" strokeWidth="2"/>
-                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round"/>
-                      </svg>
-                    )}
-                  </button>
-                  <div className="sh-card-info">
-                    <button
-                      type="button"
-                      className="sh-card-name"
-                      style={{ background: "none", border: "none", padding: 0, textAlign: "left", cursor: s.ownerId ? "pointer" : "default" }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        if (s.ownerId) {
-                          onNavigate("publicProfile", { userId: s.ownerId, from: "shipments" });
-                        }
-                      }}
-                    >
-                      {s.name}
-                    </button>
-                    <span className="sh-card-time">{s.time}</span>
-                  </div>
-                  <span className="sh-card-price">{s.price}</span>
+          ) : processedShipments.length === 0 ? (
+            <div className="sh-empty-state">
+              <Package size={32} style={{color:"#9ca3af",marginBottom:10}} />
+              Nothing to explore right now.
+            </div>
+          ) : processedShipments.map((s) => (
+            <div key={s.id} className="sh-card" onClick={() => onNavigate("shipmentDetails", { shipmentId: s.id })}>
+
+              {/* Top row */}
+              <div className="sh-card-top">
+                <button
+                  className="sh-avatar" type="button"
+                  onClick={(e) => { e.stopPropagation(); if (s.ownerId) onNavigate("publicProfile",{userId:s.ownerId,from:"shipments"}); }}
+                >
+                  {s.ownerPhoto
+                    ? <img src={resolveMediaUrl(s.ownerPhoto)} alt={s.name} style={{width:38,height:38,borderRadius:"50%",objectFit:"cover"}} />
+                    : <User size={18} color="#9ca3af" />
+                  }
+                </button>
+                <div className="sh-card-info">
+                  <button type="button" className="sh-card-name"
+                    style={{background:"none",border:"none",padding:0,textAlign:"left",cursor:s.ownerId?"pointer":"default"}}
+                    onClick={(e) => { e.stopPropagation(); if (s.ownerId) onNavigate("publicProfile",{userId:s.ownerId,from:"shipments"}); }}
+                  >{s.name}</button>
+                  <span className="sh-card-time">
+                    <Clock size={11} style={{display:"inline",marginRight:3,verticalAlign:"middle"}} />
+                    {s.time}
+                  </span>
                 </div>
+                <div className="sh-price-badge">
+                  <span className="sh-price-badge-currency">DA</span>
+                  <span className="sh-price-badge-amount">
+                    {s.priceValue != null ? s.priceValue.toLocaleString("fr-DZ") : "—"}
+                  </span>
+                </div>
+              </div>
 
-                <p className="sh-card-description">
-                  {s.specialInformation || "No description provided."}
-                </p>
+              {/* Description */}
+              <p className="sh-card-description">{s.specialInformation || "No description provided."}</p>
 
-                <div className="sh-card-route">
-                  <div className="sh-route-row">
-                    <span className="sh-route-dot sh-route-dot--green" />
-                    <div>
-                      <span className="sh-route-label">ORIGIN</span>
-                      <span className="sh-route-val">{s.origin}</span>
+              {/* Route Timeline */}
+              <div className="sh-route-timeline">
+                <div className="sh-rt-stop">
+                  <div className="sh-rt-left">
+                    <div className="sh-rt-dot sh-rt-dot--origin">
+                      <MapPin size={9} />
                     </div>
+                    <div className="sh-rt-line sh-rt-line--green" />
                   </div>
-                  <div className="sh-route-row">
-                    <span className="sh-route-dot sh-route-dot--gray" />
-                    <div>
-                      <span className="sh-route-label">DESTINATION</span>
-                      <span className="sh-route-val">{s.destination}</span>
-                    </div>
+                  <div className="sh-rt-content">
+                    <span className="sh-rt-label">FROM</span>
+                    <span className="sh-rt-value">{s.origin}</span>
                   </div>
                 </div>
-
-                <div className="sh-card-footer">
-                  <div className="sh-card-tags">
-                    {s.category && (
-                      <span className="sh-tag">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                        {s.category}
-                      </span>
-                    )}
-                    {s.weight && (
-                      <span className="sh-tag">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                        {s.weight}
-                      </span>
-                    )}
-                    {s.date && <span className="sh-tag">Date: {s.date}</span>}
-                    <span className={`sh-shipment-status-tag sh-shipment-status-tag--${s.status}`}>
-                      {s.status.toUpperCase()}
-                    </span>
+                {s.waypoints?.map((wp, i) => (
+                  <div key={i} className="sh-rt-stop">
+                    <div className="sh-rt-left">
+                      <div className="sh-rt-dot sh-rt-dot--way">
+                        <Milestone size={8} />
+                      </div>
+                      <div className="sh-rt-line sh-rt-line--amber" />
+                    </div>
+                    <div className="sh-rt-content">
+                      <span className="sh-rt-label">STOP {i+1}</span>
+                      <span className="sh-rt-value">{wp}</span>
+                    </div>
                   </div>
-                  <div className="sh-card-actions">
-                    {s.ownerId ? (
-                      <button
-                        className="sh-details-btn"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onNavigate("publicProfile", { userId: s.ownerId, from: "shipments" });
-                        }}
-                      >
-                        Profile
-                      </button>
-                    ) : null}
-                    <button
-                      className="sh-details-btn"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onNavigate("shipmentDetails", { shipmentId: s.id });
-                      }}
-                    >
-                      Details
-                    </button>
+                ))}
+                <div className="sh-rt-stop">
+                  <div className="sh-rt-left">
+                    <div className="sh-rt-dot sh-rt-dot--dest">
+                      <Navigation size={9} />
+                    </div>
+                  </div>
+                  <div className="sh-rt-content">
+                    <span className="sh-rt-label">TO</span>
+                    <span className="sh-rt-value">{s.destination}</span>
                   </div>
                 </div>
               </div>
-            ))
-          )}
 
+              {/* Footer */}
+              <div className="sh-card-footer">
+                <div className="sh-card-tags">
+                  {s.productType && (
+                    <span className="sh-tag">
+                      <Tag size={11} />
+                      {CARGO_TYPES.find((c) => c.product === s.productType)?.icon || ""} {s.productType}
+                    </span>
+                  )}
+                  {s.weight && <span className="sh-tag"><Weight size={11} />{s.weight}</span>}
+                  {s.quantity != null && <span className="sh-tag"><Layers size={11}/>{s.quantity}</span>}
+                  {s.date && <span className="sh-tag"><CalendarDays size={11}/>{s.date}</span>}
+                  <span className={`sh-status-badge sh-status-badge--${s.status}`}>
+                    {s.status === "active" ? <CheckCircle2 size={10}/> : <Clock size={10}/>}
+                    {s.status.toUpperCase()}
+                  </span>
+                </div>
+                <div className="sh-card-actions">
+                  {s.ownerId && (
+                    <button className="sh-action-btn" onClick={(e) => { e.stopPropagation(); onNavigate("publicProfile",{userId:s.ownerId,from:"shipments"}); }}>
+                      <User size={12} /> Profile
+                    </button>
+                  )}
+                  <button className="sh-action-btn sh-action-btn--primary" onClick={(e) => { e.stopPropagation(); onNavigate("shipmentDetails",{shipmentId:s.id}); }}>
+                    Details →
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
+        {/* FAB */}
         <button className="sh-fab" onClick={() => onNavigate("createShipment")}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 5v14M5 12h14" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-          </svg>
+          <Plus size={24} color="white" />
         </button>
 
+        {/* Bottom Nav */}
         <div className="sh-bottom-nav">
-          <button className={`sh-nav-item ${activeNav === "home" ? "sh-nav-item--active" : ""}`} onClick={() => handleNav("home")}>
-            <HomeIcon active={activeNav === "home"} />
-            <span>HOME</span>
-          </button>
-          <button className={`sh-nav-item ${activeNav === "shipments" ? "sh-nav-item--active" : ""}`} onClick={() => handleNav("shipments")}>
-            <TruckIcon active={activeNav === "shipments"} />
-            <span>SHIPMENTS</span>
-          </button>
-          <button className={`sh-nav-item ${activeNav === "routes" ? "sh-nav-item--active" : ""}`} onClick={() => handleNav("routes")}>
-            <RouteIcon active={activeNav === "routes"} />
-            <span>ROUTES</span>
-          </button>
-          <button className={`sh-nav-item ${activeNav === "profile" ? "sh-nav-item--active" : ""}`} onClick={() => handleNav("profile")}>
-            <ProfileIcon active={activeNav === "profile"} />
-            <span>PROFILE</span>
-          </button>
+          {[
+            { key:"home",      label:"HOME",      Icon:Home },
+            { key:"shipments", label:"SHIPMENTS", Icon:Truck },
+            { key:"routes",    label:"ROUTES",    Icon:Navigation },
+            { key:"profile",   label:"PROFILE",   Icon:User },
+          ].map(({key, label, Icon}) => (
+            <button key={key} className={`sh-nav-item${activeNav===key?" sh-nav-item--active":""}`} onClick={() => handleNav(key)}>
+              <Icon size={22} color={activeNav===key?"#22c55e":"#9ca3af"} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
-
       </div>
 
+      {/* ── Filter Modal ─────────────────────────────────────────────────────── */}
       {showFilterModal && (
-        <div className="shipments-filter-overlay" onClick={closeFilterModal}>
+        <div className="shipments-filter-overlay" onClick={() => setShowFilterModal(false)}>
           <div className="shipments-filter-modal" onClick={(e) => e.stopPropagation()}>
+
             <div className="shipments-filter-header">
-              <h3 className="shipments-filter-title">Filter Shipments</h3>
-              <button className="shipments-filter-close" onClick={closeFilterModal}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                </svg>
+              <div style={{display:"flex",alignItems:"center",gap:8}}>
+                <SlidersHorizontal size={18} style={{color:"#22c55e"}} />
+                <h3 className="shipments-filter-title">Filter Shipments</h3>
+              </div>
+              <button className="shipments-filter-close" onClick={() => setShowFilterModal(false)}>
+                <X size={18} />
               </button>
             </div>
+
             <div className="shipments-filter-body">
+
+              {/* Status */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">Status</label>
                 <div className="shipments-status-options">
-                  {statusOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      className={`shipments-status-btn ${filters.status === option.value ? "active" : ""}`}
-                      onClick={() => setFilters(prev => ({ ...prev, status: option.value }))}
+                  {[{value:"",label:"All",Icon:Package},{value:"active",label:"Active",Icon:CheckCircle2},{value:"pending",label:"Pending",Icon:Clock}].map(({value,label,Icon:Ic}) => (
+                    <button key={value}
+                      className={`shipments-status-btn${filters.status===value?" active":""}`}
+                      onClick={() => setFilters((p) => ({...p, status:value}))}
                     >
-                      {option.label}
+                      <Ic size={13} />{label}
                     </button>
                   ))}
                 </div>
               </div>
+
+              {/* Price Slider */}
               <div className="shipments-filter-group">
-                <label className="shipments-filter-label">Category</label>
-                <div className="shipments-category-options">
-                  <button
-                    className={`shipments-category-btn ${filters.category === "" ? "active" : ""}`}
-                    onClick={() => setFilters(prev => ({ ...prev, category: "" }))}
-                  >
-                    All
-                  </button>
-                  {categories.map((cat) => (
+                <label className="shipments-filter-label">
+                  <DollarSign size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  Price Range
+                </label>
+                <DualRangeSlider
+                  min={0} max={MAX_PRICE_LIMIT}
+                  valueMin={filters.priceMin} valueMax={filters.priceMax}
+                  onChange={(mn,mx) => setFilters((p) => ({...p, priceMin:mn, priceMax:mx}))}
+                />
+              </div>
+
+              {/* Origins */}
+              <MultiCitySelector label="Origin Cities" selected={filters.origins}
+                onAdd={(c) => addToArray("origins",c)} onRemove={(c) => removeFromArr("origins",c)} type="origin" />
+
+              {/* Destinations */}
+              <MultiCitySelector label="Destination Cities" selected={filters.destinations}
+                onAdd={(c) => addToArray("destinations",c)} onRemove={(c) => removeFromArr("destinations",c)} type="destination" />
+
+              {/* Waypoints */}
+              <MultiCitySelector label="Waypoints / Stops" selected={filters.waypoints}
+                onAdd={(c) => addToArray("waypoints",c)} onRemove={(c) => removeFromArr("waypoints",c)} type="waypoint" />
+
+              {/* Vehicle types */}
+              <div className="shipments-filter-group">
+                <label className="shipments-filter-label">
+                  <Truck size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  Available Vehicles
+                </label>
+                <div className="sh-category-grid">
+                  {VEHICLE_TYPES.map((opt) => (
                     <button
-                      key={cat}
-                      className={`shipments-category-btn ${filters.category === cat ? "active" : ""}`}
-                      onClick={() => setFilters(prev => ({ ...prev, category: cat }))}
+                      key={opt.vehicle}
+                      type="button"
+                      className={`sh-cat-chip${filters.vehicleTypes.includes(opt.vehicle) ? " active" : ""}`}
+                      onClick={() => toggleArray("vehicleTypes", opt.vehicle)}
                     >
-                      {cat}
+                      <span className="sh-cat-icon">{opt.icon}</span>
+                      <span className="sh-cat-label">{opt.vehicleFr}</span>
+                      <span className="sh-cat-sub">{opt.vehicle}</span>
+                      {filters.vehicleTypes.includes(opt.vehicle) && <CheckCircle2 size={11} className="sh-cat-check" />}
                     </button>
                   ))}
                 </div>
               </div>
+
+              {/* Category */}
               <div className="shipments-filter-group">
-                <label className="shipments-filter-label">Origin City</label>
-                <CityAutocomplete
-                  value={filters.origin}
-                  onChange={(value) => setFilters(prev => ({ ...prev, origin: value }))}
-                  placeholder="Search origin city"
-                />
-              </div>
-              <div className="shipments-filter-group">
-                <label className="shipments-filter-label">Destination City</label>
-                <CityAutocomplete
-                  value={filters.destination}
-                  onChange={(value) => setFilters(prev => ({ ...prev, destination: value }))}
-                  placeholder="Search destination city"
-                />
-              </div>
-              <div className="shipments-filter-group">
-                <label className="shipments-filter-label">Price Range (DA)</label>
-                <div className="shipments-price-range">
-                  <input
-                    type="number"
-                    min="0"
-                    className="shipments-filter-input"
-                    placeholder="Min"
-                    value={filters.minPrice}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, minPrice: e.target.value }))}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    className="shipments-filter-input"
-                    placeholder="Max"
-                    value={filters.maxPrice}
-                    onChange={(e) => setFilters((prev) => ({ ...prev, maxPrice: e.target.value }))}
-                  />
+                <label className="shipments-filter-label">
+                  <Tag size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  Category
+                </label>
+                <div className="sh-category-grid">
+                  {CARGO_TYPES.map((opt) => {
+                    const activeCargo   = filters.productTypes.includes(opt.product);
+                    const activeVehicle = filters.vehicleTypes.includes(opt.vehicle);
+                    const active        = activeCargo || activeVehicle;
+                    return (
+                      <button
+                        key={opt.product}
+                        type="button"
+                        className={`sh-cat-chip${active ? " active" : ""}`}
+                        onClick={() => {
+                          toggleArray("productTypes", opt.product);
+                          toggleArray("vehicleTypes", opt.vehicle);
+                        }}
+                      >
+                        <span className="sh-cat-icon">{opt.icon}</span>
+                        <span className="sh-cat-label">{opt.product}</span>
+                        <span className="sh-cat-sub">{opt.vehicleFr}</span>
+                        {active && <CheckCircle2 size={11} className="sh-cat-check" />}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+
+              {/* Quantity */}
               <div className="shipments-filter-group">
-                <label className="shipments-filter-label">Date Range</label>
-                <div className="shipments-date-range">
-                  <div className="shipments-date-field">
+                <label className="shipments-filter-label">
+                  <Layers size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  Quantity (units)
+                </label>
+                <div className="sh-range-inputs">
+                  <input type="number" min="0" className="shipments-filter-input" placeholder="Min"
+                    value={filters.minQuantity} onChange={(e) => setFilters((p) => ({...p,minQuantity:e.target.value}))} />
+                  <span className="sh-range-sep">–</span>
+                  <input type="number" min="0" className="shipments-filter-input" placeholder="Max"
+                    value={filters.maxQuantity} onChange={(e) => setFilters((p) => ({...p,maxQuantity:e.target.value}))} />
+                </div>
+              </div>
+
+              {/* Weight */}
+              <div className="shipments-filter-group">
+                <label className="shipments-filter-label">
+                  <Weight size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  Weight (kg)
+                </label>
+                <div className="sh-range-inputs">
+                  <input type="number" min="0" className="shipments-filter-input" placeholder="Min"
+                    value={filters.minWeight} onChange={(e) => setFilters((p) => ({...p,minWeight:e.target.value}))} />
+                  <span className="sh-range-sep">–</span>
+                  <input type="number" min="0" className="shipments-filter-input" placeholder="Max"
+                    value={filters.maxWeight} onChange={(e) => setFilters((p) => ({...p,maxWeight:e.target.value}))} />
+                </div>
+              </div>
+
+              {/* Size */}
+              <div className="shipments-filter-group">
+                <label className="shipments-filter-label">
+                  <Package size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  Size (m³)
+                </label>
+                <div className="sh-range-inputs">
+                  <input type="number" min="0" className="shipments-filter-input" placeholder="Min"
+                    value={filters.minSize} onChange={(e) => setFilters((p) => ({...p,minSize:e.target.value}))} />
+                  <span className="sh-range-sep">–</span>
+                  <input type="number" min="0" className="shipments-filter-input" placeholder="Max"
+                    value={filters.maxSize} onChange={(e) => setFilters((p) => ({...p,maxSize:e.target.value}))} />
+                </div>
+              </div>
+
+              {/* Date range */}
+              <div className="shipments-filter-group">
+                <label className="shipments-filter-label">
+                  <CalendarDays size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  Shipping Date Range
+                </label>
+                <div className="sh-date-range">
+                  <div className="sh-date-field">
                     <span className="shipments-date-field-label">After</span>
-                    <input
-                      type="date"
-                      className="shipments-filter-input"
-                      value={filters.afterDate}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, afterDate: e.target.value }))}
-                    />
-                    <span className="shipments-date-field-value">
-                      {filters.afterDate || "Not selected"}
-                    </span>
+                    <input type="date" className="shipments-filter-input" value={filters.afterDate}
+                      onChange={(e) => setFilters((p) => ({...p,afterDate:e.target.value}))} />
                   </div>
-                  <div className="shipments-date-field">
+                  <div className="sh-date-field">
                     <span className="shipments-date-field-label">Before</span>
-                    <input
-                      type="date"
-                      className="shipments-filter-input"
-                      value={filters.beforeDate}
-                      onChange={(e) => setFilters((prev) => ({ ...prev, beforeDate: e.target.value }))}
-                    />
-                    <span className="shipments-date-field-value">
-                      {filters.beforeDate || "Not selected"}
-                    </span>
+                    <input type="date" className="shipments-filter-input" value={filters.beforeDate}
+                      onChange={(e) => setFilters((p) => ({...p,beforeDate:e.target.value}))} />
                   </div>
                 </div>
               </div>
+
             </div>
+
             <div className="shipments-filter-footer">
+              {/* Clear: reset filters state + re-fetch all */}
               <button className="shipments-filter-clear" onClick={clearFilters}>
-                Clear All
+                <X size={14} /> Clear All
               </button>
-              <button className="shipments-filter-apply" onClick={applyFilters}>
-                Apply Filters
+              {/* Apply: close modal + fetch with current filters */}
+              <button
+                className="shipments-filter-apply"
+                onClick={() => {
+                  setShowFilterModal(false);
+                  fetchShipments(filters); // ← sends filters to backend
+                }}
+              >
+                <CheckCircle2 size={14} /> Apply
               </button>
             </div>
           </div>

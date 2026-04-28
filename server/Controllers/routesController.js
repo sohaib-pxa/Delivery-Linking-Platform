@@ -81,7 +81,12 @@ const postRoute = async (req, res, next) => {
     };
 
     const add = await prisma.route.create({ data: route });
-
+    const update = await prisma.vehicle.update({
+        where: { plate_Number: add.vehicle_plate},
+        data:{
+            status: "ACTIVE"
+        }
+    })
     await createNotifs(
         req.user.id,
         'Route Created',
