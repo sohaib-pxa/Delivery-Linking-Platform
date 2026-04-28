@@ -19,10 +19,9 @@ export default function Verification({ onBack, onSuccess }) {
     return () => clearTimeout(t);
   }, []);
 
-  // Get user email from localStorage (set during registration)
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
-    setUserEmail(user.email || "your@email.com");
+    setUserEmail(user.email || "");
   }, []);
 
   useEffect(() => {
@@ -31,9 +30,7 @@ export default function Verification({ onBack, onSuccess }) {
     return () => clearInterval(timer);
   }, [timeLeft]);
 
-  const showError = (msg) => {
-    toastError(msg);
-  };
+  const showError = (msg) => { toastError(msg); };
 
   const handleSubmit = async () => {
     const codeStr = code.join("");
@@ -41,9 +38,7 @@ export default function Verification({ onBack, onSuccess }) {
       showError("Please enter all 6 digits.");
       return;
     }
-
     setLoading(true);
-
     try {
       const data = await verifyCode(codeStr);
       setLoading(false);
@@ -78,17 +73,11 @@ export default function Verification({ onBack, onSuccess }) {
     e.preventDefault();
     const pasted = e.clipboardData.getData("text").replace(/\D/g, "");
     if (!pasted) return;
-
     const nextCode = [...code];
     const availableSlots = 6 - index;
     const chars = pasted.slice(0, availableSlots).split("");
-
-    chars.forEach((char, offset) => {
-      nextCode[index + offset] = char;
-    });
-
+    chars.forEach((char, offset) => { nextCode[index + offset] = char; });
     setCode(nextCode);
-
     const nextFocusIndex = Math.min(index + chars.length, 5);
     inputsRef.current[nextFocusIndex]?.focus();
   };
@@ -98,9 +87,31 @@ export default function Verification({ onBack, onSuccess }) {
       inputsRef.current[index - 1]?.focus();
   };
 
+  const handleSendEmail = async () => {
+    if (!userEmail) {
+      showError("Please enter your email address.");
+      return;
+    }
+    setResending(true);
+    try {
+      const data = await resendVerificationCode(userEmail);
+      if (data?.success) {
+        setTimeLeft(60);
+        setCode(["", "", "", "", "", ""]);
+        toastSuccess("Code sent", { description: "A verification code has been sent to your email." });
+        setTimeout(() => inputsRef.current[0]?.focus(), 100);
+      } else {
+        showError(data?.message || "Failed to send code");
+      }
+    } catch (err) {
+      showError("Could not send code. Try again later.");
+    } finally {
+      setResending(false);
+    }
+  };
+
   const handleResend = async () => {
     if (timeLeft > 0) return;
-    
     setResending(true);
     try {
       const data = await resendVerificationCode(userEmail);
@@ -123,12 +134,32 @@ export default function Verification({ onBack, onSuccess }) {
 
   return (
     <div className="vf-screen">
-      <div className={`vf-card ${mounted ? "vf-card--visible" : ""}`}>
+      {/* ===== DESKTOP-ONLY top bar ===== */}
+      <div className="vf-desktop-topbar">
+        <div className="vf-brand">Wesselli</div>
 
+        <div className="vf-topbar-links">
+          <button type="button" className="vf-topbar-link vf-topbar-link--active">Main Page</button>
+          <button type="button" className="vf-topbar-link">Terms of Service</button>
+          <button type="button" className="vf-topbar-link">Security</button>
+          <button type="button" className="vf-topbar-link">Contact</button>
+        </div>
+
+        <div className="vf-topbar-right">
+          <div className="vf-desktop-theme">
+            <ThemeToggle />
+          </div>
+          <button type="button" className="vf-topbar-login">Login</button>
+          <button type="button" className="vf-topbar-cta">Get Started</button>
+        </div>
+      </div>
+
+      <div className={`vf-card ${mounted ? "vf-card--visible" : ""}`}>
+        {/* Mobile-only header */}
         <div className="vf-header">
-          <button className="vf-back-btn" onClick={onBack} type="button">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <button className="vf-back-btn" onClick={onBack} aria-label="Go back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
           <span className="vf-step-label">Step 3 of 3</span>
@@ -136,29 +167,64 @@ export default function Verification({ onBack, onSuccess }) {
         </div>
 
         <div className="vf-section-tag">
-          Account Setup <span className="vf-step-tag">STEP 3 OF 3</span>
+          <span>Account Setup</span>
+          <span className="vf-step-tag">STEP 3 OF 3</span>
         </div>
 
         <div className="vf-progress-track">
-          <div className="vf-progress-bar" style={{ width: mounted ? "100%" : "0%" }} />
+          <div className="vf-progress-bar" style={{ width: "100%" }} />
         </div>
 
+        {/* Icon circle */}
         <div className="vf-icon-circle">
-          <img src={myemail} alt="Email" className="vf-icon-img" />
+          <img src={myemail} alt="" className="vf-icon-img" />
         </div>
 
         <h1 className="vf-title">Verify your email</h1>
-        <p className="vf-subtitle">
-          We've sent a 6-digit code to <strong>{userEmail}</strong>. Enter it below to continue.
+
+        <p className="vf-subtitle vf-subtitle--mobile">
+          We've sent a 6-digit code to {userEmail || "your email"}. Enter it below to continue.
         </p>
+        <p className="vf-subtitle vf-subtitle--desktop">Enter your details.</p>
+
+        {/* Desktop-only email field */}
+        <div className="vf-field">
+          <label className="vf-field-label" htmlFor="vf-email">Email Address</label>
+          <div className="vf-field-input-wrap">
+            <span className="vf-field-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg>
+            </span>
+            <input
+              id="vf-email"
+              type="email"
+              className="vf-field-input"
+              placeholder="omar@example.com"
+              value={userEmail}
+              onChange={(e) => setUserEmail(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Desktop-only send button */}
+        <button
+          type="button"
+          className="vf-send-btn"
+          onClick={handleSendEmail}
+          disabled={resending}
+        >
+          {resending ? "Sending..." : "Send"}
+        </button>
 
         <div className="vf-code-inputs">
           {code.map((digit, index) => (
             <input
-              key={index} 
-              type="text" 
-              inputMode="numeric" 
-              maxLength="1" 
+              key={index}
+              type="text"
+              inputMode="numeric"
+              maxLength={index === 0 ? 6 : 1}
               value={digit}
               ref={el => (inputsRef.current[index] = el)}
               onChange={e => handleChange(e.target.value, index)}
@@ -171,33 +237,40 @@ export default function Verification({ onBack, onSuccess }) {
 
         <div className="vf-timer-row">
           <div className="vf-timer-box">
-            <span className="vf-timer-icon">⏱</span>
-            00:{String(timeLeft).padStart(2, "0")}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span className="vf-timer-mobile">00:{String(timeLeft).padStart(2, "0")}</span>
+            <span className="vf-timer-desktop">00:{String(timeLeft).padStart(2, "0")}</span>
           </div>
         </div>
+
+        <p className="vf-resend-helper">Wait before resending code</p>
 
         <div className="vf-spacer" />
 
         <button
           className={`vf-verify-btn ${allFilled ? "vf-verify-btn--ready" : ""} ${loading ? "vf-verify-btn--loading" : ""}`}
-          onClick={handleSubmit} 
-          disabled={loading} 
-          type="button"
+          onClick={handleSubmit}
+          disabled={!allFilled || loading}
         >
-          {loading ? <span className="vf-spinner" /> : "Verify"}
+          {loading ? <div className="vf-spinner" /> : "Verify"}
         </button>
 
         <p className="vf-resend">
           Didn't receive the code?{" "}
           <span
-            className={`vf-resend-link ${timeLeft === 0 ? "vf-resend-link--active" : "vf-resend-link--disabled"}`}
             onClick={handleResend}
-            style={{ cursor: timeLeft === 0 && !resending ? "pointer" : "default" }}
+            className={`vf-resend-link ${timeLeft > 0 || resending ? "vf-resend-link--disabled" : "vf-resend-link--active"}`}
           >
-            {resending ? "Sending..." : `Resend ${timeLeft > 0 && `(${timeLeft}s)`}`}
+            {resending
+              ? "Sending..."
+              : timeLeft > 0
+              ? <>Resend (<span className="vf-resend-timer">{timeLeft}s</span>)</>
+              : "Resend"}
           </span>
         </p>
-
       </div>
     </div>
   );

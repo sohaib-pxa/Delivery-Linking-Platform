@@ -125,15 +125,17 @@ const BackIcon = () => (
   </svg>
 );
 
-export default function BusinessRegScreen({ onBack, onNext, onLogin }) {
-  const [form, setForm] = useState({
-    businessName: "",
-    rcNumber: "",
-    tin: "",
-    sin: "",
-    legalForm: "",
-    locations: [""],
-  });
+const SmallTruckIcon = () => (
+  <svg width="32" height="32" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <path d="M6 18h28v22H6z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
+    <path d="M34 26h12l8 8v6H34z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
+    <circle cx="18" cy="44" r="4.5" stroke="currentColor" strokeWidth="3"/>
+    <circle cx="44" cy="44" r="4.5" stroke="currentColor" strokeWidth="3"/>
+  </svg>
+);
+
+export default function BusinessRegScreen({ onBack, onNext, onLogin, onGetStarted }) {
+  const [form, setForm] = useState({ businessName: "", rcNumber: "", tin: "", sin: "", legalForm: "", location: "" });
   const [photoFile, setPhotoFile] = useState(null);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
@@ -218,12 +220,8 @@ export default function BusinessRegScreen({ onBack, onNext, onLogin }) {
         const pending = JSON.parse(pendingRaw);
         const data = await register(pending.email, pending.password, pending.phone, pending.type);
 
-        if (data?.token) {
-          localStorage.setItem("token", data.token);
-        }
-        if (data?.user) {
-          localStorage.setItem("user", JSON.stringify(data.user));
-        }
+        if (data?.token) localStorage.setItem("token", data.token);
+        if (data?.user) localStorage.setItem("user", JSON.stringify(data.user));
 
         sessionStorage.removeItem("pendingRegistration");
       }
@@ -261,24 +259,102 @@ export default function BusinessRegScreen({ onBack, onNext, onLogin }) {
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0] || null;
 
-    if (!file) {
-      setPhotoFile(null);
-      return;
-    }
-
+    if (!file) { setPhotoFile(null); return; }
     if (!file.type.startsWith("image/")) {
       setSubmitError("Please choose a valid image file.");
       setPhotoFile(null);
       return;
     }
-
     setPhotoFile(file);
     setSubmitError("");
   };
 
+  // Reusable form body (used by both mobile and desktop)
+  const FormBody = (
+    <>
+      <div className="br-field-group">
+        <label className="br-label">Business name</label>
+        <input className={`br-input ${errors.businessName ? "br-input--error" : ""}`}
+          type="text" placeholder="e.g. Ahmed Benali"
+          value={form.businessName} onChange={e => handleChange("businessName", e.target.value)}/>
+        {errors.businessName && <span className="br-error br-error--show">{errors.businessName}</span>}
+      </div>
+
+      <div className="br-field-group">
+        <label className="br-label">Registered company number (RC number)</label>
+        <input className={`br-input ${errors.rcNumber ? "br-input--error" : ""}`}
+          type="text" placeholder="e.g. 0561 89 24 36"
+          value={form.rcNumber} onChange={e => handleChange("rcNumber", e.target.value)} maxLength={14}/>
+        {errors.rcNumber && <span className="br-error br-error--show">{errors.rcNumber}</span>}
+      </div>
+
+      <div className="br-field-group">
+        <label className="br-label">TIN</label>
+        <input className={`br-input ${errors.tin ? "br-input--error" : ""}`}
+          type="text" placeholder="Tax Identification Number"
+          value={form.tin} onChange={e => handleChange("tin", e.target.value)}/>
+        {errors.tin && <span className="br-error br-error--show">{errors.tin}</span>}
+      </div>
+
+      <div className="br-field-group">
+        <label className="br-label">SIN</label>
+        <input className={`br-input ${errors.sin ? "br-input--error" : ""}`}
+          type="text" placeholder="Statistical Identification Number"
+          value={form.sin} onChange={e => handleChange("sin", e.target.value)}/>
+        {errors.sin && <span className="br-error br-error--show">{errors.sin}</span>}
+      </div>
+
+      <div className="br-field-group">
+        <label className="br-label">Form</label>
+        <input className={`br-input ${errors.legalForm ? "br-input--error" : ""}`}
+          type="text" placeholder="Enter Legal Form"
+          value={form.legalForm} onChange={e => handleChange("legalForm", e.target.value)}/>
+        {errors.legalForm && <span className="br-error br-error--show">{errors.legalForm}</span>}
+      </div>
+
+      <div className="br-field-group br-location-group">
+        <label className="br-label">Location</label>
+        <input className={`br-input ${errors.location ? "br-input--error" : ""}`}
+          type="text" placeholder="e.g. Algiers"
+          value={form.location} onChange={e => handleChange("location", e.target.value)}/>
+        {errors.location && <span className="br-error br-error--show">{errors.location}</span>}
+      </div>
+
+      <div className="br-field-group br-photo-group">
+        <label className="br-label" htmlFor="business-profile-photo">Profile Photo (optional)</label>
+        <label className="br-upload-box" htmlFor="business-profile-photo">
+          <span className="br-upload-main">Choose profile photo</span>
+          <span className="br-upload-sub">PNG, JPG, WEBP</span>
+        </label>
+        <input
+          id="business-profile-photo"
+          className="br-file-input"
+          type="file"
+          accept="image/*"
+          onChange={handlePhotoChange}
+        />
+        {photoFile ? <span className="br-upload-selected">Selected: {photoFile.name}</span> : null}
+      </div>
+
+      <div className="br-spacer" />
+
+      {submitError && <span className="br-error br-error--show">{submitError}</span>}
+
+      <button className="br-next-btn" onClick={handleNext} disabled={submitting} type="button">
+        {submitting ? "Saving..." : "Next"}
+      </button>
+
+      <p className="br-login-text">
+        Already have an account?{" "}
+        <button type="button" className="br-login-link" onClick={onLogin}>Log in</button>
+      </p>
+    </>
+  );
+
   return (
     <div className="br-screen">
-      <div className={`br-card ${mounted ? "br-card--visible" : ""}`}>
+      {/* ============ MOBILE-ONLY (UNCHANGED) ============ */}
+      <div className={`br-card br-mobile-only ${mounted ? "br-card--visible" : ""}`}>
 
         <div className="br-header">
           <button className="br-back-btn" onClick={onBack} type="button"><BackIcon /></button>
@@ -373,13 +449,13 @@ export default function BusinessRegScreen({ onBack, onNext, onLogin }) {
         </div>
 
         <div className="br-field-group">
-          <label className="br-label" htmlFor="business-profile-photo">Profile Photo (optional)</label>
-          <label className="br-upload-box" htmlFor="business-profile-photo">
+          <label className="br-label" htmlFor="business-profile-photo-m">Profile Photo (optional)</label>
+          <label className="br-upload-box" htmlFor="business-profile-photo-m">
             <span className="br-upload-main">Choose profile photo</span>
             <span className="br-upload-sub">PNG, JPG, WEBP</span>
           </label>
           <input
-            id="business-profile-photo"
+            id="business-profile-photo-m"
             className="br-file-input"
             type="file"
             accept="image/*"
@@ -392,7 +468,7 @@ export default function BusinessRegScreen({ onBack, onNext, onLogin }) {
 
         {submitError && <span className="br-error br-error--show">{submitError}</span>}
 
-        <button className="br-next-btn" onClick={handleNext} disabled={submitting}>
+        <button className="br-next-btn" onClick={handleNext} disabled={submitting} type="button">
           {submitting ? "Saving..." : "Next"}
         </button>
 
@@ -400,7 +476,67 @@ export default function BusinessRegScreen({ onBack, onNext, onLogin }) {
           Already have an account?{" "}
           <button type="button" className="br-login-link" onClick={onLogin}>Log in</button>
         </p>
+      </div>
 
+      {/* ============ DESKTOP-ONLY split layout ============ */}
+      <div className="br-desktop-only">
+        {/* Top nav bar */}
+        <nav className="br-topnav">
+          <div className="br-topnav-brand">Wesselli</div>
+
+          <div className="br-topnav-links">
+            <button type="button" className="br-topnav-link br-topnav-link--active">Main Page</button>
+            <button type="button" className="br-topnav-link">Terms of Service</button>
+            <button type="button" className="br-topnav-link">Security</button>
+            <button type="button" className="br-topnav-link">Contact</button>
+          </div>
+
+          <div className="br-topnav-right">
+            <span className="br-topnav-theme"><ThemeToggle /></span>
+            <button type="button" className="br-topnav-login" onClick={onLogin}>Login</button>
+            <button type="button" className="br-topnav-cta" onClick={onGetStarted || onLogin}>Get Started</button>
+          </div>
+        </nav>
+
+        <div className="br-desktop-body">
+          {/* LEFT: green hero panel with truck */}
+          <aside className="br-left-panel">
+            <div className="br-hero">
+              <div className="br-hero-top">
+                <SmallTruckIcon />
+                <h2 className="br-hero-brand">Wesselli</h2>
+                <p className="br-hero-desc">
+                  The trusted bridge between professional truck drivers and businesses,
+                  ensuring smooth and reliable freight delivery nationwide. With
+                  precision tracking and verified reliability, every shipment is handled
+                  efficiently and delivered with confidence.
+                </p>
+              </div>
+
+              <img
+                src="/truck.png"
+                alt="Wesselli delivery truck"
+                className="br-hero-truck-img"
+              />
+
+              <div className="br-hero-bottom">
+                <span>New to Wesselli?</span>
+                <button className="br-hero-login" onClick={onGetStarted || onLogin} type="button">
+                  Create an Account
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* RIGHT: form panel */}
+          <section className="br-right-panel">
+            <div className="br-card br-card--desktop">
+              <h1 className="br-title">Create Business Account</h1>
+              <p className="br-subtitle">Enter your business details.</p>
+              {FormBody}
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

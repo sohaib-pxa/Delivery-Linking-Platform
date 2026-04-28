@@ -121,7 +121,17 @@ function CityAutocompleteField({ value, onChange, placeholder, inputClassName = 
 
 const BackIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <path d="M15 18L9 12L15 6" stroke="var(--text-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M15 18L9 12L15 6" stroke="var(--text-primary)" strokeWidth="2.5"
+          strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>
+);
+
+const TruckBadgeIcon = () => (
+  <svg className="ir-brand-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M3 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v8H3V7Z" stroke="white" strokeWidth="1.7"/>
+    <path d="M15 10h3.5L21 13v2h-6v-5Z" stroke="white" strokeWidth="1.7" strokeLinejoin="round"/>
+    <circle cx="7" cy="17" r="2" stroke="white" strokeWidth="1.7"/>
+    <circle cx="17" cy="17" r="2" stroke="white" strokeWidth="1.7"/>
   </svg>
 );
 
@@ -166,17 +176,10 @@ export default function IndividualRegScreen({ onBack, onNext, onLogin }) {
         if (!pendingRaw) {
           throw new Error("Missing account setup data. Please complete Step 1 first.");
         }
-
         const pending = JSON.parse(pendingRaw);
         const data = await register(pending.email, pending.password, pending.phone, pending.type);
-
-        if (data?.token) {
-          localStorage.setItem("token", data.token);
-        }
-        if (data?.user) {
-          localStorage.setItem("user", JSON.stringify(data.user));
-        }
-
+        if (data?.token) localStorage.setItem("token", data.token);
+        if (data?.user) localStorage.setItem("user", JSON.stringify(data.user));
         sessionStorage.removeItem("pendingRegistration");
       }
 
@@ -205,18 +208,12 @@ export default function IndividualRegScreen({ onBack, onNext, onLogin }) {
 
   const handlePhotoChange = (event) => {
     const file = event.target.files?.[0] || null;
-
-    if (!file) {
-      setPhotoFile(null);
-      return;
-    }
-
+    if (!file) { setPhotoFile(null); return; }
     if (!file.type.startsWith("image/")) {
       setSubmitError("Please choose a valid image file.");
       setPhotoFile(null);
       return;
     }
-
     setPhotoFile(file);
     setSubmitError("");
   };
@@ -225,81 +222,95 @@ export default function IndividualRegScreen({ onBack, onNext, onLogin }) {
     <div className="ir-screen">
       <div className={`ir-card ${mounted ? "ir-card--visible" : ""}`}>
 
-        <div className="ir-header">
-          <button className="ir-back-btn" onClick={onBack} type="button"><BackIcon /></button>
-          <span className="ir-step-label">Step 2 of 3</span>
+        {/* Floating theme toggle — always visible (desktop top-right, mobile hidden via CSS) */}
+        <div className="ir-theme-toggle-floating">
           <ThemeToggle />
         </div>
 
-        <div className="ir-section-tag">
-          Account Setup <span className="ir-step-tag">STEP 2 OF 3</span>
+        {/* LEFT: Brand panel — desktop only */}
+        <aside className="ir-brand-panel">
+          <TruckBadgeIcon />
+          <h2 className="ir-brand-title">Wesselli</h2>
+          <p className="ir-brand-tagline">
+            The trusted bridge between professional truck drivers and businesses,
+            ensuring smooth and reliable freight delivery nationwide. With precision
+            tracking and verified reliability, every shipment is handled efficiently
+            and delivered with confidence.
+          </p>
+          <img src="/truck.png" alt="Delivery truck" className="ir-brand-truck" />
+          <div className="ir-brand-footer">
+            New to Wesselli?
+            <button type="button" className="ir-brand-footer-link" onClick={onLogin}>
+              Create an Account
+            </button>
+          </div>
+        </aside>
+
+        {/* RIGHT: Form panel */}
+        <div className="ir-form-panel">
+          <div className="ir-header">
+            <button className="ir-back-btn" onClick={onBack} type="button"><BackIcon /></button>
+            <span className="ir-step-label">Step 2 of 3</span>
+            <ThemeToggle />
+          </div>
+
+          <div className="ir-section-tag">
+            Account Setup <span className="ir-step-tag">STEP 2 OF 3</span>
+          </div>
+
+          <div className="ir-progress-track">
+            <div className="ir-progress-bar" style={{ width: mounted ? "66%" : "0%" }} />
+          </div>
+
+          <h1 className="ir-title">Create Individual Account</h1>
+          <p className="ir-subtitle">Enter your details.</p>
+
+          <div className="ir-field-group">
+            <label className="ir-label">Full Name</label>
+            <input className={`ir-input ${errors.fullName ? "ir-input--error" : ""}`}
+              type="text" placeholder="e.g. Ahmed Benali"
+              value={form.fullName} onChange={e => handleChange("fullName", e.target.value)}/>
+            {errors.fullName && <span className="ir-error ir-error--show">{errors.fullName}</span>}
+          </div>
+
+          <div className="ir-field-group">
+            <label className="ir-label">National Identification Number</label>
+            <input className={`ir-input ${errors.nationalId ? "ir-input--error" : ""}`}
+              type="text" placeholder="e.g. 100002456899750397632145"
+              value={form.nationalId} onChange={e => handleChange("nationalId", e.target.value)} maxLength={24}/>
+            {errors.nationalId && <span className="ir-error ir-error--show">{errors.nationalId}</span>}
+          </div>
+
+          <div className="ir-field-group">
+            <label className="ir-label">Location</label>
+            <input className="ir-input" type="text" placeholder="e.g. Algiers, Algeria"
+              value={form.location} onChange={e => handleChange("location", e.target.value)} />
+          </div>
+
+          <div className="ir-field-group">
+            <label className="ir-label" htmlFor="individual-profile-photo">Profile Photo (optional)</label>
+            <label className="ir-upload-box" htmlFor="individual-profile-photo">
+              <span className="ir-upload-main">Choose profile photo</span>
+              <span className="ir-upload-sub">PNG, JPG, WEBP</span>
+            </label>
+            <input id="individual-profile-photo" className="ir-file-input" type="file"
+              accept="image/*" onChange={handlePhotoChange} />
+            {photoFile ? <span className="ir-upload-selected">Selected: {photoFile.name}</span> : null}
+          </div>
+
+          <div className="ir-spacer" />
+
+          {submitError && <span className="ir-error ir-error--show">{submitError}</span>}
+
+          <button className="ir-next-btn" onClick={handleNext} disabled={submitting}>
+            {submitting ? "Saving..." : "Next"}
+          </button>
+
+          <p className="ir-login-text">
+            Already have an account?{" "}
+            <button type="button" className="ir-login-link" onClick={onLogin}>Log in</button>
+          </p>
         </div>
-
-        <div className="ir-progress-track">
-          <div className="ir-progress-bar" style={{ width: mounted ? "66%" : "0%" }} />
-        </div>
-
-        <h1 className="ir-title">Individual Account</h1>
-        <p className="ir-subtitle">Enter your personal details to complete your registration.</p>
-
-        <div className="ir-field-group">
-          <label className="ir-label">Full Name</label>
-          <input className={`ir-input ${errors.fullName ? "ir-input--error" : ""}`}
-            type="text" placeholder="e.g. Ahmed Benali"
-            value={form.fullName} onChange={e => handleChange("fullName", e.target.value)}/>
-          {errors.fullName && <span className="ir-error ir-error--show">{errors.fullName}</span>}
-        </div>
-
-        <div className="ir-field-group">
-          <label className="ir-label">National Identification Number</label>
-          <input className={`ir-input ${errors.nationalId ? "ir-input--error" : ""}`}
-            type="text" placeholder="e.g. 100002456899750301"
-            value={form.nationalId}
-            onChange={e => handleChange("nationalId", e.target.value.replace(/\D/g, "").slice(0, 18))}
-            maxLength={18}
-            inputMode="numeric"/>
-          {errors.nationalId && <span className="ir-error ir-error--show">{errors.nationalId}</span>}
-        </div>
-
-        <div className="ir-field-group">
-          <label className="ir-label">Location</label>
-          <CityAutocompleteField
-            inputClassName={`ir-input ${errors.location ? "ir-input--error" : ""}`}
-            placeholder="Select a city"
-            value={form.location}
-            onChange={(nextValue) => handleChange("location", nextValue)}
-          />
-          {errors.location && <span className="ir-error ir-error--show">{errors.location}</span>}
-        </div>
-
-        <div className="ir-field-group">
-          <label className="ir-label" htmlFor="individual-profile-photo">Profile Photo (optional)</label>
-          <label className="ir-upload-box" htmlFor="individual-profile-photo">
-            <span className="ir-upload-main">Choose profile photo</span>
-            <span className="ir-upload-sub">PNG, JPG, WEBP</span>
-          </label>
-          <input
-            id="individual-profile-photo"
-            className="ir-file-input"
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoChange}
-          />
-          {photoFile ? <span className="ir-upload-selected">Selected: {photoFile.name}</span> : null}
-        </div>
-
-        <div className="ir-spacer" />
-
-        {submitError && <span className="ir-error ir-error--show">{submitError}</span>}
-
-        <button className="ir-next-btn" onClick={handleNext} disabled={submitting}>
-          {submitting ? "Saving..." : "Next"}
-        </button>
-
-        <p className="ir-login-text">
-          Already have an account?{" "}
-          <button type="button" className="ir-login-link" onClick={onLogin}>Log in</button>
-        </p>
 
       </div>
     </div>

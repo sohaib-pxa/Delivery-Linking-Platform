@@ -1,240 +1,204 @@
-import { useState } from "react";
-import { FiChevronLeft } from "react-icons/fi";
+import { useState, useRef, useEffect } from "react";
 import ThemeToggle from "./ThemeToggle";
-import { createVehicle } from "./services/profileService";
-import { uploadPhoto } from "./services/uploadService";
-import { toastError, toastInfo, toastSuccess } from "./services/toastService";
-import './Vehicle.css';
+import "./Verification.css";
+import myemail from "./photo/mail.svg";
+import { verifyCode, resendVerificationCode } from "./services/verificationService";
+import { toastError, toastSuccess } from "./services/toastService";
 
-const VEHICLE_TYPES = ["Select type", "Car", "Truck"];
-
-export default function Vehicle({ onBack, onNavigate }) {
-  const [form, setForm] = useState({
-    type: "",
-    model: "",
-    color: "",
-    year: "",
-    plate: "",
-    capacity: "",
-  });
-  const [photos, setPhotos] = useState([]);
+export default function Verification({ onBack, onSuccess }) {
+  const [code, setCode] = useState(["", "", "", "", "", ""]);
+  const [timeLeft, setTimeLeft] = useState(60);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
+  const inputsRef = useRef([]);
 
-  const updateField = (field, value) => {
-    if (field === "plate") {
-      const digitsOnly = value.replace(/\D/g, "").slice(0, 10);
-      const first = digitsOnly.slice(0, 5);
-      const second = digitsOnly.slice(5, 8);
-      const third = digitsOnly.slice(8, 10);
-      const formatted = [first, second, third].filter(Boolean).join("-");
-      setForm((prev) => ({ ...prev, [field]: formatted }));
+  useEffect(() => {
+    const t = setTimeout(() => setMounted(true), 30);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    setUserEmail(user.email || "your@email.com");
+  }, []);
+
+  useEffect(() => {
+    if (timeLeft === 0) return;
+    const timer = setInterval(() => setTimeLeft(p => p - 1), 1000);
+    return () => clearInterval(timer);
+  }, [timeLeft]);
+
+  const showError = (msg) => { toastError(msg); };
+
+  const handleSubmit = async () => {
+    const codeStr = code.join("");
+    if (!/^\d{6}$/.test(codeStr)) {
+      showError("Please enter all 6 digits.");
       return;
     }
-
-    setForm((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handlePhotosChange = (event) => {
-    const files = Array.from(event.target.files || []);
-    setPhotos(files.slice(0, 5));
-  };
-
-  const handleBack = () => {
-    if (typeof onBack === "function") {
-      onBack();
-    }
-  };
-
-  const skip_now = () => {
-    toastInfo("Skipped for now", { description: "You can add your vehicle later from your profile." });
-    if (typeof onNavigate === "function") {
-      onNavigate("profile");
-    }
-  };
-
-  const handleAddVehicle = async () => {
-    const isValid = form.type && form.model && form.color && form.year && form.plate && form.capacity;
-    if (!isValid) {
-      toastError("Please fill in all fields.");
-      return;
-    }
-
-    const plateNumber = form.plate.trim();
-    const capacity = Number(form.capacity);
-    const year = Number(form.year);
-
-    if (!/^\d{5}-\d{3}-\d{2}$/.test(plateNumber)) {
-      toastError("Plate number must match 12345-123-12.");
-      return;
-    }
-
-    if (!Number.isFinite(capacity) || capacity <= 0) {
-      toastError("Capacity must be a valid number.");
-      return;
-    }
-
-    if (!Number.isInteger(year) || year < 1900) {
-      toastError("Year must be a valid number.");
-      return;
-    }
-
+    setLoading(true);
     try {
-      setLoading(true);
-      setSuccess(false);
-
-      const photoData = photos[0] ? await uploadPhoto(photos[0]) : null;
-
-      await createVehicle({
-        plate_Number: plateNumber,
-        type: form.type,
-        vehicle_Name: form.model.trim(),
-        color: form.color.trim(),
-        year,
-        capacity,
-        photo: photoData,
-      });
-
-      setSuccess(true);
-      toastSuccess("Vehicle added", { description: "Your vehicle was added to your profile." });
-      setForm({ type: "", model: "", color: "", year: "", plate: "", capacity: "" });
-      setPhotos([]);
-
-      if (typeof onNavigate === "function") {
-        setTimeout(() => onNavigate("profile"), 700);
+      const data = await verifyCode(codeStr);
+      setLoading(false);
+      if (data?.success === true) {
+        toastSuccess("Email verified", { description: "Your account is now verified." });
+        if (onSuccess) onSuccess();
+      } else {
+        showError(data?.msg || data?.message || "Invalid code. Please try again.");
+        setCode(["", "", "", "", "", ""]);
+        setTimeout(() => inputsRef.current[0]?.focus(), 100);
       }
     } catch (err) {
-      const message = err?.message || "Something went wrong. Please try again.";
-      toastError(message);
-    } finally {
       setLoading(false);
+      showError("Could not reach the server. Check your connection.");
     }
   };
 
+  const handleChange = (value, index) => {
+    if (!/^\d*$/.test(value)) return;
+    if (value.length === 6) {
+      setCode(value.split(""));
+      inputsRef.current[5]?.focus();
+      return;
+    }
+    const newCode = [...code];
+    newCode[index] = value;
+    setCode(newCode);
+    if (value && index < 5) inputsRef.current[index + 1]?.focus();
+  };
+
+  const handlePaste = (e, index) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "");
+    if (!pasted) return;
+    const nextCode = [...code];
+    const availableSlots = 6 - index;
+    const chars = pasted.slice(0, availableSlots).split("");
+    chars.forEach((char, offset) => { nextCode[index + offset] = char; });
+    setCode(nextCode);
+    const nextFocusIndex = Math.min(index + chars.length, 5);
+    inputsRef.current[nextFocusIndex]?.focus();
+  };
+
+  const handleKeyDown = (e, index) => {
+    if (e.key === "Backspace" && !code[index] && index > 0)
+      inputsRef.current[index - 1]?.focus();
+  };
+
+  const handleResend = async () => {
+    if (timeLeft > 0) return;
+    setResending(true);
+    try {
+      const data = await resendVerificationCode(userEmail);
+      if (data?.success) {
+        setTimeLeft(60);
+        setCode(["", "", "", "", "", ""]);
+        toastSuccess("Code resent", { description: "A new verification code has been sent." });
+        setTimeout(() => inputsRef.current[0]?.focus(), 100);
+      } else {
+        showError(data?.message || "Failed to resend code");
+      }
+    } catch (err) {
+      showError("Could not resend code. Try again later.");
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const allFilled = code.every(d => d !== "");
+
   return (
-    <div className="page-wrapper">
-      <div className="page-container">
+    <div className={`vf-screen ${mounted ? "vf-screen--visible" : ""}`}>
+      {/* Desktop-only decorative shapes */}
+      <div className="vf-deco vf-deco--1" aria-hidden="true"></div>
+      <div className="vf-deco vf-deco--2" aria-hidden="true"></div>
+      <div className="vf-deco vf-deco--3" aria-hidden="true"></div>
+      <div className="vf-deco vf-deco--4" aria-hidden="true"></div>
+      <div className="vf-deco vf-deco--5" aria-hidden="true"></div>
+      <div className="vf-deco vf-deco--6" aria-hidden="true"></div>
+      <div className="vf-deco vf-deco--7" aria-hidden="true"></div>
+      <div className="vf-deco vf-deco--8" aria-hidden="true"></div>
 
-        <header className="page-header">
-          <button className="back-btn" onClick={handleBack}>
-            <FiChevronLeft size={22} />
+      {/* Desktop-only top bar with brand + theme toggle */}
+      <div className="vf-desktop-topbar">
+        <div className="vf-brand">Weeslie</div>
+        <div className="vf-desktop-theme"><ThemeToggle /></div>
+      </div>
+
+      <div className={`vf-card ${mounted ? "vf-card--visible" : ""}`}>
+        <div className="vf-header">
+          <button className="vf-back-btn" onClick={onBack} aria-label="Back">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
           </button>
-          <h1 className="page-title">Add Vehicle</h1>
+          <div className="vf-step-label">Step 3 of 3</div>
           <ThemeToggle />
-        </header>
+        </div>
 
-        <main className="page-body">
-          <div className="vehicle-card no-border">
-            <div className="vehicle-card-header">
-              <h2 className="vehicle-title">Vehicle Information</h2>
-            </div>
+        <div className="vf-section-tag">
+          <span>Account Setup</span>
+          <span className="vf-step-tag">STEP 3 OF 3</span>
+        </div>
 
-            <div className="field-group">
-              <label className="field-label">Vehicle Type</label>
-              <div className="select-wrapper">
-                <select
-                  className="field-input"
-                  value={form.type}
-                  onChange={(e) => updateField("type", e.target.value)}
-                >
-                  {VEHICLE_TYPES.map((t) => (
-                    <option key={t} value={t === "Select type" ? "" : t}>{t}</option>
-                  ))}
-                </select>
-                <span className="select-arrow">▾</span>
-              </div>
-            </div>
+        <div className="vf-progress-track">
+          <div className="vf-progress-bar" style={{ width: "100%" }}></div>
+        </div>
 
-            <div className="field-group">
-              <label className="field-label">Vehicle Name</label>
-              <input
-                className="field-input"
-                type="text"
-                placeholder="e.g. Mercedes Actros"
-                value={form.model}
-                onChange={(e) => updateField("model", e.target.value)}
-              />
-            </div>
+        <div className="vf-icon-circle">
+          <img src={myemail} alt="email" className="vf-icon-img" />
+        </div>
 
-            <div className="field-group">
-              <label className="field-label">Color</label>
-              <input
-                className="field-input"
-                type="text"
-                placeholder="e.g. White"
-                value={form.color}
-                onChange={(e) => updateField("color", e.target.value)}
-              />
-            </div>
+        <h2 className="vf-title">Verify your email</h2>
+        <p className="vf-subtitle">
+          We've sent a 6-digit code to <strong>{userEmail}</strong>. Enter it below to continue.
+        </p>
 
-            <div className="field-group">
-              <label className="field-label">Year</label>
-              <input
-                className="field-input"
-                type="number"
-                placeholder="e.g. 2022"
-                value={form.year}
-                onChange={(e) => updateField("year", e.target.value)}
-              />
-            </div>
+        <div className="vf-code-inputs">
+          {code.map((digit, index) => (
+            <input
+              key={index}
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={digit}
+              ref={el => (inputsRef.current[index] = el)}
+              onChange={e => handleChange(e.target.value, index)}
+              onKeyDown={e => handleKeyDown(e, index)}
+              onPaste={e => handlePaste(e, index)}
+              className={`vf-code-input ${digit ? "vf-code-input--filled" : ""}`}
+            />
+          ))}
+        </div>
 
-            <div className="field-group">
-              <label className="field-label">Plate Number</label>
-              <input
-                className="field-input"
-                type="text"
-                placeholder="e.g. 12345-123-12"
-                value={form.plate}
-                onChange={(e) => updateField("plate", e.target.value)}
-                inputMode="numeric"
-                maxLength={12}
-              />
-            </div>
-
-            <div className="field-group">
-              <label className="field-label">Capacity (tons)</label>
-              <input
-                className="field-input"
-                type="number"
-                placeholder="e.g. 12"
-                value={form.capacity}
-                onChange={(e) => updateField("capacity", e.target.value)}
-              />
-            </div>
-
-            <div className="field-group">
-              <label className="field-label" htmlFor="vehicle-photos">Upload Photos</label>
-              <label className="vehicle-upload-box" htmlFor="vehicle-photos">
-                <span className="vehicle-upload-main">Upload photos</span>
-              </label>
-              <input
-                id="vehicle-photos"
-                className="vehicle-file-input"
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handlePhotosChange}
-              />
-              {photos.length > 0 && (
-                <p className="vehicle-upload-selected">{photos.length} photo(s) selected</p>
-              )}
-            </div>
+        <div className="vf-timer-row">
+          <div className="vf-timer-box">
+            <span>⏱</span>
+            <span>00:{String(timeLeft).padStart(2, "0")}</span>
           </div>
-        </main>
+        </div>
 
-        {success && <div className="alert alert-success">Vehicle added successfully!</div>}
+        <div className="vf-spacer"></div>
 
-        <footer className="page-footer">
-          <button
-            className={`add-vehicle-submit-btn ${loading ? "loading" : ""}`}
-            onClick={handleAddVehicle}
-            disabled={loading}
+        <button
+          onClick={handleSubmit}
+          disabled={!allFilled || loading}
+          className={`vf-verify-btn ${allFilled ? "vf-verify-btn--ready" : ""} ${loading ? "vf-verify-btn--loading" : ""}`}
+        >
+          {loading ? <div className="vf-spinner"></div> : "Verify"}
+        </button>
+
+        <div className="vf-resend">
+          Didn't receive the code?{" "}
+          <span
+            onClick={handleResend}
+            className={`vf-resend-link ${timeLeft > 0 || resending ? "vf-resend-link--disabled" : "vf-resend-link--active"}`}
           >
-            {loading ? "Adding..." : "ADD VEHICLE"}
-          </button>
-          <button className="skip-btn" onClick={skip_now}>Skip for now</button>
-        </footer>
-
+            {resending ? "Sending..." : `Resend ${timeLeft > 0 ? `(${timeLeft}s)` : ""}`}
+          </span>
+        </div>
       </div>
     </div>
   );
