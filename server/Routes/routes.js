@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { check } = require('express-validator');
-const authToken = require('../Middlewares/checkToken');
+const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
@@ -13,12 +13,13 @@ const {
     deleteRoute,
 } = require('../Controllers/routesController');
 
-router.get('/', authToken, checkActivate, asyncHandler(listRoutes));
-router.get('/me', authToken, checkActivate, asyncHandler(listMyRoutes));
+
+router.get('/', checkToken, checkActivate, asyncHandler(listRoutes));
+router.get('/me', checkToken, checkActivate, asyncHandler(listMyRoutes));
 
 router.post(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('name', 'Route name is required').notEmpty().isString(),
@@ -64,7 +65,7 @@ router.post(
 
 router.patch(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('route_ID', 'Route ID is required and must be numeric')
@@ -107,6 +108,6 @@ router.patch(
     asyncHandler(editRoute)
 );
 
-router.delete('/:id', authToken, checkActivate, asyncHandler(deleteRoute));
+router.delete('/:id', checkToken, checkActivate, asyncHandler(deleteRoute));
 
 module.exports = router;

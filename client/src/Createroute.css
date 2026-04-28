@@ -67,6 +67,12 @@
   z-index: 10;
 }
 
+.cr-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .cr-back,
 .cr-more {
   width: 36px;
@@ -94,6 +100,33 @@
   font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
+}
+
+/* ── Suggested Button ── */
+.cr-suggested-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  background: #f0fdf4;
+  border: 1.5px solid rgba(9, 194, 71, 0.4);
+  border-radius: 10px;
+  color: var(--green-dark, #09c247);
+  font-family: var(--font-body, 'DM Sans', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  white-space: nowrap;
+}
+
+.cr-suggested-btn:hover {
+  background: #dcfce7;
+  border-color: var(--green-dark, #09c247);
+}
+
+.cr-suggested-btn:active {
+  transform: scale(0.95);
 }
 
 /* ── Form ── */
@@ -403,17 +436,9 @@
   letter-spacing: 0.04em;
 }
 
-.cr-stop-tag--start {
-  color: var(--green-dark);
-}
-
-.cr-stop-tag--waypoint {
-  color: #d97706;
-}
-
-.cr-stop-tag--destination {
-  color: #2563eb;
-}
+.cr-stop-tag--start       { color: var(--green-dark); }
+.cr-stop-tag--waypoint    { color: #d97706; }
+.cr-stop-tag--destination { color: #2563eb; }
 
 .cr-stop-input,
 .cr-stop-input:focus,
@@ -430,13 +455,9 @@
   color: var(--text-primary);
 }
 
-.cr-stop-input::placeholder {
-  color: var(--text-placeholder);
-}
+.cr-stop-input::placeholder { color: var(--text-placeholder); }
 
-.cr-stop-end-icon {
-  color: var(--text-placeholder);
-}
+.cr-stop-end-icon { color: var(--text-placeholder); }
 
 .cr-stop-remove {
   border: none;
@@ -451,9 +472,7 @@
   border-radius: 10px;
 }
 
-.cr-stop-remove:hover {
-  background: rgba(239, 68, 68, 0.1);
-}
+.cr-stop-remove:hover { background: rgba(239, 68, 68, 0.1); }
 
 .cr-add-stop-btn {
   width: 100%;
@@ -625,7 +644,7 @@
 .cr-submit-btn:active  { transform: scale(0.98); }
 .cr-submit-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
 
-
+/* ── City Autocomplete ── */
 .city-autocomplete {
   position: relative;
   width: 100%;
@@ -638,17 +657,9 @@
   width: 100%;
 }
 
-.city-loc-icon {
-  flex-shrink: 0;
-}
-
-.city-loc-icon.green {
-  color: var(--green-dark);
-}
-
-.city-loc-icon.gray {
-  color: var(--text-placeholder);
-}
+.city-loc-icon { flex-shrink: 0; }
+.city-loc-icon.green { color: var(--green-dark); }
+.city-loc-icon.gray  { color: var(--text-placeholder); }
 
 .city-input {
   flex: 1;
@@ -662,9 +673,7 @@
   color: var(--text-primary);
 }
 
-.city-input::placeholder {
-  color: var(--text-placeholder);
-}
+.city-input::placeholder { color: var(--text-placeholder); }
 
 .city-clear-btn {
   display: flex;
@@ -680,9 +689,7 @@
   border-radius: 50%;
 }
 
-.city-clear-btn:hover {
-  background: var(--bg-primary);
-}
+.city-clear-btn:hover { background: var(--bg-primary); }
 
 .city-suggestions {
   position: absolute;
@@ -713,15 +720,11 @@
 }
 
 .city-suggestion-item:hover,
-.city-suggestion-item.selected {
-  background: var(--bg-primary);
-}
+.city-suggestion-item.selected { background: var(--bg-primary); }
 
 .city-suggestion-icon {
   color: var(--text-placeholder);
   flex-shrink: 0;
 }
 
-.city-suggestion-item span {
-  flex: 1;
-}
+.city-suggestion-item span { flex: 1; }

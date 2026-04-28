@@ -59,6 +59,12 @@ model User {
   shipments      Shipment[]
   routes         Route[]
   notifications  Notification[]
+
+  sentMessages      Message[]     @relation("SentMessages")
+  receivedMessages  Message[]     @relation("ReceivedMessages")
+
+  userContacts  Contact[]  @relation("UserContacts")
+  contactsOf    Contact[]  @relation("ContactOf")
   
 }
 
@@ -91,14 +97,15 @@ model Vehicle {
   color         String?
   year          Int?
   capacity      Float
-  size          Float
   photo         String
   deleted_at    DateTime?
-  status        String  // Used - Available
+  status        String @default("AVAILABLE")
   user_ID       Int
   user          User    @relation(fields: [user_ID], references: [id])
 
   routes        Route[]
+
+  @@index([user_ID])
 }
 
 model Route {
@@ -126,6 +133,8 @@ model Route {
   vehicle_plate     String  @db.VarChar(12)
   vehicle           Vehicle    @relation(fields: [vehicle_plate], references: [plate_Number])
 
+  @@index([user_ID])
+  @@index([vehicle_plate])
 }
 
 
@@ -151,6 +160,7 @@ model Shipment {
   user_ID             Int
   user                User    @relation(fields: [user_ID], references: [id])
 
+  @@index([user_ID])
 }
 
 model Subscription {
@@ -177,6 +187,8 @@ model Notification {
 
   user_ID    Int
   user       User     @relation(fields: [user_ID], references: [id])
+
+  @@index([user_ID])
 }
 
 model NotificationSettings {
@@ -190,3 +202,34 @@ model NotificationSettings {
   user_ID          Int    @unique
   user             User   @relation(fields: [user_ID], references: [id])
 }
+
+model Message {
+
+  id              Int @id @default(autoincrement())
+  fromUser        Int
+  from            User @relation("SentMessages", fields: [fromUser], references: [id])
+  toUser          Int
+  to            User @relation("ReceivedMessages", fields: [toUser], references: [id])
+  msg             String
+  image           String?
+  createdAt       DateTime @default(now())
+  deletedAt       DateTime?
+
+  @@index([fromUser])
+  @@index([toUser])
+}
+
+model Contact{
+  id              Int @id @default(autoincrement())
+  user            Int
+  userRel         User @relation("UserContacts", fields: [user], references: [id])
+  contactOf       Int
+  contactRel      User @relation("ContactOf", fields: [contactOf], references: [id])
+  createdAt       DateTime @default(now())
+  deletedAt       DateTime?
+
+  @@unique([user, contactOf])
+  @@index([user])
+  @@index([contactOf])
+}
+

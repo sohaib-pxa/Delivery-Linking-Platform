@@ -118,10 +118,10 @@ export default function AddVehicle({ onBack, onAdded }) {
 
       const payload = {
         type:        form.type,
-        name:        form.name.trim(),
+        vehicle_Name:        form.name.trim(),
         color:       form.color.trim(),
         year,
-        plateNumber: form.plateNumber.trim(),
+        plate_Number: form.plateNumber.trim(),
         capacity,
         photo:       photoData,
       };

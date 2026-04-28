@@ -5,21 +5,21 @@ import { createShipment } from "./services/shipmentService";
 import { uploadPhoto } from "./services/uploadService";
 import { toastError, toastSuccess } from "./services/toastService";
 
-// ─── Product Types (matches Shipments filter) ─────────────────────────────────
+// ─── Product Types ────────────────────────────────────────────────────────────
 const CARGO_TYPES = [
-  { product: "Small Parcels",           vehicle: "Small Van",         vehicleFr: "Camionnette",       icon: "📦" },
-  { product: "Furniture",               vehicle: "Fourgon",           vehicleFr: "Fourgon",           icon: "🛋️" },
-  { product: "Electronics / Fragile",  vehicle: "Closed Box Van",    vehicleFr: "Fourgon Fermé",     icon: "📺" },
-  { product: "Perishables / Food",     vehicle: "Refrigerated Truck", vehicleFr: "Frigo",             icon: "🧊" },
-  { product: "Agricultural Products",  vehicle: "Open-Slat Truck",   vehicleFr: "Maraîcher",         icon: "🌾" },
-  { product: "Construction Materials", vehicle: "Dropside Truck",    vehicleFr: "Camion à ridelles", icon: "🏗️" },
-  { product: "Industrial / Bulk",      vehicle: "Semi-trailer",      vehicleFr: "Semi-remorque",     icon: "🏭" },
-  { product: "Liquids & Chemicals",    vehicle: "Tanker",            vehicleFr: "Citerne",           icon: "🛢️" },
-  { product: "Livestock",              vehicle: "Livestock Carrier", vehicleFr: "Camion à Bétail",   icon: "🐄" },
-  { product: "Towing & Recovery",      vehicle: "Tow Truck",         vehicleFr: "Dépanneuse",        icon: "🔧" },
+  { product: "Small Parcels",           vehicle: "Small Van",          vehicleFr: "Camionnette",       icon: "📦" },
+  { product: "Furniture",               vehicle: "Fourgon",            vehicleFr: "Fourgon",           icon: "🛋️" },
+  { product: "Electronics / Fragile",   vehicle: "Closed Box Van",     vehicleFr: "Fourgon Fermé",     icon: "📺" },
+  { product: "Perishables / Food",      vehicle: "Refrigerated Truck", vehicleFr: "Frigo",             icon: "🧊" },
+  { product: "Agricultural Products",   vehicle: "Open-Slat Truck",    vehicleFr: "Maraîcher",         icon: "🌾" },
+  { product: "Construction Materials",  vehicle: "Dropside Truck",     vehicleFr: "Camion à ridelles", icon: "🏗️" },
+  { product: "Industrial / Bulk",       vehicle: "Semi-trailer",       vehicleFr: "Semi-remorque",     icon: "🏭" },
+  { product: "Liquids & Chemicals",     vehicle: "Tanker",             vehicleFr: "Citerne",           icon: "🛢️" },
+  { product: "Livestock",               vehicle: "Livestock Carrier",  vehicleFr: "Camion à Bétail",   icon: "🐄" },
+  { product: "Towing & Recovery",       vehicle: "Tow Truck",          vehicleFr: "Dépanneuse",        icon: "🔧" },
 ];
 
-// ─── All vehicle types (matches Shipments filter) ─────────────────────────────
+// ─── Vehicle Types ────────────────────────────────────────────────────────────
 const VEHICLE_TYPES = [
   { vehicle: "Small Van",          vehicleFr: "Camionnette",       icon: "🚐" },
   { vehicle: "Fourgon",            vehicleFr: "Fourgon",           icon: "🚚" },
@@ -52,17 +52,332 @@ const algerianCities = [
   "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt",
   "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent", "Ghardaïa",
   "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam",
-  "Touggourt", "Djanet", "El M'Ghair", "El Menia"
+  "Touggourt", "Djanet", "El M'Ghair", "El Menia",
 ];
+
+// ─── API: Fetch Suggestions ───────────────────────────────────────────────────
+// Calls your existing suggestRoutes controller unchanged.
+// Your controller does: res.json(availableTrucks, suggestedRoutes, counter)
+// Express only serialises the FIRST argument of res.json(), so the raw
+// response body is just the availableTrucks array.
+// We read that as trucks, and routes stays empty until you fix the controller
+// to return an object. The UI handles both cases gracefully.
+const fetchSuggestions = async (origin, destination) => {
+  const token = localStorage.getItem("token");
+  const params = new URLSearchParams({
+    origin,
+    destination,
+  });
+
+  const res = await fetch(`/api/match/routes?${params.toString()}`, {
+    method: "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+  if (!res.ok) {
+    if (res.status === 400) throw new Error("Please enter both pickup and delivery cities.");
+    if (res.status === 401) throw new Error("Please login first.");
+    throw new Error(`Failed to fetch suggestions (${res.status})`);
+  }
+  const data = await res.json();
+  if (data && !Array.isArray(data) && (data.availableTrucks || data.suggestedRoutes)) {
+    return {
+      availableTrucks: data.availableTrucks ?? [],
+      suggestedRoutes: data.suggestedRoutes ?? [],
+    };
+  }
+  return { availableTrucks: [], suggestedRoutes: [] };
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SUGGESTED SHEET SUB-COMPONENTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// ─── Star Rating ──────────────────────────────────────────────────────────────
+const Stars = ({ rating }) => {
+  const full = Math.floor(rating);
+  const half = rating % 1 >= 0.5;
+  return (
+    <span className="sg-stars">
+      {Array.from({ length: 5 }, (_, i) => (
+        <svg
+          key={i} width="11" height="11" viewBox="0 0 24 24"
+          fill={i < full ? "#22c55e" : i === full && half ? "url(#half)" : "none"}
+          stroke="#22c55e" strokeWidth="2"
+        >
+          {i === full && half && (
+            <defs>
+              <linearGradient id="half">
+                <stop offset="50%" stopColor="#22c55e" />
+                <stop offset="50%" stopColor="transparent" />
+              </linearGradient>
+            </defs>
+          )}
+          <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
+        </svg>
+      ))}
+      <span className="sg-rating-num">{rating}</span>
+    </span>
+  );
+};
+
+// ─── User Card — adapted to real Prisma user shape ───────────────────────────
+const UserCard = ({ user, selected, onSelect }) => {
+  const displayName  = user.fullName || user.name || user.username || "Unknown";
+  const initials     = displayName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const vehicleLabel = user.vehicles?.[0]?.type || user.vehicles?.[0]?.vehicleType || "N/A";
+  const cityLabel    = user.city || user.location || "—";
+  const tripsCount   = user.tripsCount ?? user.trips ?? 0;
+  const rating       = user.rating ?? 0;
+  const isVerified   = user.verified ?? user.isVerified ?? false;
+
+  return (
+    <div
+      className={`sg-user-card${selected ? " sg-user-card--active" : ""}`}
+      onClick={() => onSelect(user.id)}
+    >
+      <div className="sg-avatar">
+        {initials}
+        {isVerified && (
+          <span className="sg-verified-badge">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="#22c55e">
+              <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        )}
+      </div>
+      <div className="sg-user-info">
+        <div className="sg-user-name">{displayName}</div>
+        <Stars rating={rating} />
+        <div className="sg-user-meta">
+          <span className="sg-meta-chip">🚛 {vehicleLabel}</span>
+          <span className="sg-meta-chip">📍 {cityLabel}</span>
+          <span className="sg-meta-chip">✅ {tripsCount} trips</span>
+        </div>
+      </div>
+      <div className={`sg-select-dot${selected ? " sg-select-dot--active" : ""}`}>
+        {selected && (
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <polyline points="2,6 5,9 10,3" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ─── Route Card — adapted to real Prisma route shape ─────────────────────────
+const RouteCard = ({ route, selected, onSelect }) => {
+  const fromCity  = route.origin      || route.from || "—";
+  const toCity    = route.destination || route.to   || "—";
+  const stopCount = route.waypoints?.length ?? 0;
+  const isPopular = route.popular ?? false;
+
+  return (
+    <div
+      className={`sg-route-card${selected ? " sg-route-card--active" : ""}`}
+      onClick={() => onSelect(route.id)}
+    >
+      {isPopular && <span className="sg-popular-badge">🔥 Popular</span>}
+      <div className="sg-route-path">
+        <div className="sg-route-city">
+          <span className="sg-route-dot sg-route-dot--green" />
+          <span>{fromCity}</span>
+        </div>
+        <div className="sg-route-line">
+          <svg width="100%" height="2" viewBox="0 0 100 2" preserveAspectRatio="none">
+            <line x1="0" y1="1" x2="100" y2="1" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="4 3" />
+          </svg>
+          {route.distance && <span className="sg-route-distance">{route.distance}</span>}
+        </div>
+        <div className="sg-route-city sg-route-city--right">
+          <span className="sg-route-dot sg-route-dot--gray" />
+          <span>{toCity}</span>
+        </div>
+      </div>
+      <div className="sg-route-meta">
+        {route.duration && <span className="sg-route-stat">⏱ {route.duration}</span>}
+        {stopCount > 0  && <span className="sg-route-stat">📍 {stopCount} stops</span>}
+        {route.price    && <span className="sg-route-price">{route.price}</span>}
+      </div>
+      <div className={`sg-select-dot${selected ? " sg-select-dot--active" : ""}`}>
+        {selected && (
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <polyline points="2,6 5,9 10,3" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ─── Suggested Sheet — no mock data, uses real props ─────────────────────────
+const SuggestedSheet = ({ visible, onClose, onApply, trucks = [], routes = [], loading = false }) => {
+  const [tab, setTab]                       = useState("users");
+  const [selectedUsers, setSelectedUsers]   = useState([]);
+  const [selectedRoutes, setSelectedRoutes] = useState([]);
+  const [userSearch, setUserSearch]         = useState("");
+  const [routeSearch, setRouteSearch]       = useState("");
+  const [animIn, setAnimIn]                 = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      setTimeout(() => setAnimIn(true), 10);
+      setSelectedUsers([]);
+      setSelectedRoutes([]);
+      setUserSearch("");
+      setRouteSearch("");
+    } else {
+      setAnimIn(false);
+    }
+  }, [visible]);
+
+  if (!visible) return null;
+
+  const toggleUser  = (id) => setSelectedUsers(p  => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);
+  const toggleRoute = (id) => setSelectedRoutes(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);
+
+  const filteredUsers = trucks.filter(u => {
+    const name    = (u.fullName || u.name || u.username || "").toLowerCase();
+    const vehicle = (u.vehicles?.[0]?.type || u.vehicles?.[0]?.vehicleType || "").toLowerCase();
+    const city    = (u.city || u.location || "").toLowerCase();
+    const q       = userSearch.toLowerCase();
+    return name.includes(q) || vehicle.includes(q) || city.includes(q);
+  });
+
+  const filteredRoutes = routes.filter(r => {
+    const from = (r.origin || r.from || "").toLowerCase();
+    const to   = (r.destination || r.to || "").toLowerCase();
+    const q    = routeSearch.toLowerCase();
+    return from.includes(q) || to.includes(q);
+  });
+
+  const totalSelected = selectedUsers.length + selectedRoutes.length;
+  const handleClear   = () => { setSelectedUsers([]); setSelectedRoutes([]); };
+  const handleApply   = () => { onApply?.({ users: selectedUsers, routes: selectedRoutes }); onClose(); };
+
+  return (
+    <>
+      <div className={`sg-backdrop${animIn ? " sg-backdrop--visible" : ""}`} onClick={onClose} />
+      <div className={`sg-sheet${animIn ? " sg-sheet--visible" : ""}`}>
+
+        {/* Handle */}
+        <div className="sg-handle-wrap"><div className="sg-handle" /></div>
+
+        {/* Header */}
+        <div className="sg-sheet-header">
+          <div className="sg-sheet-title-row">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
+              <circle cx="9" cy="7" r="4" stroke="#22c55e" strokeWidth="2" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            <span className="sg-sheet-title">Suggested</span>
+            {totalSelected > 0 && <span className="sg-badge">{totalSelected}</span>}
+          </div>
+          <button className="sg-close-btn" onClick={onClose} type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Tabs */}
+        <div className="sg-tabs">
+          <button type="button" className={`sg-tab${tab === "users" ? " sg-tab--active" : ""}`} onClick={() => setTab("users")}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+            </svg>
+            Users
+            {selectedUsers.length > 0 && <span className="sg-tab-count">{selectedUsers.length}</span>}
+          </button>
+          <button type="button" className={`sg-tab${tab === "routes" ? " sg-tab--active" : ""}`} onClick={() => setTab("routes")}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 12h18M3 6h18M3 18h18" strokeLinecap="round" />
+            </svg>
+            Routes
+            {selectedRoutes.length > 0 && <span className="sg-tab-count">{selectedRoutes.length}</span>}
+          </button>
+        </div>
+
+        {/* Search */}
+        <div className="sg-search-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" className="sg-search-icon">
+            <circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="2" />
+            <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <input
+            className="sg-search" type="text"
+            placeholder={tab === "users" ? "Search drivers, vehicles, cities…" : "Search cities…"}
+            value={tab === "users" ? userSearch : routeSearch}
+            onChange={e => tab === "users" ? setUserSearch(e.target.value) : setRouteSearch(e.target.value)}
+          />
+          {(tab === "users" ? userSearch : routeSearch) && (
+            <button type="button" className="sg-search-clear"
+              onClick={() => tab === "users" ? setUserSearch("") : setRouteSearch("")}>×</button>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="sg-content">
+          {loading ? (
+            <div className="sg-empty">Loading suggestions…</div>
+          ) : tab === "users" ? (
+            filteredUsers.length > 0
+              ? filteredUsers.map(u => (
+                  <UserCard key={u.id} user={u} selected={selectedUsers.includes(u.id)} onSelect={toggleUser} />
+                ))
+              : <div className="sg-empty">
+                  {trucks.length === 0 ? "No available drivers for this route" : "No drivers match your search"}
+                </div>
+          ) : (
+            filteredRoutes.length > 0
+              ? filteredRoutes.map(r => (
+                  <RouteCard key={r.id} route={r} selected={selectedRoutes.includes(r.id)} onSelect={toggleRoute} />
+                ))
+              : <div className="sg-empty">
+                  {routes.length === 0 ? "No matching routes found" : "No routes match your search"}
+                </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="sg-sheet-footer">
+          <button type="button" className="sg-clear-btn" onClick={handleClear}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+            Clear All
+          </button>
+          <button type="button" className="sg-apply-btn" onClick={handleApply}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <polyline points="20,6 9,17 4,12" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Apply{totalSelected > 0 ? ` (${totalSelected})` : ""}
+          </button>
+        </div>
+
+      </div>
+    </>
+  );
+};
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CREATE SHIPMENT SUB-COMPONENTS
+// ═══════════════════════════════════════════════════════════════════════════════
 
 // ─── City Autocomplete ────────────────────────────────────────────────────────
 const CityAutocomplete = ({ value, onChange, placeholder }) => {
-  const [inputValue, setInputValue] = useState(value || "");
-  const [suggestions, setSuggestions] = useState([]);
+  const [inputValue, setInputValue]           = useState(value || "");
+  const [suggestions, setSuggestions]         = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [selectedIndex, setSelectedIndex]     = useState(-1);
   const wrapperRef = useRef(null);
-  const inputRef = useRef(null);
+  const inputRef   = useRef(null);
 
   useEffect(() => { setInputValue(value || ""); }, [value]);
 
@@ -101,8 +416,8 @@ const CityAutocomplete = ({ value, onChange, placeholder }) => {
     <div className="city-autocomplete-cs" ref={wrapperRef}>
       <div className="cs-input-icon-wrap">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="cs-input-icon">
-          <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
+          <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2" />
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2" />
         </svg>
         <input
           ref={inputRef} type="text" className="cs-input cs-input--with-icon"
@@ -115,10 +430,14 @@ const CityAutocomplete = ({ value, onChange, placeholder }) => {
       {showSuggestions && suggestions.length > 0 && (
         <ul className="city-suggestions-cs">
           {suggestions.map((city, i) => (
-            <li key={city} className={`city-suggestion-item-cs ${i === selectedIndex ? "selected" : ""}`} onClick={() => handleSelectCity(city)}>
+            <li
+              key={city}
+              className={`city-suggestion-item-cs ${i === selectedIndex ? "selected" : ""}`}
+              onClick={() => handleSelectCity(city)}
+            >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" className="city-suggestion-icon-cs">
-                <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
+                <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2" />
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2" />
               </svg>
               <span>{city}</span>
             </li>
@@ -149,7 +468,7 @@ const ChipGrid = ({ options, selected, onToggle, labelKey, subKey, iconKey, sing
           {active && (
             <span className="cs-chip-check">
               <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
           )}
@@ -159,11 +478,13 @@ const ChipGrid = ({ options, selected, onToggle, labelKey, subKey, iconKey, sing
   </div>
 );
 
-// ─── Main Component ───────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN COMPONENT
+// ═══════════════════════════════════════════════════════════════════════════════
 export default function CreateShipment({ onBack, onCreated }) {
   const [form, setForm] = useState({
     productType: "",
-    vehicleTypes: [],         // multi-select
+    vehicleTypes: [],
     quantity: "",
     weight: "",
     volume: "",
@@ -175,10 +496,15 @@ export default function CreateShipment({ onBack, onCreated }) {
     priority: "Normal",
     description: "",
   });
-  const [photos, setPhotos]   = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [photos, setPhotos]               = useState([]);
+  const [loading, setLoading]             = useState(false);
+  const [success, setSuccess]             = useState(false);
+  const [mounted, setMounted]             = useState(false);
+  const [showSuggested, setShowSuggested] = useState(false);
+
+  // ── Suggestion state ──────────────────────────────────────────────────────
+  const [suggestData, setSuggestData]       = useState({ trucks: [], routes: [] });
+  const [suggestLoading, setSuggestLoading] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 30);
@@ -187,12 +513,10 @@ export default function CreateShipment({ onBack, onCreated }) {
 
   const handleChange = (field, value) => setForm(p => ({ ...p, [field]: value }));
 
-  // toggle single product type
   const handleProductType = (val) => {
     setForm(p => ({ ...p, productType: p.productType === val ? "" : val }));
   };
 
-  // toggle vehicle type in multi array
   const handleVehicleToggle = (val) => {
     setForm(p => ({
       ...p,
@@ -206,9 +530,35 @@ export default function CreateShipment({ onBack, onCreated }) {
     setPhotos(Array.from(e.target.files || []).slice(0, 5));
   };
 
+  const handleSuggestedApply = ({ users, routes }) => {
+    console.log("Suggested users selected:", users);
+    console.log("Suggested routes selected:", routes);
+  };
+
   const isValidCity = (city) => {
     if (!city || !city.trim()) return false;
     return algerianCities.some(c => c.toLowerCase() === city.toLowerCase().trim());
+  };
+
+  // Suggest button is only enabled when BOTH cities are valid Algerian cities
+  const canSuggest = isValidCity(form.pickup) && isValidCity(form.delivery);
+
+  // ── Suggest click — fetches real data from backend, then opens sheet ──────
+  const handleSuggestClick = async () => {
+    if (!canSuggest) return;
+    try {
+      setSuggestLoading(true);
+      const data = await fetchSuggestions(form.pickup.trim(), form.delivery.trim());
+      setSuggestData({
+        trucks: data.availableTrucks,
+        routes: data.suggestedRoutes,
+      });
+      setShowSuggested(true);
+    } catch (err) {
+      toastError("Could not load suggestions. Please try again.");
+    } finally {
+      setSuggestLoading(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -260,27 +610,23 @@ export default function CreateShipment({ onBack, onCreated }) {
 
       const photoData = photos[0] ? await uploadPhoto(photos[0]) : null;
 
-      const vehiclePart = form.vehicleTypes.length > 0
-        ? `Vehicles: ${form.vehicleTypes.join(", ")}`
-        : "";
+      const vehiclePart  = form.vehicleTypes.length > 0 ? `Vehicles: ${form.vehicleTypes.join(", ")}` : "";
       const quantityPart = quantity > 0 ? `Quantity: ${quantity}` : "";
       const descPart     = form.description.trim();
 
-      const special_Information = [vehiclePart, quantityPart, descPart]
-        .filter(Boolean)
-        .join(" | ") || null;
+      const special_Information = [vehiclePart, quantityPart, descPart].filter(Boolean).join(" | ") || null;
 
       const payload = {
-        category:            form.productType,
-        photo:               photoData,
-        origin:              form.pickup.trim(),
-        destination:         form.delivery.trim(),
+        category:           form.productType,
+        photo:              photoData,
+        origin:             form.pickup.trim(),
+        destination:        form.delivery.trim(),
         volume,
         weight,
         price,
-        date:                form.date,
-        time:                form.time,
-        priority:            form.priority,
+        date:               form.date,
+        time:               form.time,
+        priority:           form.priority,
         special_Information,
       };
 
@@ -294,6 +640,7 @@ export default function CreateShipment({ onBack, onCreated }) {
         pickup: "", delivery: "", date: "", time: "", priority: "Normal", description: "",
       });
       setPhotos([]);
+      setSuggestData({ trucks: [], routes: [] });
 
       const createdId = createdShipment?.shipment_ID ?? createdShipment?.id ?? createdShipment?._id;
       if (onCreated && createdId != null) onCreated(createdId);
@@ -308,15 +655,43 @@ export default function CreateShipment({ onBack, onCreated }) {
     <div className="cs-screen">
       <div className={`cs-container ${mounted ? "cs-container--visible" : ""}`}>
 
-        {/* Header */}
+        {/* ── Header ── */}
         <div className="cs-header">
           <button className="cs-back-btn" onClick={onBack} type="button">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <h2 className="cs-title">Create Shipment</h2>
-          <ThemeToggle />
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+
+            {/* Suggest Button — disabled until both pickup & delivery are valid cities */}
+            <button
+              type="button"
+              className="cs-suggest-btn"
+              onClick={handleSuggestClick}
+              disabled={!canSuggest || suggestLoading}
+              title={
+                !canSuggest
+                  ? "Enter valid pickup and delivery cities first"
+                  : "View suggested drivers and routes"
+              }
+              style={{ opacity: canSuggest ? 1 : 0.4, cursor: canSuggest ? "pointer" : "not-allowed" }}
+            >
+              {suggestLoading ? (
+                <span style={{ fontSize: 12 }}>…</span>
+              ) : (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="2" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              )}
+              {suggestLoading ? "Loading…" : "Suggest"}
+            </button>
+
+            <ThemeToggle />
+          </div>
         </div>
 
         <div className="cs-body">
@@ -344,7 +719,7 @@ export default function CreateShipment({ onBack, onCreated }) {
             />
           </div>
 
-          {/* Vehicle Type — multi select */}
+          {/* Vehicle Type */}
           <div className="cs-field">
             <label className="cs-label">
               Possible Vehicles
@@ -366,11 +741,7 @@ export default function CreateShipment({ onBack, onCreated }) {
                   return (
                     <span key={v} className="cs-vehicle-tag">
                       {found?.icon} {v}
-                      <button
-                        type="button"
-                        className="cs-vehicle-tag-remove"
-                        onClick={() => handleVehicleToggle(v)}
-                      >×</button>
+                      <button type="button" className="cs-vehicle-tag-remove" onClick={() => handleVehicleToggle(v)}>×</button>
                     </span>
                   );
                 })}
@@ -383,12 +754,8 @@ export default function CreateShipment({ onBack, onCreated }) {
             <label className="cs-label">Quantity (units)</label>
             <div className="cs-input-suffix-wrap">
               <input
-                className="cs-input"
-                type="number"
-                min="1"
-                placeholder="0"
-                value={form.quantity}
-                onChange={e => handleChange("quantity", e.target.value)}
+                className="cs-input" type="number" min="1" placeholder="0"
+                value={form.quantity} onChange={e => handleChange("quantity", e.target.value)}
               />
               <span className="cs-suffix">PCS</span>
             </div>
@@ -438,7 +805,7 @@ export default function CreateShipment({ onBack, onCreated }) {
                 {priorities.map(p => <option key={p} value={p}>{p}</option>)}
               </select>
               <svg className="cs-select-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </div>
           </div>
@@ -476,7 +843,14 @@ export default function CreateShipment({ onBack, onCreated }) {
           </div>
 
           <div className="cs-field">
-            <label className="cs-label">Pickup Location</label>
+            <label className="cs-label">
+              Pickup Location
+              {canSuggest && (
+                <span className="cs-label-hint" style={{ color: "#22c55e" }}>
+                  ✓ Cities ready — Suggest is enabled
+                </span>
+              )}
+            </label>
             <CityAutocomplete
               value={form.pickup}
               onChange={v => handleChange("pickup", v)}
@@ -496,10 +870,10 @@ export default function CreateShipment({ onBack, onCreated }) {
           <div className="cs-schedule-card">
             <div className="cs-schedule-header">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="4" width="18" height="18" rx="2" stroke="#22c55e" strokeWidth="2"/>
-                <line x1="16" y1="2" x2="16" y2="6" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"/>
-                <line x1="8" y1="2" x2="8" y2="6" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"/>
-                <line x1="3" y1="10" x2="21" y2="10" stroke="#22c55e" strokeWidth="2"/>
+                <rect x="3" y="4" width="18" height="18" rx="2" stroke="#22c55e" strokeWidth="2" />
+                <line x1="16" y1="2" x2="16" y2="6" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
+                <line x1="8" y1="2" x2="8" y2="6" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
+                <line x1="3" y1="10" x2="21" y2="10" stroke="#22c55e" strokeWidth="2" />
               </svg>
               <span className="cs-schedule-title">Schedule Pickup</span>
             </div>
@@ -517,17 +891,28 @@ export default function CreateShipment({ onBack, onCreated }) {
 
         </div>
 
+        {/* ── Footer ── */}
         <div className="cs-footer">
           {success && <div className="cs-feedback cs-feedback--success">Shipment posted successfully!</div>}
           <button className="cs-submit-btn" onClick={handleSubmit} disabled={loading}>
             {loading ? "Posting…" : "Post Shipment"}
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
         </div>
 
       </div>
+
+      {/* ── Suggested Sheet ── */}
+      <SuggestedSheet
+        visible={showSuggested}
+        onClose={() => setShowSuggested(false)}
+        onApply={handleSuggestedApply}
+        trucks={suggestData.trucks}
+        routes={suggestData.routes}
+        loading={suggestLoading}
+      />
     </div>
   );
 }

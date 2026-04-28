@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { check } = require('express-validator');
-const authToken = require('../Middlewares/checkToken');
+const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
@@ -13,12 +13,12 @@ const {
     deleteShipment,
 } = require('../Controllers/shipmentController');
 
-router.get('/', authToken, checkActivate, asyncHandler(listShipments));
-router.get('/me', authToken, checkActivate, asyncHandler(listMyShipments));
+router.get('/', checkToken, checkActivate, asyncHandler(listShipments));
+router.get('/me', checkToken, checkActivate, asyncHandler(listMyShipments));
 
 router.post(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('title', 'Title is required').notEmpty().isString(),
@@ -49,7 +49,7 @@ router.post(
 
 router.patch(
     '/',
-    authToken,
+    checkToken,
     requireProfile,
     [
         check('shipment_ID', 'Shipment ID is required and must be a number')
@@ -91,6 +91,6 @@ router.patch(
     asyncHandler(editShipment)
 );
 
-router.delete('/:id', authToken, checkActivate, asyncHandler(deleteShipment));
+router.delete('/:id', checkToken, checkActivate, asyncHandler(deleteShipment));
 
 module.exports = router;

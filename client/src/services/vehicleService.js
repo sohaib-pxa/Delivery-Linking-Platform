@@ -2,7 +2,7 @@ import API_URL, { getAuthHeaders, requestJson } from "./http";
 
 export const addVehicle = async (payload) => {
   return requestJson(
-    `${API_URL}/vehicles`,
+    `${API_URL}/profile/vehicles`,
     {
       method: "POST",
       headers: getAuthHeaders(),

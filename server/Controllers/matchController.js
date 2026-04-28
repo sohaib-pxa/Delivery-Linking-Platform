@@ -18,9 +18,13 @@ function orderedInclusion (shipmentCoordinates, routesWaypoints) {
 
 const suggestRoutes = async (req,res,next) => {
 
-    const { origin, destination } = req.body
+    const { origin, destination } = req.query
 
-    const shipmentsCoordinates = [origin,destination]
+    if (!origin || !destination) {
+        throw new AppError('Origin and destination are required', StatusCodes.BAD_REQUEST, 'MISSING_PARAMETERS')
+    }
+
+    const shipmentsCoordinates = [origin, destination]
 
     const candidates = await prisma.route.findMany({
         where:{
@@ -49,21 +53,30 @@ const suggestRoutes = async (req,res,next) => {
         }
     })
     const counter = suggestedRoutes.length + availableTrucks.length
-    res.status(StatusCodes.OK).json(availableTrucks, suggestedRoutes, counter)
+    res.status(StatusCodes.OK).json({
+        availableTrucks,
+        suggestedRoutes,
+        counter,
+    })
 }
 
 const suggestShipments = async (req,res,next) => {
 
-    const waypoints = req.body.waypoints
+    const { origin, waypoints, destination } = req.body
+    const stops = [origin,...waypoints,destination]
 
     const suggestions = await prisma.shipment.findMany({
         where: {
-            origin: { in: waypoints }
-        }
+            OR: [
+                { origin: { in: stops } },
+                { destination: { in: stops } },
+            ]
+        },
+        orderBy: { shipment_ID: 'desc' },
     })
 
     const counter = suggestions.length
-    res.status(StatusCodes.OK).json(suggestions, counter)
+    res.status(StatusCodes.OK).json({ suggestions, counter })
 
 }
 
