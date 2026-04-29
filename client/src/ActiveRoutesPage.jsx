@@ -141,7 +141,7 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
 
                   <div className="sh-card-footer">
                     <div className="sh-card-tags">
-                      <span className="sh-tag">Status: {item.status || "active"}</span>
+                      <span className="sh-tag">Status: {item.status || "Active"}</span>
                       <span className="sh-tag">Type: {item.post_type || "ORIGIN_DESTINATION"}</span>
                       {item.vehicle_plate != null ? <span className="sh-tag">Plate: {item.vehicle_plate}</span> : null}
                       {item.date ? <span className="sh-tag">Date: {formatDateOnly(item.date)}</span> : null}

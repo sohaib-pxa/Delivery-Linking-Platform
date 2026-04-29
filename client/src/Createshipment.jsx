@@ -123,15 +123,19 @@ const Stars = ({ rating }) => {
   );
 };
 
-// ─── User Card — adapted to real Prisma user shape ───────────────────────────
+// ─── User Card — reads raw Prisma user shape ──────────────────────────────────
 const UserCard = ({ user, selected, onSelect }) => {
-  const displayName  = user.fullName || user.name || user.username || "Unknown";
+  const profile      = user.individual || user.business || null;
+  const isIndividual = !!user.individual;
+  const displayName  = isIndividual
+    ? (user.individual?.full_Name || "Unknown")
+    : (user.business?.business_Name || "Unknown");
   const initials     = displayName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-  const vehicleLabel = user.vehicles?.[0]?.type || user.vehicles?.[0]?.vehicleType || "N/A";
-  const cityLabel    = user.city || user.location || "—";
-  const tripsCount   = user.tripsCount ?? user.trips ?? 0;
-  const rating       = user.rating ?? 0;
-  const isVerified   = user.verified ?? user.isVerified ?? false;
+  const vehicleLabel = user.vehicles?.[0]?.type || "N/A";
+  const cityLabel    = isIndividual
+    ? (user.individual?.location || "—")
+    : ((user.business?.locations && user.business.locations[0]) || "—");
+  const isVerified   = user.isVerified ?? false;
 
   return (
     <div
@@ -150,11 +154,9 @@ const UserCard = ({ user, selected, onSelect }) => {
       </div>
       <div className="sg-user-info">
         <div className="sg-user-name">{displayName}</div>
-        <Stars rating={rating} />
         <div className="sg-user-meta">
           <span className="sg-meta-chip">🚛 {vehicleLabel}</span>
           <span className="sg-meta-chip">📍 {cityLabel}</span>
-          <span className="sg-meta-chip">✅ {tripsCount} trips</span>
         </div>
       </div>
       <div className={`sg-select-dot${selected ? " sg-select-dot--active" : ""}`}>
@@ -240,9 +242,10 @@ const SuggestedSheet = ({ visible, onClose, onApply, trucks = [], routes = [], l
   const toggleRoute = (id) => setSelectedRoutes(p => p.includes(id) ? p.filter(x => x !== id) : [...p, id]);
 
   const filteredUsers = trucks.filter(u => {
-    const name    = (u.fullName || u.name || u.username || "").toLowerCase();
-    const vehicle = (u.vehicles?.[0]?.type || u.vehicles?.[0]?.vehicleType || "").toLowerCase();
-    const city    = (u.city || u.location || "").toLowerCase();
+    const isInd   = !!u.individual;
+    const name    = (isInd ? u.individual?.full_Name : u.business?.business_Name || "").toLowerCase();
+    const vehicle = (u.vehicles?.[0]?.type || "").toLowerCase();
+    const city    = (isInd ? u.individual?.location : (u.business?.locations?.[0] || "")).toLowerCase();
     const q       = userSearch.toLowerCase();
     return name.includes(q) || vehicle.includes(q) || city.includes(q);
   });

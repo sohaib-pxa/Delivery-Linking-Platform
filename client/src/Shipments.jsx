@@ -117,12 +117,14 @@ const formatDateOnly = (value) => {
 
 const normalizeShipmentStatus = (value) => {
   const raw = String(value || "").toLowerCase().trim();
-  if (!raw) return "active";
-  if (raw.includes("stock") || raw.includes("delivery") || raw === "active") return "active";
-  if (raw.includes("pending")) return "pending";
-  if (raw.includes("deliver") || raw.includes("complete") || raw.includes("done")) return "completed";
-  return raw;
+  if (!raw) return "In-Stock";
+  if (raw.includes("delivered") || raw.includes("complete") || raw.includes("done")) return "Delivered";
+  if (raw.includes("delivery")) return "In-Delivery";
+  if (raw.includes("stock")) return "In-Stock";
+  return String(value).trim();
 };
+
+const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const formatCreatedAt = (createdAt) => {
   if (!createdAt) return "Recently";
@@ -167,7 +169,7 @@ const normalizeShipment = (item, index, fallbackName) => {
 
 // ─── Initial State ────────────────────────────────────────────────────────────
 const INITIAL_FILTERS = {
-  origins: [], destinations: [], waypoints: [],
+  origins: [], destinations: [],
   productTypes: [], vehicleTypes: [],
   status: "",
   priceMin: 0, priceMax: MAX_PRICE_LIMIT,
@@ -180,6 +182,8 @@ const INITIAL_SORT = { field: "createdAt", dir: "desc" };
 
 // ─── Beautiful Dual Range Slider ──────────────────────────────────────────────
 const DualRangeSlider = ({ min, max, valueMin, valueMax, onChange }) => {
+  const [minText, setMinText] = useState(String(valueMin));
+  const [maxText, setMaxText] = useState(String(valueMax));
   const pct      = (v) => ((v - min) / (max - min)) * 100;
   const leftPct  = pct(valueMin);
   const rightPct = pct(valueMax);
@@ -195,20 +199,92 @@ const DualRangeSlider = ({ min, max, valueMin, valueMax, onChange }) => {
 
   const fmtShort = (v) =>
     v >= MAX_PRICE_LIMIT ? "∞" : v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : String(v);
-  const fmtFull = (v) =>
-    v >= MAX_PRICE_LIMIT ? "No limit" : `${v.toLocaleString("fr-DZ")} DA`;
+
+  useEffect(() => {
+    setMinText(String(valueMin));
+  }, [valueMin]);
+
+  useEffect(() => {
+    setMaxText(String(valueMax));
+  }, [valueMax]);
+
+  const handleMinInput = (e) => {
+    const raw = e.target.value;
+    setMinText(raw);
+    if (raw === "") return;
+    const next = Number(raw);
+    if (!Number.isFinite(next)) return;
+    onChange(Math.max(min, Math.min(next, valueMax - 500)), valueMax);
+  };
+
+  const handleMaxInput = (e) => {
+    const raw = e.target.value;
+    setMaxText(raw);
+    if (raw === "") return;
+    const next = Number(raw);
+    if (!Number.isFinite(next)) return;
+    onChange(valueMin, Math.min(max, Math.max(next, valueMin + 500)));
+  };
+
+  const handleMinBlur = () => {
+    if (minText === "") {
+      setMinText(String(valueMin));
+      return;
+    }
+    const next = Number(minText);
+    if (!Number.isFinite(next)) {
+      setMinText(String(valueMin));
+      return;
+    }
+    onChange(Math.max(min, Math.min(next, valueMax - 500)), valueMax);
+  };
+
+  const handleMaxBlur = () => {
+    if (maxText === "") {
+      setMaxText(String(valueMax));
+      return;
+    }
+    const next = Number(maxText);
+    if (!Number.isFinite(next)) {
+      setMaxText(String(valueMax));
+      return;
+    }
+    onChange(valueMin, Math.min(max, Math.max(next, valueMin + 500)));
+  };
 
   return (
     <div className="sh-price-slider">
       <div className="sh-price-bubbles">
         <div className="sh-price-bubble">
           <DollarSign size={10} />
-          <span>{fmtFull(valueMin)}</span>
+          <input
+            type="number"
+            min={min}
+            max={max}
+            step={500}
+            value={minText}
+            onChange={handleMinInput}
+            onBlur={handleMinBlur}
+            className="sh-price-bubble-input"
+            aria-label="Minimum price"
+          />
+          <span className="sh-price-bubble-suffix">DA</span>
         </div>
         <ArrowUpDown size={14} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
         <div className="sh-price-bubble sh-price-bubble--max">
           <DollarSign size={10} />
-          <span>{fmtFull(valueMax)}</span>
+          <input
+            type="number"
+            min={min}
+            max={max}
+            step={500}
+            value={maxText}
+            onChange={handleMaxInput}
+            onBlur={handleMaxBlur}
+            className="sh-price-bubble-input"
+            aria-label="Maximum price"
+          />
+          <span className="sh-price-bubble-suffix">DA</span>
         </div>
       </div>
       <div className="sh-slider-track-wrap">
@@ -431,13 +507,23 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
   }, [fetchShipments]);
 
   const hasActiveFilters = useMemo(() => (
-    filters.origins.length > 0 || filters.destinations.length > 0 || filters.waypoints.length > 0 ||
+    filters.origins.length > 0 || filters.destinations.length > 0 ||
     filters.productTypes.length > 0 || filters.vehicleTypes.length > 0 || filters.status ||
     filters.priceMin > 0 || filters.priceMax < MAX_PRICE_LIMIT ||
     filters.minQuantity || filters.maxQuantity || filters.minWeight ||
     filters.maxWeight || filters.minSize || filters.maxSize ||
     filters.afterDate || filters.beforeDate
   ), [filters]);
+
+  const setPriceRange = useCallback((minValue, maxValue) => {
+    const rawMin = Number(minValue);
+    const rawMax = Number(maxValue);
+    const minParsed = Number.isFinite(rawMin) ? rawMin : 0;
+    const maxParsed = Number.isFinite(rawMax) ? rawMax : MAX_PRICE_LIMIT;
+    const min = Math.max(0, Math.min(minParsed, MAX_PRICE_LIMIT));
+    const max = Math.max(min, Math.min(maxParsed, MAX_PRICE_LIMIT));
+    setFilters((p) => ({ ...p, priceMin: min, priceMax: max }));
+  }, []);
 
   const handleNav = (tab) => {
     setActiveNav(tab);
@@ -473,7 +559,12 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
         <div className="sh-body">
           {/* Tabs */}
           <div className="sh-tabs">
-            {[{key:"all",label:"All Shipments"},{key:"active",label:"Active"},{key:"pending",label:"Pending"}].map(({key,label}) => (
+            {[
+              { key: "all", label: "All Shipments" },
+              { key: "In-Stock", label: "In-Stock" },
+              { key: "In-Delivery", label: "In-Delivery" },
+              { key: "Delivered", label: "Delivered" },
+            ].map(({ key, label }) => (
               <button key={key} className={`sh-tab${activeTab===key?" sh-tab--active":""}`} onClick={() => setActiveTab(key)}>
                 {label}
               </button>
@@ -619,9 +710,9 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                   {s.weight && <span className="sh-tag"><Weight size={11} />{s.weight}</span>}
                   {s.quantity != null && <span className="sh-tag"><Layers size={11}/>{s.quantity}</span>}
                   {s.date && <span className="sh-tag"><CalendarDays size={11}/>{s.date}</span>}
-                  <span className={`sh-status-badge sh-status-badge--${s.status}`}>
-                    {s.status === "active" ? <CheckCircle2 size={10}/> : <Clock size={10}/>}
-                    {s.status.toUpperCase()}
+                  <span className={`sh-status-badge sh-status-badge--${toStatusKey(s.status)}`}>
+                    {s.status === "Delivered" ? <CheckCircle2 size={10}/> : s.status === "In-Delivery" ? <Clock size={10}/> : <Package size={10}/>}
+                    {s.status}
                   </span>
                 </div>
                 <div className="sh-card-actions">
@@ -681,7 +772,12 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">Status</label>
                 <div className="shipments-status-options">
-                  {[{value:"",label:"All",Icon:Package},{value:"active",label:"Active",Icon:CheckCircle2},{value:"pending",label:"Pending",Icon:Clock}].map(({value,label,Icon:Ic}) => (
+                  {[
+                    { value: "", label: "All", Icon: Package },
+                    { value: "In-Stock", label: "In-Stock", Icon: Package },
+                    { value: "In-Delivery", label: "In-Delivery", Icon: Clock },
+                    { value: "Delivered", label: "Delivered", Icon: CheckCircle2 },
+                  ].map(({value,label,Icon:Ic}) => (
                     <button key={value}
                       className={`shipments-status-btn${filters.status===value?" active":""}`}
                       onClick={() => setFilters((p) => ({...p, status:value}))}
@@ -701,7 +797,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                 <DualRangeSlider
                   min={0} max={MAX_PRICE_LIMIT}
                   valueMin={filters.priceMin} valueMax={filters.priceMax}
-                  onChange={(mn,mx) => setFilters((p) => ({...p, priceMin:mn, priceMax:mx}))}
+                  onChange={(mn,mx) => setPriceRange(mn, mx)}
                 />
               </div>
 
@@ -712,10 +808,6 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               {/* Destinations */}
               <MultiCitySelector label="Destination Cities" selected={filters.destinations}
                 onAdd={(c) => addToArray("destinations",c)} onRemove={(c) => removeFromArr("destinations",c)} type="destination" />
-
-              {/* Waypoints */}
-              <MultiCitySelector label="Waypoints / Stops" selected={filters.waypoints}
-                onAdd={(c) => addToArray("waypoints",c)} onRemove={(c) => removeFromArr("waypoints",c)} type="waypoint" />
 
               {/* Vehicle types */}
               <div className="shipments-filter-group">
@@ -748,17 +840,34 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                 </label>
                 <div className="sh-category-grid">
                   {CARGO_TYPES.map((opt) => {
-                    const activeCargo   = filters.productTypes.includes(opt.product);
-                    const activeVehicle = filters.vehicleTypes.includes(opt.vehicle);
-                    const active        = activeCargo || activeVehicle;
+                    const activeCargo = filters.productTypes.includes(opt.product);
+                    const active = activeCargo;
                     return (
                       <button
                         key={opt.product}
                         type="button"
                         className={`sh-cat-chip${active ? " active" : ""}`}
                         onClick={() => {
-                          toggleArray("productTypes", opt.product);
-                          toggleArray("vehicleTypes", opt.vehicle);
+                          setFilters((prev) => {
+                            const hasProduct = prev.productTypes.includes(opt.product);
+                            const nextProducts = hasProduct
+                              ? prev.productTypes.filter((p) => p !== opt.product)
+                              : [...prev.productTypes, opt.product];
+                            const hasOtherProductsForVehicle = CARGO_TYPES.some(
+                              (entry) => entry.vehicle === opt.vehicle && nextProducts.includes(entry.product)
+                            );
+                            let nextVehicles = prev.vehicleTypes;
+
+                            if (!hasProduct) {
+                              if (!prev.vehicleTypes.includes(opt.vehicle)) {
+                                nextVehicles = [...prev.vehicleTypes, opt.vehicle];
+                              }
+                            } else if (!hasOtherProductsForVehicle) {
+                              nextVehicles = prev.vehicleTypes.filter((v) => v !== opt.vehicle);
+                            }
+
+                            return { ...prev, productTypes: nextProducts, vehicleTypes: nextVehicles };
+                          });
                         }}
                       >
                         <span className="sh-cat-icon">{opt.icon}</span>

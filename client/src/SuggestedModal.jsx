@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { X, Users, Package, MapPin, Search } from "lucide-react";
 import "./SuggestedModal.css";
-
+import API_URL from "./services/http"
 const statusColors = {
   pending:      { bg: "#fff7ed", color: "#c2410c", dot: "#f97316" },
   "in-transit": { bg: "#eff6ff", color: "#1d4ed8", dot: "#3b82f6" },
@@ -34,17 +34,16 @@ export default function SuggestedModal({ open, onClose, origin, destination, way
       setLoading(true);
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch("/api/match/shipments", {
+        const params = new URLSearchParams({
+          origin: origin.trim(),
+          destination: destination.trim(),
+          waypoints: JSON.stringify(waypoints || []),
+        });
+        const res = await fetch(`${API_URL}/match/shipments?${params.toString()}`, {
           method: "GET",
           headers: {
-            "Content-Type": "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({
-            origin: origin.trim(),
-            destination: destination.trim(),
-            waypoints: waypoints
-          }),
         });
         if (!res.ok) throw new Error("Failed to load suggestions");
         const data = await res.json();

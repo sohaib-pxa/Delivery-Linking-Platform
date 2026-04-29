@@ -8,10 +8,10 @@ const prisma = require('../config/prismaClient');
 const SEED_EMAIL_PREFIX = 'filterseed+';
 const DEFAULT_PASSWORD = process.env.SEED_TEST_PASSWORD || 'Test1234!';
 
-const toDateString = (offsetDays) => {
+const toDateValue = (offsetDays) => {
     const date = new Date();
     date.setDate(date.getDate() + offsetDays);
-    return date.toISOString().slice(0, 10);
+    return date;
 };
 
 const usersBlueprint = [
@@ -71,9 +71,8 @@ const vehiclesBlueprint = [
         color: 'White',
         year: 2021,
         capacity: 2.5,
-        size: 11,
         photo: '/uploads/seed-small-van.jpg',
-        status: 'Available',
+        status: 'AVAILABLE',
     },
     {
         plate_Number: '90002-222-16',
@@ -83,9 +82,8 @@ const vehiclesBlueprint = [
         color: 'Blue',
         year: 2020,
         capacity: 8,
-        size: 29,
         photo: '/uploads/seed-frigo.jpg',
-        status: 'Available',
+        status: 'AVAILABLE',
     },
     {
         plate_Number: '90003-333-16',
@@ -95,9 +93,8 @@ const vehiclesBlueprint = [
         color: 'Gray',
         year: 2022,
         capacity: 18,
-        size: 45,
         photo: '/uploads/seed-semi.jpg',
-        status: 'Available',
+        status: 'AVAILABLE',
     },
 ];
 
@@ -113,7 +110,7 @@ const shipmentsBlueprint = [
         weight: 950,
         quantity: 35,
         price: 52000,
-        date: toDateString(2),
+        date: toDateValue(2),
         time: '09:30',
         priority: 'Normal',
         status: 'In-Stock',
@@ -130,7 +127,7 @@ const shipmentsBlueprint = [
         weight: 1400,
         quantity: 120,
         price: 68000,
-        date: toDateString(1),
+        date: toDateValue(1),
         time: '06:45',
         priority: 'High',
         status: 'In-Delivery',
@@ -147,10 +144,10 @@ const shipmentsBlueprint = [
         weight: 3200,
         quantity: 200,
         price: 110000,
-        date: toDateString(5),
+        date: toDateValue(5),
         time: '14:00',
         priority: 'Urgent',
-        status: 'Pending',
+        status: 'In-Stock',
         special_Information: 'Delivery window between 14:00 and 18:00',
     },
     {
@@ -164,7 +161,7 @@ const shipmentsBlueprint = [
         weight: 7800,
         quantity: 400,
         price: 210000,
-        date: toDateString(8),
+        date: toDateValue(8),
         time: '11:20',
         priority: 'Normal',
         status: 'Delivered',
@@ -181,7 +178,7 @@ const routesBlueprint = [
         destination: 'Blida',
         waypoints: ['Birkhadem', 'Boufarik'],
         region: null,
-        date: toDateString(2),
+        date: toDateValue(2),
         post_type: 'ORIGIN_DESTINATION',
         date_type: 'DAY',
         interval_start: null,
@@ -197,12 +194,12 @@ const routesBlueprint = [
         destination: 'Chlef',
         waypoints: ['Mostaganem'],
         region: null,
-        date: toDateString(3),
+        date: toDateValue(3),
         post_type: 'ORIGIN_DESTINATION',
         date_type: 'DAY',
         interval_start: null,
         interval_end: null,
-        status: 'Pending',
+        status: 'Suspended',
         more_Information: 'Reserved for refrigerated cargo',
     },
     {
@@ -216,8 +213,8 @@ const routesBlueprint = [
         date: null,
         post_type: 'ORIGIN_DESTINATION',
         date_type: 'INTERVAL',
-        interval_start: toDateString(4),
-        interval_end: toDateString(9),
+        interval_start: toDateValue(4),
+        interval_end: toDateValue(9),
         status: 'Active',
         more_Information: 'Long-haul route with stops',
     },
@@ -316,7 +313,6 @@ const createVehicles = async (usersByEmail) => {
                 color: blueprint.color,
                 year: blueprint.year,
                 capacity: blueprint.capacity,
-                size: blueprint.size,
                 photo: blueprint.photo,
                 status: blueprint.status,
                 user_ID: user.id,

@@ -70,19 +70,16 @@ const mapFiltersToParams = (filters = {}) => {
   if (filters.status)               mapped.status       = filters.status;
   if (filters.afterDate)            mapped.afterDate    = toFilterDateIso(filters.afterDate, { endOfDay: false });
   if (filters.beforeDate)           mapped.beforeDate   = toFilterDateIso(filters.beforeDate, { endOfDay: true });
+  if (filters.capacityMin !== "")   mapped.minCapacity = filters.capacityMin;
+  if (filters.capacityMax !== "")   mapped.maxCapacity = filters.capacityMax;
 
-  // Backend does: if (vehicleType) where.vehicleType = vehicleType  (single string)
-  // UI allows multiple; we send each value as a separate vehicleType param.
-  // The backend will only use the last one unless you update the controller.
-  // For now, send only the first selected value to keep behaviour predictable.
+  // Backend accepts vehicleType as a repeated param; arrays map to { in: [...] }.
   if (filters.vehicleTypes?.length) mapped.vehicleType = filters.vehicleTypes;
 
   // sortBy / sortOrder — backend field names differ from UI names
   const SORT_MAP = { created: "createdAt", shipment: "shipment_date", shipping: "shipping_date", price: "price" };
   if (filters.sortBy)  mapped.sortBy    = SORT_MAP[filters.sortBy] ?? filters.sortBy;
   if (filters.sortDir) mapped.sortOrder = filters.sortDir;
-
-  // NOTE: capacityMin / capacityMax are NOT in the backend filter controller — omitted.
 
   return mapped;
 };

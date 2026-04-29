@@ -34,7 +34,6 @@ const getRouteHistory = async (req, res, next) => {
         where: {
             vehicle: {
                 user_ID: userId,
-                deleted_at: null,
             },
         },
         include: {
@@ -54,7 +53,6 @@ const getRouteHistory = async (req, res, next) => {
         where: {
             vehicle: {
                 user_ID: userId,
-                deleted_at: null,
             },
         },
     });
@@ -75,7 +73,6 @@ const listVehicles = async (req, res, next) => {
     const vehicles = await prisma.vehicle.findMany({
         where: {
             user_ID: userId,
-            deleted_at: null,
         },
         include: {
             routes: true,

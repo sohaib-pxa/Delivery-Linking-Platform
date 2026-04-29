@@ -45,6 +45,8 @@ const suggestRoutes = async (req,res,next) => {
             }
         },
         include: {
+            individual: true,
+            business: true,
             vehicles: {
                 where: {
                     status: "AVAILABLE"
@@ -62,8 +64,8 @@ const suggestRoutes = async (req,res,next) => {
 
 const suggestShipments = async (req,res,next) => {
 
-    const { origin, waypoints, destination } = req.body
-    const stops = [origin,...waypoints,destination]
+    const { origin, waypoints, destination } = req.query
+    const stops = [origin, ...(waypoints ? JSON.parse(waypoints) : []), destination]
 
     const suggestions = await prisma.shipment.findMany({
         where: {

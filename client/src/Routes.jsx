@@ -176,11 +176,14 @@ const ProfileIcon = ({ active }) => (
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const normalizeStatus = (status) => {
-  const raw = String(status || "").toLowerCase().trim();
-  if (raw.includes("pending")) return "pending";
-  if (raw.includes("completed")) return "completed";
-  return "active";
+  const raw = String(status || "").trim();
+  if (!raw) return "Active";
+  if (/suspend/i.test(raw)) return "Suspended";
+  if (/active/i.test(raw)) return "Active";
+  return raw;
 };
+
+const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const parseDateInput = (value) => {
   const raw = String(value || "").trim();
@@ -253,7 +256,7 @@ const normalizeRoute = (item, index) => ({
   origin:            item?.origin || "",
   destination:       item?.destination || "",
   region:            item?.region || "",
-  capacity:          item?.vehicle?.capacity ?? item?.capacity ?? item?.weight ?? null,
+  capacity:          item?.vehicle?.capacity ?? null,
   vehicleName:       item?.vehicle?.vehicle_Name || "Unknown vehicle",
   vehiclePlate:      item?.vehicle?.plate_Number != null ? String(item.vehicle.plate_Number) : "-",
   vehicleColor:      item?.vehicle?.color || "No color",
@@ -352,8 +355,8 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
 
   const statusOptions = [
     { value: "", label: "All" },
-    { value: "active", label: "Active" },
-    { value: "pending", label: "Pending" },
+    { value: "Active", label: "Active" },
+    { value: "Suspended", label: "Suspended" },
   ];
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -382,8 +385,8 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
           <div className="sh-tabs">
             {[
               { value: "all", label: "All Routes" },
-              { value: "active", label: "Active" },
-              { value: "pending", label: "Pending" },
+              { value: "Active", label: "Active" },
+              { value: "Suspended", label: "Suspended" },
             ].map((tab) => (
               <button
                 key={tab.value}
@@ -538,8 +541,8 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                       </svg>
                       Maximum capacity: {route.capacity != null ? `${route.capacity} kg` : "N/A"}
                     </span>
-                    <span className={`sh-tag sh-status-tag sh-status-tag--${route.status}`}>
-                      {route.status.toUpperCase()}
+                    <span className={`sh-tag sh-status-tag sh-status-tag--${toStatusKey(route.status)}`}>
+                      {route.status}
                     </span>
                   </div>
                   {route.ownerId && (

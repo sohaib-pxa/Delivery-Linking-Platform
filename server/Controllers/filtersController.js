@@ -78,7 +78,18 @@ const filterRoutes = async (req,res,next) => {
             }),
         }
 
-    if (waypoints)    where.waypoints   = { hasSome: toArray(waypoints) }
+    if (waypoints) {
+        const waypointList = toArray(waypoints)
+        where.AND = [
+            ...(where.AND || []),
+            {
+                OR: [
+                    { origin: { in: waypointList } },
+                    { waypoints: { hasSome: waypointList } },
+                ],
+            },
+        ]
+    }
     if (origins)      where.origin      = { in: toArray(origins) }
     if (destinations) where.destination = { in: toArray(destinations) }
 
