@@ -87,6 +87,12 @@
 
 .db-icon-btn:hover { background: var(--button-secondary-hover); }
 
+/* ── Chat button — subtle green tint on hover ── */
+.db-chat:hover {
+  background: rgba(34, 197, 94, 0.12);
+  color: #22c55e;
+}
+
 .db-bell { position: relative; }
 
 .db-notif-dot {
