@@ -33,7 +33,7 @@ const suggestRoutes = async (req,res,next) => {
                 { destination: { in: shipmentsCoordinates } },
                 { waypoints: { hasSome: shipmentsCoordinates } }
             ],
-            status: "Active"
+            status: { in: ["SCHEDULED", "IN_PROGRESS"] }
         }
     })
 

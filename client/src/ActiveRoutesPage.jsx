@@ -7,7 +7,16 @@ import { toastError, toastSuccess } from "./services/toastService";
 import "./Routes.css";
 import "./ActiveManage.css";
 
-const isActiveRoute = (status) => String(status || "active").toLowerCase().includes("active");
+const formatRouteStatus = (value) => {
+  const normalized = String(value || "").toUpperCase().trim();
+  switch (normalized) {
+    case "SCHEDULED": return "Scheduled";
+    case "IN_PROGRESS": return "In Progress";
+    case "COMPLETED": return "Completed";
+    case "CANCELLED": return "Cancelled";
+    default: return normalized ? normalized.replace(/_/g, " ") : "Unknown";
+  }
+};
 
 const formatDateOnly = (value) => {
   if (!value) return "";
@@ -51,7 +60,7 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
           id: item?.route_ID || item?.id,
           name: item?.name || "Unnamed route",
         }));
-        setItems(normalized.filter((item) => isActiveRoute(item?.status)));
+        setItems(normalized);
       } catch (err) {
         setError(err?.message || "Failed to load active routes.");
       } finally {
@@ -87,8 +96,8 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
             <ArrowLeft size={18} />
           </button>
           <div className="am-headtext">
-            <h1>Active Routes</h1>
-            <p>Manage your active route posts.</p>
+            <h1>Your Routes</h1>
+            <p>Manage your route posts.</p>
           </div>
           <ThemeToggle />
         </header>
@@ -98,7 +107,7 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
           {loading ? (
             <div className="am-state">Loading...</div>
           ) : sortedItems.length === 0 ? (
-            <div className="am-state">No active routes found.</div>
+            <div className="am-state">No routes found.</div>
           ) : (
             <div className="am-list">
               {sortedItems.map((item) => (
@@ -141,7 +150,7 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
 
                   <div className="sh-card-footer">
                     <div className="sh-card-tags">
-                      <span className="sh-tag">Status: {item.status || "Active"}</span>
+                      <span className="sh-tag">Status: {formatRouteStatus(item.status)}</span>
                       <span className="sh-tag">Type: {item.post_type || "ORIGIN_DESTINATION"}</span>
                       {item.vehicle_plate != null ? <span className="sh-tag">Plate: {item.vehicle_plate}</span> : null}
                       {item.date ? <span className="sh-tag">Date: {formatDateOnly(item.date)}</span> : null}

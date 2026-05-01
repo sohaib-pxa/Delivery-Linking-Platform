@@ -629,11 +629,19 @@
   padding: 4px 8px; border-radius: 12px;
   font-size: 10px; font-weight: 700;
 }
-.sh-status-tag--active {
+.sh-status-tag--scheduled {
   background: rgba(34, 197, 94, 0.15);
   color: #22c55e;
 }
-.sh-status-tag--suspended {
+.sh-status-tag--in-progress {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+}
+.sh-status-tag--completed {
+  background: rgba(59, 130, 246, 0.15);
+  color: #1d4ed8;
+}
+.sh-status-tag--cancelled {
   background: rgba(239, 68, 68, 0.15);
   color: #ef4444;
 }

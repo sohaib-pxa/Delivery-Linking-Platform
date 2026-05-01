@@ -336,33 +336,33 @@ export default function Dashboard({
             </div>
           </div>
 
-          {/* Active Shipments card */}
+          {/* Your Shipments card */}
           <div className="db-card" onClick={() => onNavigate("activeShipments")}>
             <div className="db-card-img db-card-img--containers" />
             <div className="db-card-body">
               <div className="db-card-row">
-                <h3 className="db-card-title">Active Shipments</h3>
-                <span className="db-badge db-badge--transit">IN TRANSIT</span>
+                <h3 className="db-card-title">Your Shipments</h3>
+                <span className="db-badge db-badge--transit">ALL</span>
               </div>
               <p className="db-card-desc">
                 You have{" "}
                 <strong>{isStatsLoading ? "..." : `${activeShipments} ${shipmentLabel}`}</strong>{" "}
-                currently moving.
+                total.
               </p>
               <p className="db-card-time"><ClockIcon />{statsError || "Live from backend"}</p>
               <button className="db-view-btn">View Details</button>
             </div>
           </div>
 
-          {/* Active Routes card */}
+          {/* Your Routes card */}
           <div className="db-card" onClick={() => onNavigate("activeRoutes")}>
             <div className="db-card-img db-card-img--truck" />
             <div className="db-card-body">
-              <h3 className="db-card-title">Active Routes</h3>
+              <h3 className="db-card-title">Your Routes</h3>
               <p className="db-card-desc">
                 You have{" "}
                 <strong>{isStatsLoading ? "..." : `${activeRoutes} ${routeLabel}`}</strong>{" "}
-                currently published.
+                total.
               </p>
               <p className="db-card-time"><ClockIcon />{statsError || "Live from backend"}</p>
               <button className="db-view-btn">View Details</button>

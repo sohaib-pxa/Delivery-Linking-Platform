@@ -104,6 +104,9 @@ router.patch(
         check('interval_end', 'Interval end must be a valid ISO date')
             .optional({ nullable: true })
             .isISO8601(),
+        check('status', 'Status must be a valid route status')
+            .optional()
+            .isIn(['SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']),
     ],checkActivate,
     asyncHandler(editRoute)
 );

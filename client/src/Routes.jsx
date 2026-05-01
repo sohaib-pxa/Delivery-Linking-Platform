@@ -176,11 +176,26 @@ const ProfileIcon = ({ active }) => (
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const normalizeStatus = (status) => {
-  const raw = String(status || "").trim();
-  if (!raw) return "Active";
-  if (/suspend/i.test(raw)) return "Suspended";
-  if (/active/i.test(raw)) return "Active";
-  return raw;
+  const raw = String(status || "").toLowerCase().trim();
+  if (!raw) return "SCHEDULED";
+  if (raw.includes("schedule")) return "SCHEDULED";
+  if (raw.includes("progress")) return "IN_PROGRESS";
+  if (raw.includes("complete") || raw.includes("done")) return "COMPLETED";
+  if (raw.includes("cancel")) return "CANCELLED";
+  return String(status || "").trim().toUpperCase().replace(/\s+/g, "_");
+};
+
+const formatRouteStatus = (value) => {
+  switch (value) {
+    case "SCHEDULED": return "Scheduled";
+    case "IN_PROGRESS": return "In Progress";
+    case "COMPLETED": return "Completed";
+    case "CANCELLED": return "Cancelled";
+    default: {
+      const text = String(value || "").replace(/_/g, " ").trim();
+      return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : "Unknown";
+    }
+  }
 };
 
 const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -277,7 +292,7 @@ const DEFAULT_FILTERS = {
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function RoutesScreen({ onNavigate, hasUnreadNotifications = false }) {
-  const [activeTab,       setActiveTab]       = useState("all");
+  const [activeTab,       setActiveTab]       = useState("SCHEDULED");
   const [activeNav,       setActiveNav]       = useState("routes");
   const [routes,          setRoutes]          = useState([]);
   const [isLoading,       setIsLoading]       = useState(true);
@@ -302,33 +317,6 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
       setIsLoading(false);
     }
   }, []);
-
-  // ─── On mount: fetch all ───────────────────────────────────────────────────
-  useEffect(() => {
-    fetchRoutes();
-  }, [fetchRoutes]);
-
-  // ─── filteredRoutes: ONLY handles tab switching now ────────────────────────
-  // All other filtering (cities, dates, vehicles, capacity) is done by backend.
-  const filteredRoutes = useMemo(() => {
-    if (activeTab === "all") return routes;
-    return routes.filter((r) => r.status === activeTab);
-  }, [routes, activeTab]);
-
-  const handleNav = (tab) => {
-    setActiveNav(tab);
-    if (tab === "home")      onNavigate("dashboard");
-    if (tab === "shipments") onNavigate("shipments");
-    if (tab === "profile")   onNavigate("profile");
-  };
-
-  const openFilterModal  = () => setShowFilterModal(true);
-  const closeFilterModal = () => setShowFilterModal(false);
-
-  const clearFilters = useCallback(() => {
-    setFilters({ ...DEFAULT_FILTERS });
-    fetchRoutes(DEFAULT_FILTERS); // re-fetch all immediately
-  }, [fetchRoutes]);
 
   const hasActiveFilters =
     filters.origins.length > 0 || filters.destinations.length > 0 || filters.waypoints.length > 0 ||
@@ -356,49 +344,112 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
 
   const statusOptions = [
     { value: "", label: "All" },
-    { value: "Active", label: "Active" },
-    { value: "Suspended", label: "Suspended" },
+    { value: "SCHEDULED", label: "Scheduled" },
+    { value: "IN_PROGRESS", label: "In Progress" },
   ];
+
+  // ─── Filter modal handlers ─────────────────────────────────────────────────
+  const openFilterModal = useCallback(() => setShowFilterModal(true), []);
+  const closeFilterModal = useCallback(() => setShowFilterModal(false), []);
+  const clearFilters = useCallback(() => {
+    setFilters({ ...DEFAULT_FILTERS });
+  }, []);
+
+  // ─── Navigation handler ───────────────────────────────────────────────────
+  const handleNav = useCallback((nav) => {
+    setActiveNav(nav);
+    if (nav === "home") onNavigate("dashboard");
+    else if (nav === "shipments") onNavigate("shipments");
+    else if (nav === "routes") onNavigate("routes");
+    else if (nav === "profile") onNavigate("profile");
+  }, [onNavigate]);
+
+  // ─── Filtered routes based on active tab ───────────────────────────────────
+  const filteredRoutes = useMemo(() => {
+    let filtered = [...routes];
+    
+    // Filter by active tab status
+    if (activeTab && activeTab !== "all") {
+      filtered = filtered.filter((r) => r.status === activeTab);
+    }
+    
+    // Filter by selected status in modal
+    if (filters.status) {
+      filtered = filtered.filter((r) => r.status === filters.status);
+    }
+    
+    // Filter by origins
+    if (filters.origins.length > 0) {
+      filtered = filtered.filter((r) => filters.origins.includes(r.origin));
+    }
+    
+    // Filter by destinations
+    if (filters.destinations.length > 0) {
+      filtered = filtered.filter((r) => filters.destinations.includes(r.destination));
+    }
+    
+    // Filter by vehicle types
+    if (filters.vehicleTypes.length > 0) {
+      filtered = filtered.filter((r) => filters.vehicleTypes.includes(r.vehicleName));
+    }
+    
+    // Filter by capacity
+    if (filters.capacityMin !== "") {
+      const minCap = Number(filters.capacityMin);
+      filtered = filtered.filter((r) => r.capacity != null && r.capacity >= minCap);
+    }
+    if (filters.capacityMax !== "") {
+      const maxCap = Number(filters.capacityMax);
+      filtered = filtered.filter((r) => r.capacity != null && r.capacity <= maxCap);
+    }
+    
+    // Sort
+    const sortField = {
+      price: "priceRaw",
+      created: "createdAtValue",
+      shipment: "shipmentDateValue",
+      shipping: "shippingDateValue",
+    }[filters.sortBy] || "dateValue";
+    
+    filtered.sort((a, b) => {
+      const aVal = a[sortField];
+      const bVal = b[sortField];
+      if (aVal == null && bVal == null) return 0;
+      if (aVal == null) return 1;
+      if (bVal == null) return -1;
+      const cmp = aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+      return filters.sortDir === "asc" ? cmp : -cmp;
+    });
+    
+    return filtered;
+  }, [routes, activeTab, filters]);
+
+  // ─── Initial fetch on mount ───────────────────────────────────────────────
+  useEffect(() => {
+    fetchRoutes();
+  }, [fetchRoutes]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
     <div className="sh-screen">
       <div className="sh-container">
-        {/* Header */}
-        <div className="sh-header">
-          <div className="sh-logo-row">
-            <div className="sh-logo-box">
-              <img src={logoSvg} alt="Wesselli logo" className="sh-logo-mark" />
-            </div>
-            <span className="sh-brand">WESSELLI</span>
-          </div>
-          <div className="sh-header-icons">
-            <button className="sh-icon-btn sh-bell" type="button" aria-label="Notifications" onClick={() => onNavigate("notifications")}>
-              <BellIcon />
-              {hasUnreadNotifications && <span className="sh-notif-dot" />}
+        {/* Header - Status tabs */}
+        <div className="sh-tabs">
+          {[
+            { value: "SCHEDULED", label: "Scheduled" },
+            { value: "IN_PROGRESS", label: "In Progress" },
+          ].map((tab) => (
+            <button
+              key={tab.value}
+              className={`sh-tab ${activeTab === tab.value ? "sh-tab--active" : ""}`}
+              onClick={() => setActiveTab(tab.value)}
+              type="button"
+            >
+              {tab.label}
             </button>
-            <ThemeToggle />
-          </div>
+          ))}
         </div>
-
         <div className="sh-body">
-          {/* Tabs */}
-          <div className="sh-tabs">
-            {[
-              { value: "all", label: "All Routes" },
-              { value: "Active", label: "Active" },
-              { value: "Suspended", label: "Suspended" },
-            ].map((tab) => (
-              <button
-                key={tab.value}
-                className={`sh-tab ${activeTab === tab.value ? "sh-tab--active" : ""}`}
-                onClick={() => setActiveTab(tab.value)}
-                type="button"
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
 
           {/* CTA Card */}
           <div className="sh-cta-card" style={{ padding: 0, overflow: "hidden" }}>
@@ -543,7 +594,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                       Maximum capacity: {route.capacity != null ? `${route.capacity} kg` : "N/A"}
                     </span>
                     <span className={`sh-tag sh-status-tag sh-status-tag--${toStatusKey(route.status)}`}>
-                      {route.status}
+                      {formatRouteStatus(route.status)}
                     </span>
                   </div>
                   {route.ownerId && (

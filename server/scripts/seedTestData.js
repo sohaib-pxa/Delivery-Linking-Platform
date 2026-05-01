@@ -113,7 +113,7 @@ const shipmentsBlueprint = [
         date: toDateValue(2),
         time: '09:30',
         priority: 'Normal',
-        status: 'In-Stock',
+        status: 'PENDING',
         special_Information: 'Handle with care',
     },
     {
@@ -130,7 +130,7 @@ const shipmentsBlueprint = [
         date: toDateValue(1),
         time: '06:45',
         priority: 'High',
-        status: 'In-Delivery',
+        status: 'IN_TRANSIT',
         special_Information: 'Keep temperature below 4C',
     },
     {
@@ -147,7 +147,7 @@ const shipmentsBlueprint = [
         date: toDateValue(5),
         time: '14:00',
         priority: 'Urgent',
-        status: 'In-Stock',
+        status: 'PENDING',
         special_Information: 'Delivery window between 14:00 and 18:00',
     },
     {
@@ -164,7 +164,7 @@ const shipmentsBlueprint = [
         date: toDateValue(8),
         time: '11:20',
         priority: 'Normal',
-        status: 'Delivered',
+        status: 'DELIVERED',
         special_Information: 'Unloading assistance required',
     },
 ];
@@ -183,7 +183,7 @@ const routesBlueprint = [
         date_type: 'DAY',
         interval_start: null,
         interval_end: null,
-        status: 'Active',
+        status: 'SCHEDULED',
         more_Information: 'Morning departures available',
     },
     {
@@ -199,7 +199,7 @@ const routesBlueprint = [
         date_type: 'DAY',
         interval_start: null,
         interval_end: null,
-        status: 'Suspended',
+        status: 'CANCELLED',
         more_Information: 'Reserved for refrigerated cargo',
     },
     {
@@ -215,7 +215,7 @@ const routesBlueprint = [
         date_type: 'INTERVAL',
         interval_start: toDateValue(4),
         interval_end: toDateValue(9),
-        status: 'Active',
+        status: 'IN_PROGRESS',
         more_Information: 'Long-haul route with stops',
     },
 ];
