@@ -29,32 +29,48 @@ const VEHICLE_TYPES = [
 ];
 
 // ─── Single-select Chip Grid ──────────────────────────────────────────────────
-const ChipGrid = ({ options, selected, onSelect }) => (
-  <div className="av-chip-grid">
-    {options.map((opt) => {
-      const active = selected === opt.vehicle;
-      return (
+const ChipGrid = ({ options, selected, onSelect }) => {
+  const [showAll, setShowAll] = useState(false);
+  const visibleOptions = showAll ? options : options.slice(0, 5);
+
+  return (
+    <div className="av-chip-grid">
+      {visibleOptions.map((opt) => {
+        const active = selected === opt.vehicle;
+        return (
+          <button
+            key={opt.vehicle}
+            type="button"
+            className={`av-chip${active ? " av-chip--active" : ""}`}
+            onClick={() => onSelect(active ? "" : opt.vehicle)}
+          >
+            <span className="av-chip-icon">{opt.icon}</span>
+            <span className="av-chip-label">{opt.vehicle}</span>
+            <span className="av-chip-sub">{opt.vehicleFr}</span>
+            {active && (
+              <span className="av-chip-check">
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                  <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </span>
+            )}
+          </button>
+        );
+      })}
+      {!showAll && options.length > 5 && (
         <button
-          key={opt.vehicle}
           type="button"
-          className={`av-chip${active ? " av-chip--active" : ""}`}
-          onClick={() => onSelect(active ? "" : opt.vehicle)}
+          className="av-chip"
+          onClick={() => setShowAll(true)}
         >
-          <span className="av-chip-icon">{opt.icon}</span>
-          <span className="av-chip-label">{opt.vehicle}</span>
-          <span className="av-chip-sub">{opt.vehicleFr}</span>
-          {active && (
-            <span className="av-chip-check">
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </span>
-          )}
+          <span className="av-chip-icon">➕</span>
+          <span className="av-chip-label">See All</span>
+          <span className="av-chip-sub">{options.length - 5} more</span>
         </button>
-      );
-    })}
-  </div>
-);
+      )}
+    </div>
+  );
+};
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function AddVehicle({ onBack, onAdded }) {

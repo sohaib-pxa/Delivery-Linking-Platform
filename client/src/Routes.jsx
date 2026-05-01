@@ -284,6 +284,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
   const [error,           setError]           = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [filters,         setFilters]         = useState({ ...DEFAULT_FILTERS });
+  const [showAllVehicles, setShowAllVehicles] = useState(false);
 
   useEffect(() => { if (error) toastError(error); }, [error]);
 
@@ -723,7 +724,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                   )}
                 </label>
                 <div className="routes-vehicle-grid">
-                  {VEHICLE_TYPES.map((v) => {
+                  {(showAllVehicles ? VEHICLE_TYPES : VEHICLE_TYPES.slice(0, 5)).map((v) => {
                     const isSelected = filters.vehicleTypes.includes(v.vehicle);
                     return (
                       <button
@@ -736,6 +737,15 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                       </button>
                     );
                   })}
+                  {!showAllVehicles && VEHICLE_TYPES.length > 5 && (
+                    <button
+                      className="routes-vehicle-chip"
+                      onClick={() => setShowAllVehicles(true)}
+                    >
+                      <span className="routes-vehicle-chip-icon">➕</span>
+                      <span className="routes-vehicle-chip-label">See All</span>
+                    </button>
+                  )}
                 </div>
               </div>
 

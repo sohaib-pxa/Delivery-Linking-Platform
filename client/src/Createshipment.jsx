@@ -452,34 +452,50 @@ const CityAutocomplete = ({ value, onChange, placeholder }) => {
 };
 
 // ─── Chip Grid Selector ───────────────────────────────────────────────────────
-const ChipGrid = ({ options, selected, onToggle, labelKey, subKey, iconKey, single = false }) => (
-  <div className="cs-chip-grid">
-    {options.map((opt) => {
-      const val    = opt[labelKey];
-      const sub    = opt[subKey];
-      const icon   = opt[iconKey];
-      const active = single ? selected === val : selected.includes(val);
-      return (
+const ChipGrid = ({ options, selected, onToggle, labelKey, subKey, iconKey, single = false }) => {
+  const [showAll, setShowAll] = useState(false);
+  const visibleOptions = showAll ? options : options.slice(0, 5);
+
+  return (
+    <div className="cs-chip-grid">
+      {visibleOptions.map((opt) => {
+        const val    = opt[labelKey];
+        const sub    = opt[subKey];
+        const icon   = opt[iconKey];
+        const active = single ? selected === val : selected.includes(val);
+        return (
+          <button
+            key={val} type="button"
+            className={`cs-chip${active ? " cs-chip--active" : ""}`}
+            onClick={() => onToggle(val)}
+          >
+            <span className="cs-chip-icon">{icon}</span>
+            <span className="cs-chip-label">{val}</span>
+            {sub && <span className="cs-chip-sub">{sub}</span>}
+            {active && (
+              <span className="cs-chip-check">
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+                  <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+            )}
+          </button>
+        );
+      })}
+      {!showAll && options.length > 5 && (
         <button
-          key={val} type="button"
-          className={`cs-chip${active ? " cs-chip--active" : ""}`}
-          onClick={() => onToggle(val)}
+          type="button"
+          className="cs-chip"
+          onClick={() => setShowAll(true)}
         >
-          <span className="cs-chip-icon">{icon}</span>
-          <span className="cs-chip-label">{val}</span>
-          <span className="cs-chip-sub">{sub}</span>
-          {active && (
-            <span className="cs-chip-check">
-              <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
-          )}
+          <span className="cs-chip-icon">➕</span>
+          <span className="cs-chip-label">See All</span>
+          <span className="cs-chip-sub">{options.length - 5} more</span>
         </button>
-      );
-    })}
-  </div>
-);
+      )}
+    </div>
+  );
+};
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT

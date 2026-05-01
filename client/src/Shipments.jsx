@@ -440,6 +440,8 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [filters,         setFilters]         = useState(INITIAL_FILTERS);
   const [sort,            setSort]            = useState(INITIAL_SORT);
+  const [showAllVehicles, setShowAllVehicles] = useState(false);
+  const [showAllCargo,    setShowAllCargo]    = useState(false);
 
   useEffect(() => { if (error) toastError(error); }, [error]);
 
@@ -816,7 +818,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                   Available Vehicles
                 </label>
                 <div className="sh-category-grid">
-                  {VEHICLE_TYPES.map((opt) => (
+                  {(showAllVehicles ? VEHICLE_TYPES : VEHICLE_TYPES.slice(0, 5)).map((opt) => (
                     <button
                       key={opt.vehicle}
                       type="button"
@@ -829,6 +831,17 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                       {filters.vehicleTypes.includes(opt.vehicle) && <CheckCircle2 size={11} className="sh-cat-check" />}
                     </button>
                   ))}
+                  {!showAllVehicles && VEHICLE_TYPES.length > 5 && (
+                    <button
+                      type="button"
+                      className="sh-cat-chip"
+                      onClick={() => setShowAllVehicles(true)}
+                    >
+                      <span className="sh-cat-icon">➕</span>
+                      <span className="sh-cat-label">See All</span>
+                      <span className="sh-cat-sub">{VEHICLE_TYPES.length - 5} more</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -839,7 +852,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                   Category
                 </label>
                 <div className="sh-category-grid">
-                  {CARGO_TYPES.map((opt) => {
+                  {(showAllCargo ? CARGO_TYPES : CARGO_TYPES.slice(0, 5)).map((opt) => {
                     const activeCargo = filters.productTypes.includes(opt.product);
                     const active = activeCargo;
                     return (
@@ -877,6 +890,17 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                       </button>
                     );
                   })}
+                  {!showAllCargo && CARGO_TYPES.length > 5 && (
+                    <button
+                      type="button"
+                      className="sh-cat-chip"
+                      onClick={() => setShowAllCargo(true)}
+                    >
+                      <span className="sh-cat-icon">➕</span>
+                      <span className="sh-cat-label">See All</span>
+                      <span className="sh-cat-sub">{CARGO_TYPES.length - 5} more</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
