@@ -39,8 +39,6 @@
 
 // module.exports = { sendverificationemail }
 
-const express = require('express');
-const cors = require('cors');
 const nodemailer = require('nodemailer');
 const { VERIFICATION_EMAIL_TEMPLATE } = require('./emailTemplate.js');
 require('dotenv').config();
@@ -59,16 +57,15 @@ const sendverificationemail = async (email, Tokenn) => {
         to: email,
         subject: 'Email Verification',
         html: VERIFICATION_EMAIL_TEMPLATE.replace('{verificationCode}', Tokenn),
-        replayTO: process.env.EMAIL,
+        replyTo: process.env.EMAIL,
     };
 
-    transporter.sendMail(mailOptions, (error, info) => {
-        if (error) {
-            console.error('Error sending email:', error);
-            throw new Error('Failed to send verification email');
-        } else {
-            console.log('Email sent: ' + info.response);
-        }
-    });
+    try {
+        const info = await transporter.sendMail(mailOptions);
+        console.log('Email sent: ' + info.response);
+    } catch (error) {
+        console.error('Error sending email:', error.message);
+        throw new Error('Failed to send verification email');
+    }
 };
 module.exports = { sendverificationemail };

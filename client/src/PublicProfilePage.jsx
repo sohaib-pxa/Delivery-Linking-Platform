@@ -29,6 +29,7 @@ export default function PublicProfilePage({ userId, onBack }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(null);
+  const [showPhone, setShowPhone] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 30);
@@ -36,6 +37,7 @@ export default function PublicProfilePage({ userId, onBack }) {
   }, []);
 
   useEffect(() => {
+    setShowPhone(false);
     let isMounted = true;
 
     const load = async () => {
@@ -117,9 +119,9 @@ export default function PublicProfilePage({ userId, onBack }) {
                   <span className="sd-sender-label">NAME</span>
                   <span className="sd-sender-name">{profile.displayName}</span>
                 </div>
-                <button className="sd-msg-btn pp-type-pill" type="button" aria-label="Type">
+                <span className="sd-msg-btn pp-type-pill" aria-label="Type">
                   {String(profile?.type || "USER")}
-                </button>
+                </span>
               </div>
 
               <div className="pp-cards-grid">
@@ -141,7 +143,21 @@ export default function PublicProfilePage({ userId, onBack }) {
                       <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.86 19.86 0 0 1 3 5.18 2 2 0 0 1 5.11 3h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.62a2 2 0 0 1-.45 2.11L9.1 10.6a16 16 0 0 0 4.3 4.3l1.15-1.18a2 2 0 0 1 2.11-.45c.84.29 1.72.5 2.62.62A2 2 0 0 1 22 16.92z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </div>
-                  <p className="pp-info-value">{profile.phone || "Not shared"}</p>
+                  {showPhone ? (
+                    <p className="pp-info-value">{profile.phone || "Not shared"}</p>
+                  ) : (
+                    <>
+                      <p className="pp-info-value pp-phone-hidden">Hidden for privacy</p>
+                      <button
+                        type="button"
+                        className="pp-request-phone-btn"
+                        onClick={() => setShowPhone(true)}
+                        disabled={!profile?.phone}
+                      >
+                        {profile?.phone ? "Request phone number" : "Phone not available"}
+                      </button>
+                    </>
+                  )}
                 </div>
 
                 <div className="pp-info-card">

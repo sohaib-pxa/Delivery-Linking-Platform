@@ -100,8 +100,8 @@ const CityAutocomplete = ({ value, onChange, placeholder }) => {
               onClick={() => handleSelectCity(city)}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
+                <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2" />
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2" />
               </svg>
               <span>{city}</span>
             </li>
@@ -147,9 +147,10 @@ const ProfileIcon = ({ active }) => (
 );
 
 const normalizeStatus = (status) => {
-  const raw = String(status || "").toLowerCase().trim();
-  if (raw.includes("pending")) return "pending";
-  if (raw.includes("completed")) return "completed";
+  const raw = String(status || "").toLowerCase().trim().replace(/[_\s]+/g, "-");
+  if (!raw) return "active";
+  if (raw.includes("pending") || raw.includes("wait")) return "pending";
+  if (raw.includes("completed") || raw.includes("done") || raw.includes("deliver") || raw.includes("finish") || raw.includes("inactive") || raw.includes("closed")) return "completed";
   return "active";
 };
 
@@ -177,7 +178,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
         const now = new Date();
         const diffMs = now - date;
         const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-        
+
         if (diffDays === 0) return "Today";
         if (diffDays === 1) return "Yesterday";
         if (diffDays < 7) return `${diffDays} days ago`;
@@ -243,29 +244,29 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
 
   const filteredRoutes = useMemo(() => {
     let filtered = routes;
-    
+
     if (filters.status) {
       filtered = filtered.filter((route) => route.status === filters.status);
     }
-    
+
     if (filters.origin) {
-      filtered = filtered.filter((route) => 
+      filtered = filtered.filter((route) =>
         route.origin && route.origin.toLowerCase().includes(filters.origin.toLowerCase())
       );
     }
-    
+
     if (filters.destination) {
-      filtered = filtered.filter((route) => 
+      filtered = filtered.filter((route) =>
         route.destination && route.destination.toLowerCase().includes(filters.destination.toLowerCase())
       );
     }
-    
+
     if (filters.region) {
-      filtered = filtered.filter((route) => 
+      filtered = filtered.filter((route) =>
         route.region && route.region.toLowerCase().includes(filters.region.toLowerCase())
       );
     }
-    
+
     return filtered;
   }, [routes, filters]);
 
@@ -537,7 +538,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
               <h3 className="routes-filter-title">Filter Routes</h3>
               <button className="routes-filter-close" onClick={closeFilterModal}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
               </button>
             </div>

@@ -12,6 +12,7 @@ export default function Verification({ onBack, onSuccess }) {
   const [resending, setResending] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [userEmail, setUserEmail] = useState("");
+  const [devCode, setDevCode] = useState("");
   const inputsRef = useRef([]);
 
   useEffect(() => {
@@ -23,6 +24,8 @@ export default function Verification({ onBack, onSuccess }) {
   useEffect(() => {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
     setUserEmail(user.email || "your@email.com");
+    const savedDevCode = localStorage.getItem("devVerificationCode") || "";
+    setDevCode(savedDevCode);
   }, []);
 
   useEffect(() => {
@@ -49,6 +52,7 @@ export default function Verification({ onBack, onSuccess }) {
       const data = await verifyCode(codeStr);
       setLoading(false);
       if (data?.success === true) {
+        localStorage.removeItem("devVerificationCode");
         if (onSuccess) onSuccess();
       } else {
         showError(data?.msg || data?.message || "Invalid code. Please try again.");
@@ -100,7 +104,7 @@ export default function Verification({ onBack, onSuccess }) {
 
   const handleResend = async () => {
     if (timeLeft > 0) return;
-    
+
     setResending(true);
     try {
       const data = await resendVerificationCode(userEmail);
@@ -108,7 +112,14 @@ export default function Verification({ onBack, onSuccess }) {
         setTimeLeft(60);
         setCode(["", "", "", "", "", ""]);
         setError("");
-        showError("Code resent successfully!");
+        const nextDevCode = String(data?.devVerificationCode || "").trim();
+        if (nextDevCode) {
+          localStorage.setItem("devVerificationCode", nextDevCode);
+          setDevCode(nextDevCode);
+          showError(`Code resent. Dev code: ${nextDevCode}`);
+        } else {
+          showError("Code resent successfully!");
+        }
         setTimeout(() => inputsRef.current[0]?.focus(), 100);
       } else {
         showError(data?.message || "Failed to resend code");
@@ -129,7 +140,7 @@ export default function Verification({ onBack, onSuccess }) {
         <div className="vf-header">
           <button className="vf-back-btn" onClick={onBack} type="button">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <span className="vf-step-label">Step 3 of 3</span>
@@ -152,14 +163,19 @@ export default function Verification({ onBack, onSuccess }) {
         <p className="vf-subtitle">
           We've sent a 6-digit code to <strong>{userEmail}</strong>. Enter it below to continue.
         </p>
+        {devCode && (
+          <p className="vf-subtitle" style={{ marginTop: 6 }}>
+            Dev code: <strong>{devCode}</strong>
+          </p>
+        )}
 
         <div className="vf-code-inputs">
           {code.map((digit, index) => (
             <input
-              key={index} 
-              type="text" 
-              inputMode="numeric" 
-              maxLength="1" 
+              key={index}
+              type="text"
+              inputMode="numeric"
+              maxLength="1"
               value={digit}
               ref={el => (inputsRef.current[index] = el)}
               onChange={e => handleChange(e.target.value, index)}
@@ -183,8 +199,8 @@ export default function Verification({ onBack, onSuccess }) {
 
         <button
           className={`vf-verify-btn ${allFilled ? "vf-verify-btn--ready" : ""} ${loading ? "vf-verify-btn--loading" : ""}`}
-          onClick={handleSubmit} 
-          disabled={loading} 
+          onClick={handleSubmit}
+          disabled={loading}
           type="button"
         >
           {loading ? <span className="vf-spinner" /> : "Verify"}

@@ -5,38 +5,38 @@ import { register } from "./services/authService";
 
 const BackIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <path d="M15 18L9 12L15 6" stroke="var(--text-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M15 18L9 12L15 6" stroke="var(--text-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const EyeOffIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M1 1l22 22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M1 1l22 22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const EyeOnIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
   </svg>
 );
 
 const PersonIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.8"/>
-    <path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+    <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.8" />
+    <path d="M4 20c0-4.4 3.6-8 8-8s8 3.6 8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
 
 const BusinessIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-    <path d="M3 21h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-    <path d="M3 10h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-    <path d="M5 10V21M9 10V21M15 10V21M19 10V21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-    <path d="M12 3L3 10h18L12 3z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M3 21h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M3 10h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M5 10V21M9 10V21M15 10V21M19 10V21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M12 3L3 10h18L12 3z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
@@ -88,6 +88,9 @@ export default function CreateAccountScreen({ onBack, onNext, onLogin }) {
       if (data.user) {
         localStorage.setItem("user", JSON.stringify(data.user));
       }
+      if (data.devVerificationCode) {
+        localStorage.setItem("devVerificationCode", String(data.devVerificationCode));
+      }
 
       if (onNext) onNext(form.role);
     } catch (err) {
@@ -128,7 +131,7 @@ export default function CreateAccountScreen({ onBack, onNext, onLogin }) {
           <label className="ca-label">Phone Number</label>
           <input className={`ca-input ${errors.phone ? "ca-input--error" : ""}`}
             type="tel" placeholder="e.g. 0561 89 24 36"
-            value={form.phone} onChange={e => handleChange("phone", e.target.value)} maxLength={14}/>
+            value={form.phone} onChange={e => handleChange("phone", e.target.value)} maxLength={14} />
           {errors.phone && <span className="ca-error ca-error--show">{errors.phone}</span>}
         </div>
 
@@ -136,7 +139,7 @@ export default function CreateAccountScreen({ onBack, onNext, onLogin }) {
           <label className="ca-label">Email Address</label>
           <input className={`ca-input ${errors.email ? "ca-input--error" : ""}`}
             type="email" placeholder="name@example.com"
-            value={form.email} onChange={e => handleChange("email", e.target.value)}/>
+            value={form.email} onChange={e => handleChange("email", e.target.value)} />
           {errors.email && <span className="ca-error ca-error--show">{errors.email}</span>}
         </div>
 
@@ -145,7 +148,7 @@ export default function CreateAccountScreen({ onBack, onNext, onLogin }) {
           <div className="ca-input-wrap">
             <input className={`ca-input ca-input--icon ${errors.password ? "ca-input--error" : ""}`}
               type={showPassword ? "text" : "password"} placeholder="Create a strong password"
-              value={form.password} onChange={e => handleChange("password", e.target.value)}/>
+              value={form.password} onChange={e => handleChange("password", e.target.value)} />
             <button className="ca-eye-btn" onClick={() => setShowPassword(v => !v)} type="button">
               {showPassword ? <EyeOnIcon /> : <EyeOffIcon />}
             </button>
@@ -158,7 +161,7 @@ export default function CreateAccountScreen({ onBack, onNext, onLogin }) {
           <div className="ca-input-wrap">
             <input className={`ca-input ca-input--icon ${errors.confirmPassword ? "ca-input--error" : ""}`}
               type={showConfirm ? "text" : "password"} placeholder="Repeat your password"
-              value={form.confirmPassword} onChange={e => handleChange("confirmPassword", e.target.value)}/>
+              value={form.confirmPassword} onChange={e => handleChange("confirmPassword", e.target.value)} />
             <button className="ca-eye-btn" onClick={() => setShowConfirm(v => !v)} type="button">
               {showConfirm ? <EyeOnIcon /> : <EyeOffIcon />}
             </button>

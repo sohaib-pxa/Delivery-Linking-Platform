@@ -6,9 +6,26 @@ import { deleteShipment, getMyShipments } from "./services/shipmentService";
 import "./Shipments.css";
 import "./ActiveManage.css";
 
+const normalizeShipmentStatus = (status) => {
+  const value = String(status || "").toLowerCase().trim().replace(/[_\s]+/g, "-");
+  if (!value) return "unknown";
+  if (value.includes("deliver") || value.includes("done") || value.includes("complete")) return "delivered";
+  if (value.includes("in-delivery") || value.includes("delivery") || value.includes("transit")) return "in-delivery";
+  if (value.includes("in-stock") || value.includes("stock") || value.includes("pending") || value.includes("active")) return "in-stock";
+  return "unknown";
+};
+
+const formatShipmentStatus = (status) => {
+  const normalized = normalizeShipmentStatus(status);
+  if (normalized === "in-stock") return "In-Stock";
+  if (normalized === "in-delivery") return "In-Delivery";
+  if (normalized === "delivered") return "Delivered";
+  return "Unknown";
+};
+
 const isActiveShipment = (status) => {
-  const value = String(status || "").toLowerCase().trim();
-  return value === "in-stock" || value === "in-delivery";
+  const normalized = normalizeShipmentStatus(status);
+  return normalized === "in-stock" || normalized === "in-delivery";
 };
 
 export default function ActiveShipmentsPage({ onBack, onNavigate }) {
@@ -135,7 +152,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
                       {item.category ? <span className="sh-tag">{item.category}</span> : null}
                       {item.weight != null ? <span className="sh-tag">{item.weight} kg</span> : null}
                       {item.date ? <span className="sh-tag">Date: {item.date}</span> : null}
-                      <span className="sh-tag">Status: {item.status || "In-Stock"}</span>
+                      <span className="sh-tag">Status: {formatShipmentStatus(item.status)}</span>
                     </div>
                   </div>
 

@@ -148,7 +148,7 @@ const getPathForScreen = (screen, { shipmentId, subscriptionId, activeShipmentId
   }
 };
 
-const hasAuthToken = () =>  {  
+const hasAuthToken = () => {
   try {
     const token = localStorage.getItem("token");
     if (!token) return false;
@@ -175,7 +175,7 @@ const hasAuthToken = () =>  {
     localStorage.removeItem("user");
     return false;
   }
-}; 
+};
 
 const clearStoredAuth = () => {
   localStorage.removeItem("token");
@@ -417,8 +417,8 @@ export default function App() {
         (current === "publicProfile"
           ? publicProfileBackScreen
           : current === "shipmentDetails"
-          ? shipmentDetailsBackScreen
-          : current) ||
+            ? shipmentDetailsBackScreen
+            : current) ||
         "shipments";
       setShipmentDetailsBackScreen(previousScreen);
     }
@@ -437,8 +437,8 @@ export default function App() {
         (current === "publicProfile"
           ? publicProfileBackScreen
           : current === "routeDetails"
-          ? routeDetailsBackScreen
-          : current) ||
+            ? routeDetailsBackScreen
+            : current) ||
         "routes";
       setRouteDetailsBackScreen(previousScreen);
     }
@@ -678,14 +678,25 @@ export default function App() {
 
   useEffect(() => {
     if (!hasAuthToken()) {
-      setProfileGate({ loading: false, hasProfile: true, type: "", isVerified: true });
+      setProfileGate((prev) => {
+        if (
+          prev.loading === false &&
+          prev.hasProfile === true &&
+          prev.type === "" &&
+          prev.isVerified === true
+        ) {
+          return prev;
+        }
+
+        return { loading: false, hasProfile: true, type: "", isVerified: true };
+      });
       return;
     }
 
     if (profileGate.loading || profileGate.isVerified) return;
 
     const routeState = resolveScreenFromPath(location.pathname);
-    const allowedScreens = new Set(["verification", "individual", "business"]);
+    const allowedScreens = new Set(["verification", "create", "individual", "business"]);
     if (allowedScreens.has(routeState.screen)) return;
 
     if (location.pathname !== "/verification") {
@@ -695,7 +706,18 @@ export default function App() {
 
   useEffect(() => {
     if (!hasAuthToken()) {
-      setProfileGate({ loading: false, hasProfile: true, type: "", isVerified: true });
+      setProfileGate((prev) => {
+        if (
+          prev.loading === false &&
+          prev.hasProfile === true &&
+          prev.type === "" &&
+          prev.isVerified === true
+        ) {
+          return prev;
+        }
+
+        return { loading: false, hasProfile: true, type: "", isVerified: true };
+      });
       return;
     }
 
@@ -782,13 +804,13 @@ export default function App() {
     phase === "exit"
       ? `exit-${direction}`
       : phase === "enter"
-      ? `enter-${direction}`
-      : "";
+        ? `enter-${direction}`
+        : "";
 
   return (
     <ThemeProvider>
       <div className={`app-wrapper ${cls}`}>
-        
+
         {current === "landing" && (
           <LandingPage
             onGetStarted={() => goTo("create")}
@@ -1143,5 +1165,5 @@ export default function App() {
     </ThemeProvider>
   );
 }
-  
+
 

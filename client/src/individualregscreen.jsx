@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import ThemeToggle from "./ThemeToggle";
 import "./individualregscreen.css";
 import { IndividualProfile } from "./services/profileService";
@@ -6,9 +6,130 @@ import { uploadPhoto } from "./services/uploadService";
 
 const BackIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <path d="M15 18L9 12L15 6" stroke="var(--text-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M15 18L9 12L15 6" stroke="var(--text-primary)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
+
+const wilayas = [
+  "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra", "Béchar", "Blida", "Bouira",
+  "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Algiers", "Djelfa", "Jijel", "Sétif", "Saïda",
+  "Skikda", "Sidi Bel Abbès", "Annaba", "Guelma", "Constantine", "Médéa", "Mostaganem", "M'Sila", "Mascara",
+  "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt",
+  "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent", "Ghardaïa",
+  "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam",
+  "Touggourt", "Djanet", "El M'Ghair", "El Menia"
+];
+
+const filterWilayas = (query) => {
+  const normalized = String(query || "").trim().toLowerCase();
+  if (!normalized) return [];
+  return wilayas.filter((wilaya) => wilaya.toLowerCase().includes(normalized)).slice(0, 10);
+};
+
+const WilayaAutocomplete = ({ value, onChange, placeholder, hasError }) => {
+  const [inputValue, setInputValue] = useState(value || "");
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const wrapperRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    setInputValue(value || "");
+  }, [value]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+        setShowSuggestions(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const updateValue = (nextValue) => {
+    setInputValue(nextValue);
+    setSelectedIndex(-1);
+    const filtered = filterWilayas(nextValue);
+    setSuggestions(filtered);
+    setShowSuggestions(filtered.length > 0);
+    onChange(nextValue);
+  };
+
+  const handleSelectWilaya = (wilaya) => {
+    setInputValue(wilaya);
+    setSuggestions([]);
+    setShowSuggestions(false);
+    onChange(wilaya);
+    inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (event) => {
+    if (!showSuggestions || suggestions.length === 0) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setSelectedIndex((prev) => (prev + 1) % suggestions.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setSelectedIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length);
+    } else if (event.key === "Enter" && selectedIndex >= 0) {
+      event.preventDefault();
+      handleSelectWilaya(suggestions[selectedIndex]);
+    } else if (event.key === "Escape") {
+      setShowSuggestions(false);
+    }
+  };
+
+  return (
+    <div className="ir-wilaya-autocomplete" ref={wrapperRef}>
+      <div className="ir-wilaya-input-wrap">
+        <input
+          ref={inputRef}
+          className={`ir-input ir-wilaya-input ${hasError ? "ir-input--error" : ""}`}
+          type="text"
+          placeholder={placeholder}
+          value={inputValue}
+          onChange={(event) => updateValue(event.target.value)}
+          onKeyDown={handleKeyDown}
+          onFocus={() => {
+            const filtered = filterWilayas(inputValue);
+            setSuggestions(filtered);
+            setShowSuggestions(filtered.length > 0);
+          }}
+          autoComplete="off"
+        />
+        {inputValue ? (
+          <button
+            type="button"
+            className="ir-wilaya-clear-btn"
+            onClick={() => updateValue("")}
+            aria-label="Clear wilaya"
+          >
+            ×
+          </button>
+        ) : null}
+      </div>
+
+      {showSuggestions && suggestions.length > 0 ? (
+        <ul className="ir-wilaya-suggestions">
+          {suggestions.map((wilaya, index) => (
+            <li
+              key={wilaya}
+              className={`ir-wilaya-suggestion-item ${index === selectedIndex ? "selected" : ""}`}
+              onClick={() => handleSelectWilaya(wilaya)}
+            >
+              <span className="ir-wilaya-suggestion-icon">⌂</span>
+              <span>{wilaya}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+};
 
 export default function IndividualRegScreen({ onBack, onNext, onLogin }) {
   const [form, setForm] = useState({ fullName: "", nationalId: "", location: "" });
@@ -105,7 +226,7 @@ export default function IndividualRegScreen({ onBack, onNext, onLogin }) {
           <label className="ir-label">Full Name</label>
           <input className={`ir-input ${errors.fullName ? "ir-input--error" : ""}`}
             type="text" placeholder="e.g. Ahmed Benali"
-            value={form.fullName} onChange={e => handleChange("fullName", e.target.value)}/>
+            value={form.fullName} onChange={e => handleChange("fullName", e.target.value)} />
           {errors.fullName && <span className="ir-error ir-error--show">{errors.fullName}</span>}
         </div>
 
@@ -113,18 +234,16 @@ export default function IndividualRegScreen({ onBack, onNext, onLogin }) {
           <label className="ir-label">National Identification Number</label>
           <input className={`ir-input ${errors.nationalId ? "ir-input--error" : ""}`}
             type="text" placeholder="e.g. 1000024568997503"
-            value={form.nationalId} onChange={e => handleChange("nationalId", e.target.value)} maxLength={24}/>
+            value={form.nationalId} onChange={e => handleChange("nationalId", e.target.value)} maxLength={24} />
           {errors.nationalId && <span className="ir-error ir-error--show">{errors.nationalId}</span>}
         </div>
 
         <div className="ir-field-group">
           <label className="ir-label">Location</label>
-          <input
-            className="ir-input"
-            type="text"
-            placeholder="e.g. Algiers, Algeria"
+          <WilayaAutocomplete
             value={form.location}
-            onChange={e => handleChange("location", e.target.value)}
+            onChange={(value) => handleChange("location", value)}
+            placeholder="Search wilaya"
           />
         </div>
 

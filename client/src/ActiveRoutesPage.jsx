@@ -6,7 +6,26 @@ import { deleteRoute, getMyRoutes } from "./services/routeService";
 import "./Routes.css";
 import "./ActiveManage.css";
 
-const isActiveRoute = (status) => String(status || "active").toLowerCase().includes("active");
+const normalizeRouteStatus = (status) => {
+  const value = String(status || "").toLowerCase().trim().replace(/[_\s]+/g, "-");
+  if (!value) return "unknown";
+  if (value.includes("inactive") || value.includes("closed") || value.includes("cancel")) return "inactive";
+  if (value.includes("done") || value.includes("complete") || value.includes("deliver") || value.includes("finish")) return "completed";
+  if (value.includes("pending") || value.includes("wait")) return "pending";
+  if (value.includes("active") || value.includes("progress") || value.includes("transit")) return "active";
+  return "unknown";
+};
+
+const formatRouteStatus = (status) => {
+  const normalized = normalizeRouteStatus(status);
+  if (normalized === "active") return "Active";
+  if (normalized === "pending") return "Pending";
+  if (normalized === "completed") return "Completed";
+  if (normalized === "inactive") return "Inactive";
+  return "Unknown";
+};
+
+const isActiveRoute = (status) => normalizeRouteStatus(status) === "active";
 
 export default function ActiveRoutesPage({ onBack, onNavigate }) {
   const [items, setItems] = useState([]);
@@ -127,7 +146,7 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
 
                   <div className="sh-card-footer">
                     <div className="sh-card-tags">
-                      <span className="sh-tag">Status: {item.status || "active"}</span>
+                      <span className="sh-tag">Status: {formatRouteStatus(item.status)}</span>
                       <span className="sh-tag">Type: {item.post_type || "ORIGIN_DESTINATION"}</span>
                       {item.vehicle_plate != null ? <span className="sh-tag">Plate: {item.vehicle_plate}</span> : null}
                       {item.date ? <span className="sh-tag">Date: {item.date}</span> : null}

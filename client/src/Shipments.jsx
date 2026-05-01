@@ -102,8 +102,8 @@ const CityAutocomplete = ({ value, onChange, placeholder }) => {
               onClick={() => handleSelectCity(city)}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/>
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2"/>
+                <circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2" />
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="currentColor" strokeWidth="2" />
               </svg>
               <span>{city}</span>
             </li>
@@ -116,37 +116,46 @@ const CityAutocomplete = ({ value, onChange, placeholder }) => {
 
 const BellIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const HomeIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const TruckIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="5.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
-    <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
+    <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="5.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
+    <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
   </svg>
 );
 
 const RouteIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const ProfileIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="8" r="4" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
-    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round"/>
+    <circle cx="12" cy="8" r="4" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
+    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
+
+const normalizeShipmentStatus = (status) => {
+  const raw = String(status || "").toLowerCase().trim().replace(/[_\s]+/g, "-");
+  if (!raw) return "pending";
+  if (raw.includes("deliver") || raw.includes("done") || raw.includes("complete") || raw.includes("finish")) return "completed";
+  if (raw.includes("in-delivery") || raw.includes("delivery") || raw.includes("transit") || raw.includes("active")) return "active";
+  if (raw.includes("in-stock") || raw.includes("stock") || raw.includes("pending") || raw.includes("wait")) return "pending";
+  return "pending";
+};
 
 export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnreadNotifications = false }) {
   const [activeTab, setActiveTab] = useState("all");
@@ -168,7 +177,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
     const fallbackName =
       storedUser?.full_Name ||
       storedUser?.business_Name ||
-      storedUser?.name 
+      storedUser?.name
 
     const formatCreatedAt = (createdAt) => {
       if (!createdAt) return "Recently";
@@ -177,7 +186,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
         const now = new Date();
         const diffMs = now - date;
         const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-        
+
         if (diffDays === 0) return "Today";
         if (diffDays === 1) return "Yesterday";
         if (diffDays < 7) return `${diffDays} days ago`;
@@ -213,7 +222,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
           item?.weightLabel ||
           (item?.weight != null ? `${item.weight}${item?.weightUnit ? ` ${item.weightUnit}` : " kg"}` : ""),
         date: item?.date || item?.pickupDate || "",
-        status: String(item?.status || "active").toLowerCase(),
+        status: normalizeShipmentStatus(item?.status),
         priority: item?.priority || "Normal",
         specialInformation: item?.special_Information || "",
       };
@@ -249,29 +258,35 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
 
   const filteredShipments = useMemo(() => {
     let filtered = shipments;
-    
+
+    if (activeTab === "active") {
+      filtered = filtered.filter((shipment) => shipment.status === "active");
+    } else if (activeTab === "pending") {
+      filtered = filtered.filter((shipment) => shipment.status === "pending");
+    }
+
     if (filters.status) {
       filtered = filtered.filter((shipment) => shipment.status === filters.status);
     }
-    
+
     if (filters.category) {
       filtered = filtered.filter((shipment) => shipment.category === filters.category);
     }
-    
+
     if (filters.origin) {
-      filtered = filtered.filter((shipment) => 
+      filtered = filtered.filter((shipment) =>
         shipment.origin && shipment.origin.toLowerCase().includes(filters.origin.toLowerCase())
       );
     }
-    
+
     if (filters.destination) {
-      filtered = filtered.filter((shipment) => 
+      filtered = filtered.filter((shipment) =>
         shipment.destination && shipment.destination.toLowerCase().includes(filters.destination.toLowerCase())
       );
     }
-    
+
     return filtered;
-  }, [shipments, filters]);
+  }, [shipments, filters, activeTab]);
 
   const handleNav = (tab) => {
     setActiveNav(tab);
@@ -306,7 +321,8 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
   const statusOptions = [
     { value: "", label: "All Status" },
     { value: "active", label: "Active" },
-    { value: "pending", label: "Pending" }
+    { value: "pending", label: "Pending" },
+    { value: "completed", label: "Completed" }
   ];
 
   return (
@@ -347,8 +363,8 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
             <p className="sh-cta-sub">Create a new request and reach thousands of shippers nearby.</p>
             <button className="sh-cta-btn" onClick={() => onNavigate("createShipment")}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2"/>
-                <path d="M12 8v8M8 12h8" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+                <circle cx="12" cy="12" r="9" stroke="white" strokeWidth="2" />
+                <path d="M12 8v8M8 12h8" stroke="white" strokeWidth="2" strokeLinecap="round" />
               </svg>
               Create Post
             </button>
@@ -360,7 +376,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               Filter
               {hasActiveFilters && <span className="shipments-filter-active-dot"></span>}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </button>
           </div>
@@ -394,8 +410,8 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                       />
                     ) : (
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <circle cx="12" cy="8" r="4" stroke="#9ca3af" strokeWidth="2"/>
-                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round"/>
+                        <circle cx="12" cy="8" r="4" stroke="#9ca3af" strokeWidth="2" />
+                        <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" />
                       </svg>
                     )}
                   </button>
@@ -444,7 +460,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                     {s.category && (
                       <span className="sh-tag">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                         {s.category}
                       </span>
@@ -452,7 +468,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                     {s.weight && (
                       <span className="sh-tag">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                          <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                          <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                         {s.weight}
                       </span>
@@ -491,7 +507,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
 
         <button className="sh-fab" onClick={() => onNavigate("createShipment")}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 5v14M5 12h14" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
+            <path d="M12 5v14M5 12h14" stroke="white" strokeWidth="2.5" strokeLinecap="round" />
           </svg>
         </button>
 
@@ -523,7 +539,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               <h3 className="shipments-filter-title">Filter Shipments</h3>
               <button className="shipments-filter-close" onClick={closeFilterModal}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+                  <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
               </button>
             </div>

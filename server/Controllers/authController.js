@@ -53,6 +53,7 @@ const register = async (req, res, next) => {
                 phone: phone,
                 type: type,
                 role: role || 'USER',
+                status: 'ACTIVE',
                 verificationToken: verificationToken,
                 verificationTokenExpires: verificationTokenExpires,
             },
@@ -75,8 +76,27 @@ const register = async (req, res, next) => {
         );
     }
 
-    // Send verification email AFTER user creation
-    await sendverificationemail(email, verificationToken);
+    let emailSent = true;
+    let emailError = null;
+
+    // Send verification email AFTER user creation.
+    // In non-production, allow signup to continue even if SMTP delivery fails.
+    try {
+        await sendverificationemail(email, verificationToken);
+    } catch (err) {
+        emailSent = false;
+        emailError = String(err?.message || 'Failed to send verification email');
+
+        if (process.env.NODE_ENV === 'production') {
+            throw new AppError(
+                'Could not send verification email. Please try again.',
+                StatusCodes.INTERNAL_SERVER_ERROR,
+                'EMAIL_SEND_FAILED'
+            );
+        }
+
+        console.warn('[DEV] Verification email failed:', emailError);
+    }
 
     await createNotifs(
         user.id,
@@ -97,6 +117,7 @@ const register = async (req, res, next) => {
     res.status(StatusCodes.CREATED).json({
         success: true,
         msg: 'Registration successful. Check your email to verify.',
+        emailSent,
         token,
         user: {
             id: user.id,
@@ -106,6 +127,12 @@ const register = async (req, res, next) => {
             role: user.role,
             isVerified: user.isVerified,
         },
+        ...(process.env.NODE_ENV !== 'production'
+            ? {
+                devVerificationCode: verificationToken,
+                ...(emailError ? { emailError } : {}),
+            }
+            : {}),
     });
 };
 const login = async (req, res, next) => {
@@ -299,8 +326,8 @@ const BusinessProfile = async (req, res, next) => {
                 business_Name,
                 rc_Number,
                 form,
-                nif,
-                nis,
+                nif: String(nif).trim(),
+                nis: String(nis).trim(),
                 locations,
             },
         }),
@@ -519,6 +546,82 @@ const verifyEmail = async (req, res, next) => {
     }
 };
 
+const resendVerification = async (req, res, next) => {
+    const { email } = req.body;
+
+    if (!email) {
+        throw new AppError(
+            'Email is required',
+            StatusCodes.BAD_REQUEST,
+            'MISSING_EMAIL'
+        );
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+        throw new AppError(
+            'No account found with this email',
+            StatusCodes.NOT_FOUND,
+            'USER_NOT_FOUND'
+        );
+    }
+
+    if (user.isVerified) {
+        return res.status(StatusCodes.OK).json({
+            success: true,
+            msg: 'This account is already verified.',
+        });
+    }
+
+    const verificationToken = Math.floor(
+        100000 + Math.random() * 900000
+    ).toString();
+    const verificationTokenExpires = new Date(Date.now() + 60 * 60 * 1000);
+
+    await prisma.user.update({
+        where: { id: user.id },
+        data: {
+            verificationToken,
+            verificationTokenExpires,
+        },
+    });
+
+    let emailSent = true;
+    let emailError = null;
+
+    try {
+        await sendverificationemail(email, verificationToken);
+    } catch (err) {
+        emailSent = false;
+        emailError = String(err?.message || 'Failed to send verification email');
+
+        if (process.env.NODE_ENV === 'production') {
+            throw new AppError(
+                'Could not resend verification email. Please try again.',
+                StatusCodes.INTERNAL_SERVER_ERROR,
+                'EMAIL_SEND_FAILED'
+            );
+        }
+
+        console.warn('[DEV] Resend verification email failed:', emailError);
+    }
+
+    res.status(StatusCodes.OK).json({
+        success: true,
+        msg: emailSent
+            ? 'Verification code resent successfully.'
+            : 'Verification email could not be delivered. Use the dev code.',
+        emailSent,
+        ...(process.env.NODE_ENV !== 'production'
+            ? {
+                devVerificationCode: verificationToken,
+                ...(emailError ? { emailError } : {}),
+            }
+            : {}),
+    });
+};
+
 module.exports = {
     register,
     login,
@@ -527,4 +630,5 @@ module.exports = {
     logout,
     updateProfile,
     verifyEmail,
+    resendVerification,
 };

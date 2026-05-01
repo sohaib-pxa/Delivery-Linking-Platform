@@ -74,8 +74,8 @@ model Business {
   business_Name String
   rc_Number     String   @unique
   form          String
-  nif           Int
-  nis           Int
+  nif           String
+  nis           String
   locations     String[]
 }
 

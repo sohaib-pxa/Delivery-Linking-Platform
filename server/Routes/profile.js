@@ -42,8 +42,8 @@ router.post(
             .isString(),
         check('rc_Number', 'RC number is required').notEmpty().isString(),
         check('form', 'Legal form is required').notEmpty().isString(),
-        check('nif', 'NIF must be a number').isInt(),
-        check('nis', 'NIS must be a number').isInt(),
+        check('nif', 'NIF must be a string').notEmpty().isString(),
+        check('nis', 'NIS must be a string').notEmpty().isString(),
         check('locations', 'Locations must be a non-empty array').isArray({
             min: 1,
         }),

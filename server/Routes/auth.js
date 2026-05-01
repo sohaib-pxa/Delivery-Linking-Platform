@@ -6,6 +6,7 @@ const {
     logout,
     updateProfile,
     verifyEmail,
+    resendVerification,
 } = require('../Controllers/authController');
 const { forgotpassword, resetpswd } = require('../Controllers/forget-password');
 const asyncHandler = require('../utils/asyncHandler');
@@ -73,13 +74,18 @@ router.patch(
         check('profile.business_Name').optional().isString(), //business
         check('profile.rc_Number').optional().isString(),
         check('profile.form').optional().isString(),
-        check('profile.nif').optional().isInt(),
-        check('profile.nis').optional().isInt(),
+        check('profile.nif').optional().isString(),
+        check('profile.nis').optional().isString(),
         check('profile.locations').optional().isArray({ min: 1 }),
     ],
     asyncHandler(updateProfile)
 );
 
 router.post('/verify-email', asyncHandler(verifyEmail));
+router.post(
+    '/resend-verification',
+    [check('email', 'Please provide a valid email').isEmail()],
+    asyncHandler(resendVerification)
+);
 
 module.exports = router;
