@@ -8,13 +8,26 @@ import { resolveMediaUrl } from "./utils/media";
 const fallbackTimeline = [
   { id: 1, label: "Shipment Created", sub: "Request registered successfully", done: true },
   { id: 2, label: "Pending Assignment", sub: "Waiting for assignment", active: true },
-  { id: 3, label: "In Delivery", sub: "Shipment will move after assignment" },
+  { id: 3, label: "In Transit", sub: "Shipment will move after assignment" },
 ];
 
 const toTitle = (value) => {
   const raw = String(value || "").trim();
   if (!raw) return "Unknown";
   return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+};
+
+const formatShipmentStatus = (value) => {
+  const normalized = String(value || "").toUpperCase().trim();
+  switch (normalized) {
+    case "PENDING": return "Pending";
+    case "MATCHED": return "Matched";
+    case "PICKED_UP": return "Picked Up";
+    case "IN_TRANSIT": return "In Transit";
+    case "DELIVERED": return "Delivered";
+    case "CANCELLED": return "Cancelled";
+    default: return normalized ? normalized.replace(/_/g, " ") : "Unknown";
+  }
 };
 
 const parseSpecialInformation = (text) => {
@@ -114,7 +127,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
       senderPhoto: shipment?.user?.profile_Photo || storedUser?.profile_Photo || "",
       title: shipment?.title || "Untitled shipment",
       type: `${toTitle(shipment.priority)} Priority`,
-      status: toTitle(shipment.status || "In-Stock"),
+      status: formatShipmentStatus(shipment.status || "PENDING"),
       productType: shipment?.product_Type || shipment?.category || "N/A",
       compatibleVehicle: shipment?.possible_Veh || shipment?.possibleVehicle || "N/A",
       origin: shipment.origin || "Origin not specified",

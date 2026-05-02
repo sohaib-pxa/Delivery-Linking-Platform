@@ -26,11 +26,14 @@ const DefaultAvatar = () => (
 );
 
 const statusStyles = {
-  COMPLETED:   { color: "#00c46a", bg: "#e8faf2", border: "#b2f0d4" },
-  ACTIVE:      { color: "#f59e0b", bg: "#fff7ed", border: "#fde68a" },
-  "IN DELIVERY": { color: "#f59e0b", bg: "#fff7ed", border: "#fde68a" },
-  "IN STOCK": { color: "#64748b", bg: "#f8fafc", border: "#cbd5e1" },
   PENDING:     { color: "#f59e0b", bg: "#fff7ed", border: "#fde68a" },
+  MATCHED:     { color: "#0e7490", bg: "#ecfeff", border: "#a5f3fc" },
+  PICKED_UP:   { color: "#92400e", bg: "#fef9c3", border: "#fde68a" },
+  IN_TRANSIT:  { color: "#1d4ed8", bg: "#eff6ff", border: "#bfdbfe" },
+  DELIVERED:   { color: "#00c46a", bg: "#e8faf2", border: "#b2f0d4" },
+  SCHEDULED:   { color: "#0f766e", bg: "#ecfdf5", border: "#99f6e4" },
+  IN_PROGRESS: { color: "#f59e0b", bg: "#fff7ed", border: "#fde68a" },
+  COMPLETED:   { color: "#00c46a", bg: "#e8faf2", border: "#b2f0d4" },
   Available:   { color: "#64748b", bg: "#f8fafc", border: "#cbd5e1" },
   FAILED:      { color: "#ef4444", bg: "#fff0f0", border: "#fecaca" },
   CANCELLED:   { color: "#ef4444", bg: "#fff0f0", border: "#fecaca" },
@@ -92,9 +95,9 @@ const ProfileIcon = ({ active }) => (
 
 const getHistoryIconType = (status) => {
   if (status === "FAILED" || status === "CANCELLED") return "alert";
-  if (status === "IN STOCK") return "box";
-  if (status === "IN DELIVERY" || status === "ACTIVE" || status === "PENDING") return "truck";
-  return "check";
+  if (status === "DELIVERED" || status === "COMPLETED") return "check";
+  if (["PENDING", "MATCHED", "PICKED_UP", "IN_TRANSIT", "SCHEDULED", "IN_PROGRESS"].includes(status)) return "truck";
+  return "box";
 };
 
 export default function Profile({ onNavigate, hasUnreadNotifications = false }) {
@@ -171,13 +174,16 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
     const toHistoryStatusLabel = (status) => {
       const raw = String(status || "").trim().toLowerCase();
-      if (raw.includes("delivery")) return "IN DELIVERY";
-      if (raw.includes("stock")) return "IN STOCK";
       if (raw.includes("pending")) return "PENDING";
-      if (raw.includes("fail")) return "FAILED";
+      if (raw.includes("matched") || raw.includes("accept")) return "MATCHED";
+      if (raw.includes("picked")) return "PICKED_UP";
+      if (raw.includes("transit") || raw.includes("delivery")) return "IN_TRANSIT";
+      if (raw.includes("delivered")) return "DELIVERED";
+      if (raw.includes("complete")) return "COMPLETED";
+      if (raw.includes("schedule")) return "SCHEDULED";
+      if (raw.includes("progress")) return "IN_PROGRESS";
       if (raw.includes("cancel")) return "CANCELLED";
-      if (raw.includes("active")) return "ACTIVE";
-      if (raw.includes("complete") || raw.includes("delivered")) return "COMPLETED";
+      if (raw.includes("fail")) return "FAILED";
       return "COMPLETED";
     };
 
@@ -298,7 +304,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
         const normalizedTrucks = vehicles.map((vehicle, index) => {
           const hasActiveRoute = Array.isArray(vehicle?.routes)
-            ? vehicle.routes.some((route) => String(route?.status || "").toLowerCase() === "active")
+            ? vehicle.routes.some((route) => ["SCHEDULED", "IN_PROGRESS"].includes(String(route?.status || "").toUpperCase()))
             : false;
 
           const photo = typeof vehicle?.photo === "string" ? vehicle.photo.trim() : "";
@@ -457,7 +463,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
   return (
     <div style={{ fontFamily: "'DM Sans', 'Segoe UI', sans-serif", minHeight: "100vh", background: "var(--bg-primary)", display: "flex", justifyContent: "center", transition: "background 0.3s" }}>
       <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      <div style={{ width: "100%", maxWidth: 430, minHeight: "100vh", background: "var(--bg-secondary)", boxShadow: "var(--shadow-lg)", paddingBottom: 0 }}>
+      <div style={{ width: "100%", maxWidth: 430, minHeight: "100vh", background: "var(--bg-secondary)", boxShadow: "var(--shadow-lg)", paddingBottom: 100 }}>
 
         <div style={{ background: "var(--bg-secondary)", borderRadius: 0, margin: "0", overflow: "visible", position: "relative", border: "none", boxShadow: "none" }}>
 

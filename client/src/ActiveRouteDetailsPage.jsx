@@ -79,7 +79,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
       photo: typeof item?.photo === "string" ? item.photo.trim() : "",
       ownerId: item?.user?.id || null,
       ownerPhoto: item?.user?.profile_Photo || storedUser?.profile_Photo || "",
-      status: toTitle(item?.status || "Active"),
+      status: toTitle(item?.status || "SCHEDULED"),
       routeType: toTitle(item?.post_type || "ORIGIN_DESTINATION"),
       dateType: toTitle(item?.date_type || "DAY"),
       name: item?.name || "Route",

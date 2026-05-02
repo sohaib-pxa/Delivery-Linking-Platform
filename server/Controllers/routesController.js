@@ -6,6 +6,7 @@ const createNotifs = require('../utils/createNotifs');
 
 const listRoutes = async (req, res, next) => {
     const routes = await prisma.route.findMany({
+        where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } },
         include: {
             vehicle: {
                 select: {
@@ -35,7 +36,7 @@ const listRoutes = async (req, res, next) => {
             },
         },
     });
-    const total = await prisma.route.count();
+    const total = await prisma.route.count({ where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } } });
     res.status(StatusCodes.OK).json({
         success: true,
         routes,

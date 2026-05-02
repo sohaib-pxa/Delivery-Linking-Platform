@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import { getPublicProfile } from "./services/profileService";
-import { toastError } from "./services/toastService";
+import { addContact, sendMessage, getContacts } from "./services/chatService";
+import { toastError, toastSuccess } from "./services/toastService";
 import { resolveMediaUrl } from "./utils/media";
 import "./Shipmentdetails.css";
 import "./PublicProfilePage.css";
@@ -25,11 +26,13 @@ const AvatarPlaceholder = () => (
   </div>
 );
 
-export default function PublicProfilePage({ userId, onBack }) {
+export default function PublicProfilePage({ userId, onBack, onNavigate }) {
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profile, setProfile] = useState(null);
+  const [contactLoading, setContactLoading] = useState(false);
+  const [isContactAdded, setIsContactAdded] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 30);
@@ -70,6 +73,83 @@ export default function PublicProfilePage({ userId, onBack }) {
       isMounted = false;
     };
   }, [userId]);
+
+  // ── Check if user is already a contact ──────────────────────────────────
+  useEffect(() => {
+    let isMounted = true;
+
+    const checkContact = async () => {
+      try {
+        const contacts = await getContacts();
+        if (!isMounted) return;
+        // Check if this userId is in the contacts list
+        const isAlreadyContact = contacts.some((c) => c.contactRel?.id === userId || c.contactOf === userId);
+        setIsContactAdded(isAlreadyContact);
+      } catch (err) {
+        // Silently fail - not critical
+        console.log("Failed to check contact status:", err);
+      }
+    };
+
+    if (userId != null) {
+      checkContact();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [userId]);
+
+  const handleAddContact = async () => {
+    try {
+      setContactLoading(true);
+      await addContact(userId);
+      setIsContactAdded(true);
+      toastSuccess("Contact added successfully!");
+    } catch (err) {
+      // If the contact already exists, treat it as success so UI updates
+      if (err && (err.code === "CONTACT_EXISTS" || String(err.message).toLowerCase().includes("contact already added"))) {
+        setIsContactAdded(true);
+        toastSuccess("Contact already exists");
+        return;
+      }
+
+      toastError(err?.message || "Failed to add contact");
+    } finally {
+      setContactLoading(false);
+    }
+  };
+
+  const handleSendMessage = async () => {
+    try {
+      setContactLoading(true);
+      // First ensure contact is added
+      if (!isContactAdded) {
+        try {
+          await addContact(userId);
+          setIsContactAdded(true);
+        } catch (err) {
+          // If contact already exists, continue; otherwise rethrow
+          if (err && (err.code === "CONTACT_EXISTS" || String(err.message).toLowerCase().includes("contact already added"))) {
+            setIsContactAdded(true);
+          } else {
+            throw err;
+          }
+        }
+      }
+      // Send initial message
+      await sendMessage(userId, "Hi, I'd like to start a conversation!", null);
+      toastSuccess("Message sent! Opening chat...");
+      // Navigate to chat
+      if (onNavigate) {
+        onNavigate("chat", { userId });
+      }
+    } catch (err) {
+      toastError(err?.message || "Failed to send message");
+    } finally {
+      setContactLoading(false);
+    }
+  };
 
   return (
     <div className="sd-screen">
@@ -126,6 +206,33 @@ export default function PublicProfilePage({ userId, onBack }) {
                 <button className="sd-msg-btn pp-type-pill" type="button" aria-label="Type">
                   {String(profile?.type || "USER")}
                 </button>
+              </div>
+
+              <div className="pp-contact-card">
+                <div className="pp-contact-content">
+                  <h3 className="pp-contact-title">Connect</h3>
+                  <p className="pp-contact-subtitle">Start a conversation with this user</p>
+                </div>
+                <div className="pp-contact-actions">
+                  <button
+                    className="pp-contact-btn pp-contact-btn--primary"
+                    onClick={handleSendMessage}
+                    disabled={contactLoading}
+                    type="button"
+                  >
+                    {contactLoading ? "Loading..." : "Send Message"}
+                  </button>
+                  {!isContactAdded && (
+                    <button
+                      className="pp-contact-btn pp-contact-btn--secondary"
+                      onClick={handleAddContact}
+                      disabled={contactLoading}
+                      type="button"
+                    >
+                      {contactLoading ? "Loading..." : "Add Contact"}
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="pp-cards-grid">

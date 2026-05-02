@@ -13,6 +13,19 @@ const formatDateOnly = (value) => {
   return datePart || text;
 };
 
+const formatShipmentStatus = (value) => {
+  const normalized = String(value || "").toUpperCase().trim();
+  switch (normalized) {
+    case "PENDING": return "Pending";
+    case "MATCHED": return "Matched";
+    case "PICKED_UP": return "Picked Up";
+    case "IN_TRANSIT": return "In Transit";
+    case "DELIVERED": return "Delivered";
+    case "CANCELLED": return "Cancelled";
+    default: return normalized ? normalized.replace(/_/g, " ") : "Unknown";
+  }
+};
+
 export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNavigate }) {
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -68,7 +81,7 @@ export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNaviga
           </button>
           <div className="am-headtext">
             <h1>Shipment Details</h1>
-            <p>Review and manage this active shipment.</p>
+            <p>Review and manage this shipment.</p>
           </div>
           <ThemeToggle />
         </header>
@@ -80,7 +93,7 @@ export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNaviga
             <>
               <div className="am-detail">
                 <div className="am-detail-item"><b>ID</b><span>{item.shipment_ID || item.id}</span></div>
-                <div className="am-detail-item"><b>Status</b><span>{item.status || "N/A"}</span></div>
+                <div className="am-detail-item"><b>Status</b><span>{formatShipmentStatus(item.status)}</span></div>
                 <div className="am-detail-item"><b>Title</b><span>{item.title || "N/A"}</span></div>
                 <div className="am-detail-item"><b>Category</b><span>{item.category || "N/A"}</span></div>
                 <div className="am-detail-item"><b>Origin</b><span>{item.origin || "N/A"}</span></div>

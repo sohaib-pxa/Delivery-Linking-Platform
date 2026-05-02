@@ -83,9 +83,9 @@ router.patch(
         check('special_Information', 'Special information must be a string')
             .optional()
             .isString(),
-        check('status', 'Status must be In-Stock, In-Delivery, or Delivered')
+        check('status', 'Status must be a valid shipment status')
             .optional()
-            .isIn(['In-Stock', 'In-Delivery', 'Delivered']),
+            .isIn(['PENDING', 'MATCHED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED']),
     ],
     checkActivate,
     asyncHandler(editShipment)

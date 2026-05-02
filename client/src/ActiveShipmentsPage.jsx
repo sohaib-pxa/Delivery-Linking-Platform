@@ -7,9 +7,17 @@ import { toastError, toastSuccess } from "./services/toastService";
 import "./Shipments.css";
 import "./ActiveManage.css";
 
-const isActiveShipment = (status) => {
-  const value = String(status || "").toLowerCase().trim();
-  return value === "in-stock" || value === "in-delivery";
+const formatShipmentStatus = (value) => {
+  const normalized = String(value || "").toUpperCase().trim();
+  switch (normalized) {
+    case "PENDING": return "Pending";
+    case "MATCHED": return "Matched";
+    case "PICKED_UP": return "Picked Up";
+    case "IN_TRANSIT": return "In Transit";
+    case "DELIVERED": return "Delivered";
+    case "CANCELLED": return "Cancelled";
+    default: return normalized ? normalized.replace(/_/g, " ") : "Unknown";
+  }
 };
 
 const formatDateOnly = (value) => {
@@ -54,7 +62,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
           id: item?.shipment_ID || item?.id,
           title: item?.title || "Untitled shipment",
         }));
-        setItems(normalized.filter((item) => isActiveShipment(item?.status)));
+        setItems(normalized);
       } catch (err) {
         setError(err?.message || "Failed to load active shipments.");
       } finally {
@@ -92,8 +100,8 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
             <ArrowLeft size={18} />
           </button>
           <div className="am-headtext">
-            <h1>Active Shipments</h1>
-            <p>Manage your active shipment posts.</p>
+            <h1>Your Shipments</h1>
+            <p>Manage your shipment posts.</p>
           </div>
           <ThemeToggle />
         </header>
@@ -103,7 +111,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
           {loading ? (
             <div className="am-state">Loading...</div>
           ) : sortedItems.length === 0 ? (
-            <div className="am-state">No active shipments found.</div>
+            <div className="am-state">No shipments found.</div>
           ) : (
             <div className="am-list">
               {sortedItems.map((item) => (
@@ -149,7 +157,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
                       {item.category ? <span className="sh-tag">{item.category}</span> : null}
                       {item.weight != null ? <span className="sh-tag">{item.weight} kg</span> : null}
                       {item.date ? <span className="sh-tag">Date: {formatDateOnly(item.date)}</span> : null}
-                      <span className="sh-tag">Status: {item.status || "In-Stock"}</span>
+                      <span className="sh-tag">Status: {formatShipmentStatus(item.status)}</span>
                     </div>
                   </div>
 

@@ -15,6 +15,7 @@ const normalizePositiveFloat = (value) => {
 
 const listShipments = async (req, res, next) => {
     const allShipments = await prisma.shipment.findMany({
+        where: { status: 'PENDING' },
         include: {
             user: {
                 select: {
@@ -35,7 +36,7 @@ const listShipments = async (req, res, next) => {
             },
         },
     });
-    const total = await prisma.shipment.count();
+    const total = await prisma.shipment.count({ where: { status: 'PENDING' } });
     res.status(StatusCodes.OK).json({
         success: true,
         total,
