@@ -2,21 +2,25 @@
 
 /* ── Screen & Container ─────────────────────────────────────────────────── */
 .ch-screen {
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   background: var(--bg-primary);
   display: flex;
   justify-content: center;
+  overflow: hidden;
   transition: background-color 0.3s ease;
 }
 
 .ch-container {
   width: 100%;
   max-width: 430px;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   background: var(--bg-secondary);
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-lg);
+  overflow: hidden;
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -27,8 +31,7 @@
   justify-content: space-between;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border-color);
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
   background: var(--bg-secondary);
   z-index: 10;
   transition: background-color 0.3s ease, border-color 0.3s ease;
@@ -113,6 +116,7 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
 .ch-section-label {
@@ -245,8 +249,7 @@
   padding: 14px 20px;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-secondary);
-  position: sticky;
-  top: 0;
+  flex-shrink: 0;
   z-index: 10;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
@@ -280,6 +283,12 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* IE / Edge */
+}
+.ch-messages::-webkit-scrollbar {
+  display: none;                /* Chrome / Safari */
 }
 
 .ch-date-sep {
@@ -309,10 +318,14 @@
 }
 
 .ch-msg--them .ch-bubble {
-  background: var(--card-bg);
+  background: var(--bubble-them-bg, #e9ecef);
   color: var(--text-primary);
   border-bottom-left-radius: 4px;
   transition: background 0.3s ease;
+}
+
+.dark-mode .ch-msg--them .ch-bubble {
+  background: var(--bubble-them-bg-dark, #2a2d35);
 }
 
 .ch-msg--me .ch-bubble {
@@ -325,6 +338,19 @@
 .ch-bubble--file {
   padding: 8px;
   overflow: hidden;
+}
+
+.ch-bubble--them-file {
+  background: var(--bubble-them-bg, #e9ecef);
+  transition: background 0.3s ease;
+}
+
+.dark-mode .ch-bubble--them-file {
+  background: var(--bubble-them-bg-dark, #2a2d35);
+}
+
+.ch-bubble--me-file {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
 }
 
 .ch-file-img {
@@ -408,6 +434,7 @@
   padding: 10px 20px;
   border-top: 1px solid var(--border-color);
   background: var(--card-bg);
+  flex-shrink: 0;
   animation: slideUp 0.2s ease;
 }
 
@@ -460,6 +487,7 @@
   padding: 12px 20px 20px;
   border-top: 1px solid var(--border-color);
   background: var(--bg-secondary);
+  flex-shrink: 0;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 

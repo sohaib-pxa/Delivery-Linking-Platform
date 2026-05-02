@@ -1,14 +1,17 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { io } from "socket.io-client";
+import ThemeToggle from "./ThemeToggle";
 import "./Chat.css";
 
 // ─── API base URL ─────────────────────────────────────────────────────────────
-const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
+const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:4000/api";
+const SOCKET_URL = BASE_URL.replace(/\/api\/?$/, ""); // Remove /api for socket connection
 
 // ─── API helpers ──────────────────────────────────────────────────────────────
 const getToken = () => localStorage.getItem("token");
 
 const apiGetContacts = async () => {
-  const res = await fetch(`${BASE_URL}/api/chat/contacts`, {
+  const res = await fetch(`${BASE_URL}/chat/contacts`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${getToken()}`,
@@ -21,20 +24,82 @@ const apiGetContacts = async () => {
   return res.json();
 };
 
-const apiGetMessages = async ({ fromUser, toUser }) => {
-  const res = await fetch(`${BASE_URL}/api/chat/messages`, {
-    method: "POST",
+const apiGetMessages = async ({ toUser }) => {
+  const res = await fetch(`${BASE_URL}/chat/messages?otherUserId=${toUser}`, {
+    method: "GET",
     headers: {
-      "Content-Type": "application/json",
       Authorization: `Bearer ${getToken()}`,
     },
-    body: JSON.stringify({ fromUser, toUser }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.message || "Failed to fetch messages");
   }
   return res.json();
+};
+const apiSendMessage = async ({ toUser, text, image }) => {
+  const res = await fetch(`${BASE_URL}/chat/messages/${toUser}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: JSON.stringify({ text, image }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to send message");
+  }
+  return res.json();
+};
+
+// Upload image to server and return the URL
+const apiUploadImage = async (file) => {
+  const formData = new FormData();
+  formData.append("photo", file);
+
+  const res = await fetch(`${BASE_URL}/uploads/photo`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to upload image");
+  }
+  const data = await res.json();
+  return data.data.path; // Returns /uploads/filename.ext
+};
+
+// ─── Normalize API contact → flat conv shape ─────────────────────────────────
+const normalizeContact = (c) => {
+  const rel = c.contactRel ?? {};
+  const name =
+    rel.individual?.full_Name ??
+    rel.business?.business_Name ??
+    "Unknown";
+  const location =
+    rel.individual?.location ??
+    rel.business?.locations ??
+    "";
+  const rawPhoto = rel.profile_Photo ?? null;
+  const photo = rawPhoto
+    ? `${SOCKET_URL}/${rawPhoto}`.replace(/([^:]\/)\/+/g, "$1")
+    : null;
+
+  return {
+    id: c.id,                    // contact row id
+    userId: parseInt(rel.id, 10), // always integer — prevents === type mismatch with socket data
+    name,
+    location,
+    photo,
+    type: rel.type,   // "INDIVIDUAL" | "BUSINESS"
+    online: false,    // updated via socket events
+    unread: 0,
+    lastMessage: null,
+  };
 };
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
@@ -162,18 +227,175 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const imgInputRef = useRef(null);
+  const socketRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+  const activeConvRef = useRef(null);  // mirrors activeConv without causing socket reconnect
+  const onlineUsersRef = useRef(new Set()); // Track online user IDs globally
+
+  const [isTyping, setIsTyping] = useState(false);
+  const [otherUserTyping, setOtherUserTyping] = useState(false);
+
+  // ── Keep ref in sync so socket handlers always read the latest activeConv ───
+  useEffect(() => {
+    activeConvRef.current = activeConv;
+  }, [activeConv]);
+
+  // ── Socket.IO Connection ────────────────────────────────────────────────────
+  // IMPORTANT: activeConv is NOT in the dependency array.
+  // We use activeConvRef instead so handlers always see the latest value
+  // without tearing down and rebuilding the socket on every conversation open.
+  useEffect(() => {
+    if (!currentUserId) return;
+
+    socketRef.current = io(SOCKET_URL, {
+      transports: ["websocket"],
+      auth: { token: getToken() },
+    });
+
+    const socket = socketRef.current;
+
+    socket.on("connect", () => {
+      console.log("Socket connected:", socket.id);
+      // Always send as integer — parent may pass userId as string from JWT/localStorage
+      socket.emit("join", parseInt(currentUserId, 10));
+    });
+
+    // ── Initial online users list ──────────────────────────────────────────
+    socket.on("online_users", ({ users }) => {
+      onlineUsersRef.current = new Set(users);
+      console.log("[online_users] Received:", users, "types:", users.map(u => typeof u));
+      setContacts((prev) =>
+        prev.map((c) => {
+          const isOnline = users.includes(c.userId);
+          console.log(`[online_users] Contact userId=${c.userId} (${typeof c.userId}) online=${isOnline}`);
+          return {
+            ...c,
+            online: isOnline
+          };
+        })
+      );
+    });
+
+    // ── Incoming message ────────────────────────────────────────────────────
+    socket.on("receive_message", (message) => {
+      const conv = activeConvRef.current;
+      // Use == (loose) to handle string vs number mismatch between sources
+      const senderId = message.fromUser;
+
+      console.log("[receive_message]", { senderId, convUserId: conv?.userId, convId: conv?.id });
+
+      // eslint-disable-next-line eqeqeq
+      if (conv && (conv.userId == senderId || conv.id == senderId)) {
+        // Currently viewing this conversation → append message
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === message.id)) return prev;
+          return [...prev, message];
+        });
+      } else {
+        // Conversation is in the background → increment unread badge
+        setContacts((prev) =>
+          prev.map((c) =>
+            // eslint-disable-next-line eqeqeq
+            c.userId == senderId
+              ? { ...c, unread: (c.unread || 0) + 1, lastMessage: message.msg || "📎 Attachment" }
+              : c
+          )
+        );
+      }
+    });
+
+    // ── Sender confirmation ─────────────────────────────────────────────────
+    socket.on("message_sent", (message) => {
+      setMessages((prev) =>
+        prev.map((m) => (m._pending && m.id === message.id ? { ...message, _pending: false } : m))
+      );
+    });
+
+    // ── Typing indicators ───────────────────────────────────────────────────
+    socket.on("typing", ({ fromUser }) => {
+      const conv = activeConvRef.current;
+      // eslint-disable-next-line eqeqeq
+      if (conv && (conv.userId == fromUser || conv.id == fromUser)) {
+        setOtherUserTyping(true);
+      }
+    });
+
+    socket.on("stop_typing", ({ fromUser }) => {
+      const conv = activeConvRef.current;
+      if (conv && (conv.userId == fromUser || conv.id == fromUser)) {
+        setOtherUserTyping(false);
+      }
+    });
+
+    // ── Presence ────────────────────────────────────────────────────────────
+    socket.on("user_online", ({ userId }) => {
+      onlineUsersRef.current.add(userId);
+      console.log("[user_online] User", userId, `(${typeof userId})`, "is now online. Set:", Array.from(onlineUsersRef.current));
+      setContacts((prev) =>
+        // eslint-disable-next-line eqeqeq
+        prev.map((c) => {
+          const shouldUpdate = c.userId == userId;
+          console.log(`[user_online] Contact userId=${c.userId} (${typeof c.userId}) matches=${shouldUpdate}`);
+          return shouldUpdate ? { ...c, online: true } : c;
+        })
+      );
+      setActiveConv((prev) =>
+        // eslint-disable-next-line eqeqeq
+        prev && prev.userId == userId ? { ...prev, online: true } : prev
+      );
+    });
+
+    socket.on("user_offline", ({ userId }) => {
+      onlineUsersRef.current.delete(userId);
+      console.log("[user_offline] User", userId, "is now offline");
+      setContacts((prev) =>
+        // eslint-disable-next-line eqeqeq
+        prev.map((c) => (c.userId == userId ? { ...c, online: false } : c))
+      );
+      setActiveConv((prev) =>
+        // eslint-disable-next-line eqeqeq
+        prev && prev.userId == userId ? { ...prev, online: false } : prev
+      );
+    });
+
+    socket.on("disconnect", () => console.log("Socket disconnected"));
+    socket.on("connect_error", (err) => console.error("Socket error:", err));
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [currentUserId]); // ← only reconnect when the logged-in user changes
 
   // ── Scroll to bottom on new messages ────────────────────────────────────────
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Use a small timeout to ensure DOM has painted before scrolling
+    const t = setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 50);
+    return () => clearTimeout(t);
   }, [messages]);
+
+  // ── Scroll to bottom instantly when opening a conversation ──────────────────
+  useEffect(() => {
+    if (!messagesLoading && activeConv) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "instant" });
+    }
+  }, [messagesLoading, activeConv]);
 
   // ── Fetch contacts on mount ──────────────────────────────────────────────────
   useEffect(() => {
     setContactsLoading(true);
     setContactsError(null);
     apiGetContacts()
-      .then((data) => setContacts(data))
+      .then((data) => {
+        const normalized = data.map(normalizeContact);
+        // Apply current online status to loaded contacts
+        const withOnlineStatus = normalized.map((c) => ({
+          ...c,
+          online: onlineUsersRef.current.has(c.userId)
+        }));
+        setContacts(withOnlineStatus);
+      })
       .catch((err) => setContactsError(err.message))
       .finally(() => setContactsLoading(false));
   }, []);
@@ -196,30 +418,28 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
   };
 
   // ── Open a conversation — fetch real messages ────────────────────────────────
-  const openConversation = useCallback(
-    async (conv) => {
-      setActiveConv(conv);
-      setMessages([]);
-      setInputText("");
-      setPreviewFile(null);
-      setMessagesLoading(true);
-      setMessagesError(null);
+  const openConversation = useCallback(async (conv) => {
+    // Clear unread for this contact
+    setContacts((prev) =>
+      prev.map((c) => (c.id === conv.id ? { ...c, unread: 0 } : c))
+    );
+    setActiveConv(conv);
+    setMessages([]);
+    setInputText("");
+    setPreviewFile(null);
+    setOtherUserTyping(false);
+    setMessagesLoading(true);
+    setMessagesError(null);
 
-      try {
-        // fromUser = logged-in user, toUser = the contact
-        const data = await apiGetMessages({
-          fromUser: currentUserId,
-          toUser: conv.userId ?? conv.id,
-        });
-        setMessages(data);
-      } catch (err) {
-        setMessagesError(err.message);
-      } finally {
-        setMessagesLoading(false);
-      }
-    },
-    [currentUserId]
-  );
+    try {
+      const data = await apiGetMessages({ toUser: conv.userId ?? conv.id });
+      setMessages(data);
+    } catch (err) {
+      setMessagesError(err.message);
+    } finally {
+      setMessagesLoading(false);
+    }
+  }, []);
 
   const closeConversation = () => {
     setActiveConv(null);
@@ -230,30 +450,70 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
   };
 
   // ── Messaging ────────────────────────────────────────────────────────────────
-  // NOTE: sendMessage is optimistic — it appends locally.
-  // Wire it to your sendMessage API endpoint when ready.
-  const sendMessage = () => {
+  const sendMessage = async () => {
     const text = inputText.trim();
     if (!text && !previewFile) return;
 
     const time = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    const receiverId = activeConv?.userId ?? activeConv?.id;
+
+    // Optimistic local message
+    const tempId = Date.now();
     const newMsg = {
-      id: Date.now(),
+      id: tempId,
       fromUser: currentUserId,
-      toUser: activeConv?.userId ?? activeConv?.id,
+      toUser: receiverId,
       msg: text || null,
       image: previewFile?.type === "image" ? previewFile.url : null,
       createdAt: new Date().toISOString(),
       _localTime: time,
       _localFile: previewFile,
+      _pending: true,
     };
 
     setMessages((prev) => [...prev, newMsg]);
     setInputText("");
     setPreviewFile(null);
 
-    // TODO: call your sendMessage API here, e.g.:
-    // await apiSendMessage({ fromUser: currentUserId, toUser: activeConv.userId, msg: text, image: ... })
+    try {
+      // Upload image if present
+      let imageUrl = null;
+      if (previewFile?.type === "image" && previewFile.file) {
+        imageUrl = await apiUploadImage(previewFile.file);
+      }
+
+      // Send message via API
+      const response = await apiSendMessage({
+        toUser: receiverId,
+        text: text || null,
+        image: imageUrl,
+      });
+
+      // Update local message with server data
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === tempId
+            ? { ...response.data, _localTime: time, _pending: false }
+            : msg
+        )
+      );
+
+      // Emit via Socket.IO for real-time delivery
+      if (socketRef.current) {
+        socketRef.current.emit("send_message", {
+          ...response.data,
+          toUser: receiverId,
+        });
+      }
+    } catch (err) {
+      // Mark message as failed
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === tempId ? { ...msg, _failed: true, _pending: false } : msg
+        )
+      );
+      console.error("Failed to send message:", err);
+    }
   };
 
   const resendMessage = (msg) => {
@@ -263,11 +523,35 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
     ]);
   };
 
+  const emitTyping = () => {
+    const receiverId = activeConv?.userId ?? activeConv?.id;
+    if (socketRef.current && receiverId) {
+      socketRef.current.emit("typing", { toUser: receiverId });
+
+      // Clear previous timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      // Stop typing after 2 seconds of inactivity
+      typingTimeoutRef.current = setTimeout(() => {
+        socketRef.current.emit("stop_typing", { toUser: receiverId });
+      }, 2000);
+    }
+  };
+
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       sendMessage();
+    } else {
+      emitTyping();
     }
+  };
+
+  const handleInputChange = (e) => {
+    setInputText(e.target.value);
+    emitTyping();
   };
 
   // ── File handling ─────────────────────────────────────────────────────────────
@@ -276,14 +560,14 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
     if (!file) return;
     const url = URL.createObjectURL(file);
     const isImage = file.type.startsWith("image/");
-    setPreviewFile({ url, name: file.name, type: isImage ? "image" : "file" });
+    setPreviewFile({ url, name: file.name, type: isImage ? "image" : "file", file });
     e.target.value = "";
   };
 
   // ── Helpers ───────────────────────────────────────────────────────────────────
   const isMyMessage = (msg) => {
-    // Support both API shape (fromUser) and local optimistic shape
-    return (msg.fromUser ?? msg.from) === currentUserId || msg.from === "me";
+    // eslint-disable-next-line eqeqeq
+    return (msg.fromUser ?? msg.from) == currentUserId || msg.from === "me";
   };
 
   const formatTime = (msg) => {
@@ -333,9 +617,17 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
             >
               <div className="ch-chat-name">{activeConv.name}</div>
               <div className="ch-chat-status">
-                {activeConv.online ? "● Online" : "Offline"}
+                {otherUserTyping ? (
+                  <span style={{ color: "#22c55e", fontStyle: "italic" }}>typing...</span>
+                ) : activeConv.online ? (
+                  "● Online"
+                ) : (
+                  "Offline"
+                )}
               </div>
             </div>
+
+            <ThemeToggle />
           </div>
 
           {/* Messages area */}
@@ -454,7 +746,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                 placeholder="Type a message..."
                 rows={1}
                 value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
+                onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
               />
             </div>
@@ -495,6 +787,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
               )}
             </div>
           </div>
+          <ThemeToggle />
         </div>
 
         {/* Body */}
@@ -532,7 +825,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                   setContactsLoading(true);
                   setContactsError(null);
                   apiGetContacts()
-                    .then(setContacts)
+                    .then((data) => setContacts(data.map(normalizeContact)))
                     .catch((e) => setContactsError(e.message))
                     .finally(() => setContactsLoading(false));
                 }}

@@ -463,7 +463,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
   return (
     <div style={{ fontFamily: "'DM Sans', 'Segoe UI', sans-serif", minHeight: "100vh", background: "var(--bg-primary)", display: "flex", justifyContent: "center", transition: "background 0.3s" }}>
       <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      <div style={{ width: "100%", maxWidth: 430, minHeight: "100vh", background: "var(--bg-secondary)", boxShadow: "var(--shadow-lg)", paddingBottom: 0 }}>
+      <div style={{ width: "100%", maxWidth: 430, minHeight: "100vh", background: "var(--bg-secondary)", boxShadow: "var(--shadow-lg)", paddingBottom: 100 }}>
 
         <div style={{ background: "var(--bg-secondary)", borderRadius: 0, margin: "0", overflow: "visible", position: "relative", border: "none", boxShadow: "none" }}>
 

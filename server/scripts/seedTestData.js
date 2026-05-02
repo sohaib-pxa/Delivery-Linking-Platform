@@ -6,7 +6,7 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const prisma = require('../config/prismaClient');
 
 const SEED_EMAIL_PREFIX = 'filterseed+';
-const DEFAULT_PASSWORD = process.env.SEED_TEST_PASSWORD || 'Test1234!';
+const DEFAULT_PASSWORD = process.env.SEED_TEST_PASSWORD || 'Test123456';
 
 const toDateValue = (offsetDays) => {
     const date = new Date();
@@ -59,6 +59,79 @@ const usersBlueprint = [
             locations: ['Algiers', 'Setif', 'Oran'],
         },
         subscriptionTier: 'Enterprise',
+    },
+    {
+        email: `${SEED_EMAIL_PREFIX}karim@example.com`,
+        phone: '0550000004',
+        type: 'INDIVIDUAL',
+        role: 'USER',
+        status: 'ACTIVE',
+        profile: {
+            kind: 'individual',
+            full_Name: 'Karim Hadj',
+            nin: '100000000000000004',
+            location: 'Constantine',
+        },
+        subscriptionTier: 'Starter',
+    },
+    {
+        email: `${SEED_EMAIL_PREFIX}amina@example.com`,
+        phone: '0550000005',
+        type: 'INDIVIDUAL',
+        role: 'USER',
+        status: 'ACTIVE',
+        profile: {
+            kind: 'individual',
+            full_Name: 'Amina Zergui',
+            nin: '100000000000000005',
+            location: 'Annaba',
+        },
+        subscriptionTier: 'Pro',
+    },
+    {
+        email: `${SEED_EMAIL_PREFIX}fast@example.com`,
+        phone: '0550000006',
+        type: 'BUSINESS',
+        role: 'USER',
+        status: 'ACTIVE',
+        profile: {
+            kind: 'business',
+            business_Name: 'Fast Transport SA',
+            rc_Number: '987654321098',
+            form: 'SPA',
+            nif: '987654321098765',
+            nis: '987654321098765',
+            locations: ['Oran', 'Mostaganem'],
+        },
+        subscriptionTier: 'Enterprise',
+    },
+    {
+        email: `${SEED_EMAIL_PREFIX}youssef@example.com`,
+        phone: '0550000007',
+        type: 'INDIVIDUAL',
+        role: 'USER',
+        status: 'ACTIVE',
+        profile: {
+            kind: 'individual',
+            full_Name: 'Youssef Kaci',
+            nin: '100000000000000007',
+            location: 'Blida',
+        },
+        subscriptionTier: 'Starter',
+    },
+    {
+        email: `${SEED_EMAIL_PREFIX}nadia@example.com`,
+        phone: '0550000008',
+        type: 'INDIVIDUAL',
+        role: 'USER',
+        status: 'ACTIVE',
+        profile: {
+            kind: 'individual',
+            full_Name: 'Nadia Merabet',
+            nin: '100000000000000008',
+            location: 'Setif',
+        },
+        subscriptionTier: 'Pro',
     },
 ];
 
@@ -220,6 +293,108 @@ const routesBlueprint = [
     },
 ];
 
+// Chat data - contacts and messages
+const contactsBlueprint = [
+    // Ali's contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}sara@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}atlas@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}karim@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}amina@example.com` },
+    // Sara's contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}ali@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}fast@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}nadia@example.com` },
+    // Atlas contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}ali@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}karim@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}amina@example.com` },
+    // Karim's contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}ali@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}atlas@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}youssef@example.com` },
+    // Amina's contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}ali@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}atlas@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}nadia@example.com` },
+    // Fast Transport contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}sara@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}youssef@example.com` },
+    // Youssef's contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}karim@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}fast@example.com` },
+    // Nadia's contacts
+    { userEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}sara@example.com` },
+    { userEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, contactEmail: `${SEED_EMAIL_PREFIX}amina@example.com` },
+];
+
+const messagesBlueprint = [
+    // Ali <-> Sara conversation (rich history)
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'Hi Sara, are you available for a delivery next week?', image: null, offsetHours: -168 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Hello Ali! Yes, I have availability. What route?', image: null, offsetHours: -167 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'From Algiers to Oran, about 500kg of electronics', image: null, offsetHours: -166 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Perfect! I can do that. Here is my refrigerated truck.', image: '/uploads/seed-frigo.jpg', offsetHours: -165 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'Great! Sending the details shortly.', image: null, offsetHours: -164 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: null, image: '/uploads/seed-small-van.jpg', offsetHours: -50 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Thanks for the photo! Looking good.', image: null, offsetHours: -48 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'Are we still on for tomorrow?', image: null, offsetHours: -24 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Yes, confirmed! 9 AM pickup?', image: null, offsetHours: -23 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'Perfect, see you then!', image: null, offsetHours: -22 },
+    
+    // Ali <-> Atlas conversation
+    { fromEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Hello Mr. Ali, Atlas Logistics here. We have a business proposal.', image: null, offsetHours: -120 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, msg: 'Hi Atlas team, I am listening.', image: null, offsetHours: -119 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'We can offer you 15% discount on all long-haul shipments.', image: null, offsetHours: -118 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, msg: 'That sounds interesting. Let me discuss with my team.', image: null, offsetHours: -100 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Sure, take your time. Here is our fleet overview.', image: '/uploads/seed-semi.jpg', offsetHours: -96 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, msg: null, image: '/uploads/1775507137049-277254689.jpg', offsetHours: -12 },
+    
+    // Ali <-> Karim conversation (short)
+    { fromEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Hey Ali, got your number from Sara.', image: null, offsetHours: -72 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, msg: 'Hi Karim! What can I do for you?', image: null, offsetHours: -71 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, toEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, msg: 'Need a quick transport from Constantine to Algiers. Urgent!', image: null, offsetHours: -70 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}ali@example.com`, toEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, msg: 'I can help. What is the cargo?', image: null, offsetHours: -69 },
+    
+    // Sara <-> Fast Transport conversation
+    { fromEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'Ms. Sara, we have a refrigerated cargo opportunity.', image: null, offsetHours: -96 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, toEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, msg: 'Tell me more about it.', image: null, offsetHours: -94 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'Oran to Mostaganem, 2 tons of frozen fish, needs -18C.', image: null, offsetHours: -92 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, toEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, msg: 'I can handle that. When?', image: null, offsetHours: -90 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, toEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, msg: 'Tomorrow morning 6 AM.', image: null, offsetHours: -88 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}sara@example.com`, toEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, msg: 'I am booked then. Sorry!', image: null, offsetHours: -86 },
+    
+    // Amina <-> Nadia conversation (casual)
+    { fromEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, toEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, msg: 'Hi Nadia! How is the logistics business going?', image: null, offsetHours: -240 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, toEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, msg: 'Hey Amina! Going great, just landed a big contract.', image: null, offsetHours: -238 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, toEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, msg: 'Congrats! We should celebrate.', image: null, offsetHours: -236 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, toEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, msg: 'Absolutely! Coffee next week?', image: null, offsetHours: -234 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, toEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, msg: 'Deal! Also, can you recommend a good carrier?', image: null, offsetHours: -232 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, toEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, msg: 'Try Atlas Logistics, they are reliable.', image: null, offsetHours: -230 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, toEmail: `${SEED_EMAIL_PREFIX}nadia@example.com`, msg: 'Thanks! Will contact them.', image: null, offsetHours: -6 },
+    
+    // Karim <-> Youssef conversation (image heavy)
+    { fromEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, toEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, msg: 'Karim, check out this new truck I bought!', image: null, offsetHours: -48 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, toEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, msg: null, image: '/uploads/1775508223575-325104752.jpg', offsetHours: -48 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, toEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, msg: 'Wow! Nice ride. What capacity?', image: null, offsetHours: -46 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, toEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, msg: '5 tons, perfect for city deliveries.', image: '/uploads/1775509657224-406608933.avif', offsetHours: -45 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}karim@example.com`, toEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, msg: 'Impressive! Let me know if you need routes.', image: null, offsetHours: -44 },
+    
+    // Atlas <-> Amina conversation (business)
+    { fromEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, toEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, msg: 'Good morning, I am looking for a partner in Annaba.', image: null, offsetHours: -144 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, toEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, msg: 'Good morning Ms. Amina. We operate there extensively.', image: null, offsetHours: -142 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, toEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, msg: 'Can you handle 10 weekly shipments?', image: null, offsetHours: -140 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, toEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, msg: 'Easily. Let us schedule a meeting.', image: null, offsetHours: -138 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, toEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, msg: 'Tomorrow 2 PM at your office?', image: null, offsetHours: -136 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}atlas@example.com`, toEmail: `${SEED_EMAIL_PREFIX}amina@example.com`, msg: 'Perfect. See you then!', image: null, offsetHours: -134 },
+    
+    // Fast <-> Youssef conversation
+    { fromEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, toEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, msg: 'Mr. Youssef, we need a driver for Friday.', image: null, offsetHours: -60 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, toEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, msg: 'I am available. What route?', image: null, offsetHours: -58 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, toEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, msg: 'Oran to Mostaganem return trip.', image: null, offsetHours: -56 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, toEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, msg: 'I will take it. Rate?', image: null, offsetHours: -55 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, toEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, msg: '8000 DZD for the day.', image: null, offsetHours: -54 },
+    { fromEmail: `${SEED_EMAIL_PREFIX}youssef@example.com`, toEmail: `${SEED_EMAIL_PREFIX}fast@example.com`, msg: 'Deal! Send me the details.', image: null, offsetHours: -52 },
+];
+
 const cleanupPreviousSeedData = async () => {
     const seedUsers = await prisma.user.findMany({
         where: {
@@ -235,6 +410,24 @@ const cleanupPreviousSeedData = async () => {
     }
 
     const userIds = seedUsers.map((user) => user.id);
+
+    // Delete chat data first (messages and contacts)
+    await prisma.message.deleteMany({
+        where: {
+            OR: [
+                { fromUser: { in: userIds } },
+                { toUser: { in: userIds } }
+            ]
+        }
+    });
+    await prisma.contact.deleteMany({
+        where: {
+            OR: [
+                { user: { in: userIds } },
+                { contactOf: { in: userIds } }
+            ]
+        }
+    });
 
     await prisma.notification.deleteMany({ where: { user_ID: { in: userIds } } });
     await prisma.route.deleteMany({ where: { user_ID: { in: userIds } } });
@@ -370,6 +563,62 @@ const createRoutes = async (usersByEmail) => {
     }
 };
 
+const createContacts = async (usersByEmail) => {
+    for (const blueprint of contactsBlueprint) {
+        const user = usersByEmail.get(blueprint.userEmail);
+        const contactUser = usersByEmail.get(blueprint.contactEmail);
+        
+        if (!user || !contactUser) {
+            console.warn(`Skipping contact: user not found for ${blueprint.userEmail} -> ${blueprint.contactEmail}`);
+            continue;
+        }
+
+        // Check if contact already exists to avoid duplicates
+        const existingContact = await prisma.contact.findUnique({
+            where: {
+                user_contactOf: {
+                    user: user.id,
+                    contactOf: contactUser.id
+                }
+            }
+        });
+
+        if (!existingContact) {
+            await prisma.contact.create({
+                data: {
+                    user: user.id,
+                    contactOf: contactUser.id,
+                },
+            });
+        }
+    }
+};
+
+const createMessages = async (usersByEmail) => {
+    for (const blueprint of messagesBlueprint) {
+        const fromUser = usersByEmail.get(blueprint.fromEmail);
+        const toUser = usersByEmail.get(blueprint.toEmail);
+        
+        if (!fromUser || !toUser) {
+            console.warn(`Skipping message: user not found`);
+            continue;
+        }
+
+        const createdAt = new Date();
+        createdAt.setHours(createdAt.getHours() + blueprint.offsetHours);
+
+        await prisma.message.create({
+            data: {
+                from: { connect: { id: fromUser.id } },
+                to: { connect: { id: toUser.id } },
+                msg: blueprint.msg,
+                image: blueprint.image,
+                createdAt: createdAt,
+            },
+        });
+    }
+};
+
 const main = async () => {
     console.log('Cleaning old filter seed data...');
     await cleanupPreviousSeedData();
@@ -386,10 +635,21 @@ const main = async () => {
     console.log('Creating routes...');
     await createRoutes(usersByEmail);
 
-    console.log('Seed complete. Test users:');
+    console.log('Creating contacts...');
+    await createContacts(usersByEmail);
+
+    console.log('Creating messages...');
+    await createMessages(usersByEmail);
+
+    console.log('\n✅ Seed complete!');
+    console.log('\n📧 Test Users (login with email/password):');
     for (const blueprint of usersBlueprint) {
-        console.log(`- ${blueprint.email} / ${DEFAULT_PASSWORD}`);
+        console.log(`   ${blueprint.email} / ${DEFAULT_PASSWORD}`);
     }
+    console.log(`\n💬 Chat Data Created:`);
+    console.log(`   - ${contactsBlueprint.length} contacts`);
+    console.log(`   - ${messagesBlueprint.length} messages across multiple conversations`);
+    console.log(`\n🔑 Ali's account has the most conversations for testing.`);
 };
 
 main()

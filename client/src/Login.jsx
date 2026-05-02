@@ -63,6 +63,7 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
       if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
       toastSuccess("Logged in successfully", { description: "Welcome back to Wesselli." });
       if (onSuccess) onSuccess();
+
     } catch (err) {
       console.error(err);
       showError(err.message || "Login failed. Please try again.");

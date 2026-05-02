@@ -2,8 +2,8 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const express = require('express');
 const http = require('http');
 const cors = require('cors');
-const { Server } = require('socket.io');
 const path = require('path');
+const { initSocket } = require('./socket');
 
 const app = express();
 const server = http.createServer(app);
@@ -26,12 +26,8 @@ app.use(
 );
 
 const PORT = process.env.PORT || 5000;
-const io = new Server(server, {
-    cors: {
-        origin: allowedOrigins,
-        methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-    },
-});
+
+const { io } = initSocket(server, allowedOrigins);
 
 const authRouter = require('./Routes/auth');
 const profileRouter = require('./Routes/profile');
@@ -44,6 +40,7 @@ const subscriptionsRouter = require('./Routes/subscriptions')
 const uploadsRouter = require('./Routes/uploads')
 const filtersRouter = require('./Routes/filters')
 const matchRouter = require('./Routes/match')
+const chatRouter = require('./Routes/chat')
 
 const errorHandler = require('./Middlewares/errorHandler');
 
@@ -62,7 +59,7 @@ app.use('/api/subscriptions', subscriptionsRouter)
 app.use('/api/uploads', uploadsRouter)
 app.use('/api/filter', filtersRouter)
 app.use('/api/match', matchRouter)
-
+app.use('/api/chat', chatRouter)
 
 app.use(errorHandler);
 

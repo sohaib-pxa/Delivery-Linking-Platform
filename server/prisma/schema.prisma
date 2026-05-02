@@ -224,7 +224,7 @@ model Message {
   from            User @relation("SentMessages", fields: [fromUser], references: [id])
   toUser          Int
   to              User @relation("ReceivedMessages", fields: [toUser], references: [id])
-  msg             String
+  msg             String?
   image           String?
   createdAt       DateTime @default(now())
   deletedAt       DateTime?
