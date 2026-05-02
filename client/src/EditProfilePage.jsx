@@ -231,7 +231,9 @@ export default function EditProfilePage({ onBack }) {
         <div className="screen-card">
           <div className="screen-header">
             <div className="screen-header-left">
-              <button className="back-btn" onClick={onBack} type="button"><BackIcon /></button>
+              <button className="back-btn" onClick={onBack} type="button" aria-label="Go back">
+                <BackIcon />
+              </button>
               <span className="screen-title">Edit Profile</span>
             </div>
             <ThemeToggle />

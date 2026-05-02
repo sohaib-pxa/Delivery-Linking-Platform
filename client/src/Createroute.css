@@ -13,9 +13,9 @@
   --green: #0DF259;
   --green-dark: #09c247;
   --green-light: #d4fce4;
-  --bg: #f0f0f0;
-  --surface: #ffffff;
-  --border: #e4e4e7;
+  --bg: #f5f5f5;
+  --surface: #fafafa;
+  --border: #ececf1;
   --text-primary: #18181b;
   --text-secondary: #71717a;
   --text-placeholder: #a1a1aa;
@@ -26,25 +26,49 @@
   --font-heading: 'Space Grotesk', sans-serif;
 }
 
+/* Light Mode */
+html[data-theme="light"] {
+  --bg: #f5f5f5;
+  --surface: #fafafa;
+  --border: #ececf1;
+  --text-primary: #18181b;
+  --text-secondary: #71717a;
+  --text-placeholder: #a1a1aa;
+}
+
+/* Dark Mode */
+html[data-theme="dark"] {
+  --bg: #1a1a1a;
+  --surface: #262626;
+  --border: #3f3f3f;
+  --text-primary: #f5f5f5;
+  --text-secondary: #d4d4d8;
+  --text-placeholder: #808080;
+}
+
 .cr-page {
   width: 100%;
   min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: stretch;
-  background: var(--bg-primary);
+  background: var(--bg);
   transition: background-color 0.3s ease;
   padding: 0;
 }
 
+.cr-desktop-sidebar {
+  display: none;
+}
+
 .cr-card {
-  background: var(--bg-secondary);
+  background: var(--surface);
   width: 100%;
   max-width: 430px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
   animation: slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -60,10 +84,10 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
-  background: var(--bg-secondary);
+  background: var(--surface);
   z-index: 10;
 }
 
@@ -77,7 +101,7 @@
 .cr-more {
   width: 36px;
   height: 36px;
-  background: var(--button-secondary-bg);
+  background: var(--bg);
   border: none;
   border-radius: 10px;
   cursor: pointer;
@@ -90,7 +114,7 @@
 }
 
 .cr-back:hover,
-.cr-more:hover { background: var(--button-secondary-hover); }
+.cr-more:hover { background: var(--border); }
 
 .cr-back:active,
 .cr-more:active { transform: scale(0.92); }
@@ -127,6 +151,15 @@
 
 .cr-suggested-btn:active {
   transform: scale(0.95);
+}
+
+html[data-theme="dark"] .cr-suggested-btn {
+  background: rgba(13, 242, 89, 0.15);
+  border-color: rgba(13, 242, 89, 0.4);
+}
+
+html[data-theme="dark"] .cr-suggested-btn:hover {
+  background: rgba(13, 242, 89, 0.25);
 }
 
 /* ── Form ── */
@@ -169,7 +202,7 @@
 .cr-segmented {
   display: flex;
   gap: 8px;
-  background: var(--bg-primary);
+  background: var(--bg);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   padding: 5px;
@@ -239,7 +272,7 @@
 .cr-card select:disabled {
   opacity: 1;
   color: var(--text-placeholder);
-  background: var(--bg-primary);
+  background: var(--bg);
   cursor: not-allowed;
 }
 
@@ -400,7 +433,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--bg-primary);
+  background: var(--bg);
   border: 1.5px solid var(--border);
   border-radius: 16px;
   padding: 12px;
@@ -623,8 +656,8 @@
 /* ── Submit ── */
 .cr-submit-btn {
   width: 100%;
-  background: var(--green);
-  color: #0d2b1a;
+  background: linear-gradient(135deg, #1a5c3a 0%, #0f4c2a 100%);
+  color: #fff;
   border: none;
   border-radius: var(--radius-md);
   padding: 16px 20px;
@@ -636,13 +669,23 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: background 0.15s, transform 0.1s;
-  box-shadow: 0 4px 14px rgba(13, 242, 89, 0.3);
+  transition: transform 0.1s, box-shadow 0.15s;
+  box-shadow: 0 4px 16px rgba(26, 92, 58, 0.3);
 }
 
-.cr-submit-btn:hover   { background: var(--green-dark); color: #fff; }
-.cr-submit-btn:active  { transform: scale(0.98); }
-.cr-submit-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+.cr-submit-btn:hover {
+  box-shadow: 0 6px 20px rgba(26, 92, 58, 0.4);
+}
+
+.cr-submit-btn:active {
+  transform: scale(0.98);
+}
+
+.cr-submit-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
 
 /* ── City Autocomplete ── */
 .city-autocomplete {
@@ -689,7 +732,7 @@
   border-radius: 50%;
 }
 
-.city-clear-btn:hover { background: var(--bg-primary); }
+.city-clear-btn:hover { background: var(--bg); }
 
 .city-suggestions {
   position: absolute;
@@ -720,7 +763,7 @@
 }
 
 .city-suggestion-item:hover,
-.city-suggestion-item.selected { background: var(--bg-primary); }
+.city-suggestion-item.selected { background: var(--bg); }
 
 .city-suggestion-icon {
   color: var(--text-placeholder);
@@ -728,3 +771,337 @@
 }
 
 .city-suggestion-item span { flex: 1; }
+
+/* ── Form Wrapper & Columns ── */
+.cr-form-wrapper {
+  flex: 1;
+  padding: 20px 20px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.cr-form-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cr-form-right {
+  display: none;
+}
+
+.cr-submit-btn--mobile {
+  display: flex;
+}
+
+.cr-submit-btn--desktop {
+  display: none;
+}
+
+.cr-waypoints-mobile-only {
+  display: flex;
+}
+
+/* ────────────────────────────────────────────────────────────────── */
+/* DESKTOP MEDIA QUERIES - min-width: 1024px                         */
+/* ────────────────────────────────────────────────────────────────── */
+
+@media (min-width: 1024px) {
+  .cr-page {
+    justify-content: flex-start;
+    background: var(--bg);
+  }
+
+  /* ── Desktop Sidebar ── */
+  .cr-desktop-sidebar {
+    display: flex;
+    flex-direction: column;
+    width: 240px;
+    height: 100vh;
+    background: linear-gradient(135deg, #1f5133 0%, #1f5133 100%);
+    padding: 20px 0;
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 100;
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+    overflow-y: auto;
+  }
+
+  .cr-sidebar-profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    margin-bottom: 24px;
+  }
+
+  .cr-profile-avatar {
+    width: 48px;
+    height: 48px;
+    border: 2px solid rgba(13, 242, 89, 0.5);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0DF259;
+  }
+
+  .cr-profile-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    text-align: center;
+  }
+
+  .cr-profile-email {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.7);
+    text-align: center;
+  }
+
+  .cr-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    padding: 0 12px;
+  }
+
+  .cr-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: rgba(255, 255, 255, 0.7);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .cr-nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  .cr-nav-item--active {
+    background: rgba(13, 242, 89, 0.15);
+    color: #0DF259;
+  }
+
+  .cr-sidebar-footer {
+    padding: 16px 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .cr-support-box {
+    background: rgba(13, 242, 89, 0.1);
+    border: 1px solid rgba(13, 242, 89, 0.3);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .cr-support-label {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.6);
+    margin-bottom: 4px;
+  }
+
+  .cr-support-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0DF259;
+    margin-bottom: 8px;
+  }
+
+  .cr-contact-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: rgba(13, 242, 89, 0.2);
+    border: 1px solid rgba(13, 242, 89, 0.4);
+    border-radius: 8px;
+    color: #0DF259;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .cr-contact-btn:hover {
+    background: rgba(13, 242, 89, 0.3);
+  }
+
+  /* ── Card Layout ── */
+  .cr-card {
+    width: 100%;
+    max-width: none;
+    min-height: 100vh;
+    margin-left: 240px;
+    border-radius: 0;
+    animation: none;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    box-shadow: none;
+  }
+
+  /* ── Header ── */
+  .cr-header {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .cr-title {
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  /* ── Form Wrapper ── */
+  .cr-form-wrapper {
+    flex: 1;
+    padding: 32px 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    overflow-y: auto;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .cr-form-left {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .cr-form-right {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 24px;
+    height: fit-content;
+    position: sticky;
+    top: 96px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  /* ── Submit Button Desktop ── */
+  .cr-submit-btn--mobile {
+    display: none;
+  }
+
+  .cr-submit-btn--desktop {
+    display: flex;
+  }
+
+  /* ── Hide mobile waypoints section on desktop ── */
+  .cr-waypoints-mobile-only {
+    display: none !important;
+  }
+
+  /* ── Section Styling ── */
+  .cr-section-label {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+
+  .cr-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cr-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .cr-card input,
+  .cr-card select {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  .cr-textarea {
+    font-size: 14px;
+    padding: 12px 14px;
+  }
+
+  /* ── Stops Section ── */
+  .cr-stops-header {
+    margin-bottom: 12px;
+  }
+
+  .cr-stops-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .cr-stop-card {
+    margin-bottom: 12px;
+    padding: 14px;
+  }
+
+  .cr-add-stop-btn {
+    padding: 14px 16px;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+
+  .cr-submit-btn {
+    padding: 16px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 12px;
+  }
+
+  /* ── Responsive adjustments for larger screens ── */
+  @media (min-width: 1280px) {
+    .cr-form-wrapper {
+      gap: 40px;
+    }
+
+    .cr-form-right {
+      position: sticky;
+      top: 100px;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .cr-form-wrapper {
+      max-width: 1600px;
+    }
+
+    .cr-form-right {
+      padding: 28px;
+    }
+  }
+}

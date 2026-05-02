@@ -14,6 +14,13 @@ import {
   Search,
   X,
   Users,
+  LayoutGrid,
+  Package,
+  Navigation2,
+  MessageSquare,
+  Wrench,
+  CreditCard,
+  Settings,
 } from "lucide-react";
 import { createRoute } from "./services/routeService";
 import { getVehicles } from "./services/profileService";
@@ -334,6 +341,61 @@ export default function CreateRoute() {
 
   return (
     <div className="cr-page">
+      {/* Desktop Sidebar - Hidden on Mobile */}
+      <div className="cr-desktop-sidebar">
+        <div className="cr-sidebar-profile">
+          <div className="cr-profile-avatar">BS</div>
+          <h3 className="cr-profile-name">Bouanani Sohaib</h3>
+          <p className="cr-profile-email">s.bouanani@gmail.com</p>
+        </div>
+
+        <nav className="cr-sidebar-nav">
+          <button className="cr-nav-item" onClick={() => navigate("/dashboard")}>
+            <LayoutGrid size={18} />
+            <span>Dashboard</span>
+          </button>
+          <button className="cr-nav-item" onClick={() => navigate("/shipments")}>
+            <Package size={18} />
+            <span>Shipments</span>
+          </button>
+          <button className="cr-nav-item cr-nav-item--active" onClick={() => navigate("/routes")}>
+            <Navigation2 size={18} />
+            <span>Routes</span>
+          </button>
+          <button className="cr-nav-item" onClick={() => navigate("/vehicles")}>
+            <Navigation2 size={18} />
+            <span>Vehicles</span>
+          </button>
+          <button className="cr-nav-item" onClick={() => navigate("/chat")}>
+            <MessageSquare size={18} />
+            <span>Chat</span>
+          </button>
+          <button className="cr-nav-item" onClick={() => navigate("/toolbox")}>
+            <Wrench size={18} />
+            <span>Toolbox</span>
+          </button>
+          <button className="cr-nav-item" onClick={() => navigate("/subscription")}>
+            <CreditCard size={18} />
+            <span>Subscription</span>
+          </button>
+          <button className="cr-nav-item" onClick={() => navigate("/settings")}>
+            <Settings size={18} />
+            <span>Settings</span>
+          </button>
+        </nav>
+
+        <div className="cr-sidebar-footer">
+          <div className="cr-support-box">
+            <p className="cr-support-label">Need help?</p>
+            <p className="cr-support-title">Support 24/7</p>
+            <button className="cr-contact-btn">
+              <MessageSquare size={14} />
+              Contact
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="cr-card">
         <div className="cr-header">
           <button className="cr-back" onClick={() => navigate(-1)} type="button">
@@ -354,165 +416,165 @@ export default function CreateRoute() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="cr-section-label">
-            <span className="cr-dot" />
-            Route Information
-          </div>
-
-          <div className="cr-field">
-            <label className="cr-label" htmlFor="routeName">Route Name</label>
-            <input
-              id="routeName"
-              type="text"
-              placeholder="e.g. Daily North Supply"
-              value={form.routeName}
-              onChange={handleChange("routeName")}
-            />
-          </div>
-
-          <div className="cr-field">
-            <label className="cr-label" htmlFor="vehicle">Vehicle</label>
-            <div className="cr-select-wrapper">
-              <select
-                id="vehicle"
-                value={form.vehicle}
-                onChange={handleChange("vehicle")}
-                disabled={vehiclesLoading || vehicles.length === 0}
-              >
-                {vehiclesLoading ? (
-                  <option value="">Loading vehicles...</option>
-                ) : vehicles.length === 0 ? (
-                  <option value="">You don't have any vehicles, add one please</option>
-                ) : (
-                  <>
-                    <option value="" disabled>Select vehicle</option>
-                    {vehicles.map((vehicle) => (
-                      <option key={vehicle.value} value={vehicle.value}>
-                        {vehicle.label}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
-              <ChevronDown size={16} className="cr-select-arrow" />
+        <form onSubmit={handleSubmit} noValidate className="cr-form-wrapper">
+          <div className="cr-form-left">
+            <div className="cr-section-label">
+              <span className="cr-dot" />
+              Route Information
             </div>
-          </div>
 
-          <div className="cr-field">
-            <label className="cr-label" htmlFor="description">
-              <FileText size={13} style={{ marginRight: 6, verticalAlign: "middle" }} />
-              Description
-            </label>
-            <textarea
-              id="description"
-              className="cr-textarea"
-              placeholder="Describe this route, special instructions, notes..."
-              value={form.description}
-              onChange={handleChange("description")}
-              rows={3}
-            />
-          </div>
-
-          <div className="cr-field">
-            <label className="cr-label" htmlFor="cr-photos">Photos</label>
-            <label className="cr-upload-box" htmlFor="cr-photos">
-              <span className="cr-upload-main">Upload photos</span>
-            </label>
-            <input
-              id="cr-photos"
-              className="cr-file-input"
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={handlePhotosChange}
-            />
-            {photos.length > 0 && (
-              <p className="cr-upload-selected">{photos.length} photo(s) selected</p>
-            )}
-          </div>
-
-          <div className="cr-section-label">
-            <span className="cr-dot" />
-            Locations
-          </div>
-
-          <div className="cr-field">
-            <label className="cr-label">Post Type</label>
-            <div className="cr-segmented">
-              <button
-                type="button"
-                className={`cr-segment-btn ${form.postType === "originDestination" ? "active" : ""}`}
-                onClick={() => setForm((prev) => ({ ...prev, postType: "originDestination" }))}
-              >
-                Origin / Destination
-              </button>
-              <button
-                type="button"
-                className={`cr-segment-btn ${form.postType === "region" ? "active" : ""}`}
-                onClick={() => setForm((prev) => ({ ...prev, postType: "region" }))}
-              >
-                Region
-              </button>
-            </div>
-          </div>
-
-          <div className="cr-field">
-            <label className="cr-label">Date Type</label>
-            <div className="cr-segmented">
-              <button
-                type="button"
-                className={`cr-segment-btn ${form.dateMode === "day" ? "active" : ""}`}
-                onClick={() => setForm((prev) => ({ ...prev, dateMode: "day" }))}
-              >
-                Day
-              </button>
-              <button
-                type="button"
-                className={`cr-segment-btn ${form.dateMode === "interval" ? "active" : ""}`}
-                onClick={() => setForm((prev) => ({ ...prev, dateMode: "interval" }))}
-              >
-                Interval
-              </button>
-            </div>
-          </div>
-
-          {form.dateMode === "day" ? (
             <div className="cr-field">
-              <label className="cr-label" htmlFor="dayDate">Date</label>
+              <label className="cr-label" htmlFor="routeName">Route Name</label>
               <input
-                id="dayDate"
-                type="date"
-                value={form.dayDate}
-                onChange={handleChange("dayDate")}
+                id="routeName"
+                type="text"
+                placeholder="e.g. Daily North Supply"
+                value={form.routeName}
+                onChange={handleChange("routeName")}
               />
             </div>
-          ) : (
-            <div className="cr-field cr-date-grid">
-              <div>
-                <label className="cr-label" htmlFor="intervalStart">Start Date</label>
-                <input
-                  id="intervalStart"
-                  type="date"
-                  value={form.intervalStart}
-                  onChange={handleChange("intervalStart")}
-                />
-              </div>
-              <div>
-                <label className="cr-label" htmlFor="intervalEnd">End Date</label>
-                <input
-                  id="intervalEnd"
-                  type="date"
-                  value={form.intervalEnd}
-                  onChange={handleChange("intervalEnd")}
-                />
+
+            <div className="cr-field">
+              <label className="cr-label" htmlFor="vehicle">Vehicle</label>
+              <div className="cr-select-wrapper">
+                <select
+                  id="vehicle"
+                  value={form.vehicle}
+                  onChange={handleChange("vehicle")}
+                  disabled={vehiclesLoading || vehicles.length === 0}
+                >
+                  {vehiclesLoading ? (
+                    <option value="">Loading vehicles...</option>
+                  ) : vehicles.length === 0 ? (
+                    <option value="">You don't have any vehicles, add one please</option>
+                  ) : (
+                    <>
+                      <option value="" disabled>Select vehicle</option>
+                      {vehicles.map((vehicle) => (
+                        <option key={vehicle.value} value={vehicle.value}>
+                          {vehicle.label}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </select>
+                <ChevronDown size={16} className="cr-select-arrow" />
               </div>
             </div>
-          )}
 
-          {form.postType === "originDestination" ? (
-            <>
+            <div className="cr-field">
+              <label className="cr-label" htmlFor="description">
+                <FileText size={13} style={{ marginRight: 6, verticalAlign: "middle" }} />
+                Description
+              </label>
+              <textarea
+                id="description"
+                className="cr-textarea"
+                placeholder="Describe this route, special instructions, notes..."
+                value={form.description}
+                onChange={handleChange("description")}
+                rows={3}
+              />
+            </div>
+
+            <div className="cr-field">
+              <label className="cr-label" htmlFor="cr-photos">Photos</label>
+              <label className="cr-upload-box" htmlFor="cr-photos">
+                <span className="cr-upload-main">Upload photos</span>
+              </label>
+              <input
+                id="cr-photos"
+                className="cr-file-input"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handlePhotosChange}
+              />
+              {photos.length > 0 && (
+                <p className="cr-upload-selected">{photos.length} photo(s) selected</p>
+              )}
+            </div>
+
+            <div className="cr-section-label">
+              <span className="cr-dot" />
+              Locations
+            </div>
+
+            <div className="cr-field">
+              <label className="cr-label">Post Type</label>
+              <div className="cr-segmented">
+                <button
+                  type="button"
+                  className={`cr-segment-btn ${form.postType === "originDestination" ? "active" : ""}`}
+                  onClick={() => setForm((prev) => ({ ...prev, postType: "originDestination" }))}
+                >
+                  Origin / Destination
+                </button>
+                <button
+                  type="button"
+                  className={`cr-segment-btn ${form.postType === "region" ? "active" : ""}`}
+                  onClick={() => setForm((prev) => ({ ...prev, postType: "region" }))}
+                >
+                  Region
+                </button>
+              </div>
+            </div>
+
+            <div className="cr-field">
+              <label className="cr-label">Date Type</label>
+              <div className="cr-segmented">
+                <button
+                  type="button"
+                  className={`cr-segment-btn ${form.dateMode === "day" ? "active" : ""}`}
+                  onClick={() => setForm((prev) => ({ ...prev, dateMode: "day" }))}
+                >
+                  Day
+                </button>
+                <button
+                  type="button"
+                  className={`cr-segment-btn ${form.dateMode === "interval" ? "active" : ""}`}
+                  onClick={() => setForm((prev) => ({ ...prev, dateMode: "interval" }))}
+                >
+                  Interval
+                </button>
+              </div>
+            </div>
+
+            {form.dateMode === "day" ? (
               <div className="cr-field">
+                <label className="cr-label" htmlFor="dayDate">Date</label>
+                <input
+                  id="dayDate"
+                  type="date"
+                  value={form.dayDate}
+                  onChange={handleChange("dayDate")}
+                />
+              </div>
+            ) : (
+              <div className="cr-field cr-date-grid">
+                <div>
+                  <label className="cr-label" htmlFor="intervalStart">Start Date</label>
+                  <input
+                    id="intervalStart"
+                    type="date"
+                    value={form.intervalStart}
+                    onChange={handleChange("intervalStart")}
+                  />
+                </div>
+                <div>
+                  <label className="cr-label" htmlFor="intervalEnd">End Date</label>
+                  <input
+                    id="intervalEnd"
+                    type="date"
+                    value={form.intervalEnd}
+                    onChange={handleChange("intervalEnd")}
+                  />
+                </div>
+              </div>
+            )}
+
+            {form.postType === "originDestination" ? (
+              <div className="cr-field cr-waypoints-mobile-only">
                 <div className="cr-stops-header">
                   <label className="cr-label cr-stops-title">WAYPOINTS &amp; STOPS</label>
                   <button
@@ -584,28 +646,111 @@ export default function CreateRoute() {
                   Add Stop
                 </button>
               </div>
-            </>
-          ) : (
-            <div className="cr-field">
-              <label className="cr-label">REGION</label>
-              <div className="cr-location-input-box">
-                <CityAutocomplete
-                  value={form.region}
-                  onChange={handleChange("region")}
-                  placeholder="Enter region"
-                  icon={MapPin}
-                  iconColor="gray"
-                />
+            ) : (
+              <div className="cr-field">
+                <label className="cr-label">REGION</label>
+                <div className="cr-location-input-box">
+                  <CityAutocomplete
+                    value={form.region}
+                    onChange={handleChange("region")}
+                    placeholder="Enter region"
+                    icon={MapPin}
+                    iconColor="gray"
+                  />
+                </div>
+              </div>
+            )}
+
+            {success && <div className="cr-msg-success">Route posted! Redirecting...</div>}
+
+            <button className="cr-submit-btn cr-submit-btn--mobile" type="submit" disabled={loading}>
+              {loading ? "Posting..." : "Post Route"}
+              {!loading && <Send size={16} />}
+            </button>
+          </div>
+
+          {/* Desktop Right Column */}
+          {form.postType === "originDestination" && (
+            <div className="cr-form-right">
+              <div className="cr-field">
+                <div className="cr-stops-header">
+                  <label className="cr-label cr-stops-title">WAYPOINTS &amp; STOPS</label>
+                  <button
+                    type="button"
+                    className="cr-stops-clear"
+                    onClick={clearWaypoints}
+                    disabled={form.waypoints.length === 0}
+                  >
+                    Clear All
+                  </button>
+                </div>
+
+                <div className="cr-stop-card cr-stop-card--start">
+                  <div className="cr-stop-drag" aria-hidden="true"><GripVertical size={16} /></div>
+                  <div className="cr-stop-main">
+                    <span className="cr-stop-tag cr-stop-tag--start">Start</span>
+                    <CityAutocomplete
+                      value={form.startLocation}
+                      onChange={handleChange("startLocation")}
+                      placeholder="Enter departure city"
+                      icon={Navigation}
+                      iconColor="green"
+                    />
+                  </div>
+                  <Navigation size={18} className="cr-stop-end-icon" />
+                </div>
+
+                {form.waypoints.map((stop, index) => (
+                  <div className="cr-stop-card" key={`waypoint-desktop-${index}`}>
+                    <div className="cr-stop-drag" aria-hidden="true"><GripVertical size={16} /></div>
+                    <div className="cr-stop-main">
+                      <span className="cr-stop-tag cr-stop-tag--waypoint">Stop {index + 1}</span>
+                      <CityAutocomplete
+                        value={stop}
+                        onChange={(e) => updateWaypoint(index, e.target.value)}
+                        placeholder="Enter a stop"
+                        icon={MapPin}
+                        iconColor="gray"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="cr-stop-remove"
+                      aria-label={`Remove stop ${index + 1}`}
+                      onClick={() => removeWaypoint(index)}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                ))}
+
+                <div className="cr-stop-card cr-stop-card--destination">
+                  <div className="cr-stop-drag" aria-hidden="true"><GripVertical size={16} /></div>
+                  <div className="cr-stop-main">
+                    <span className="cr-stop-tag cr-stop-tag--destination">Destination</span>
+                    <CityAutocomplete
+                      value={form.endLocation}
+                      onChange={handleChange("endLocation")}
+                      placeholder="Enter destination city"
+                      icon={MapPin}
+                      iconColor="gray"
+                    />
+                  </div>
+                  <MapPin size={18} className="cr-stop-end-icon" />
+                </div>
+
+                <button type="button" className="cr-add-stop-btn" onClick={addWaypoint}>
+                  <Plus size={18} />
+                  Add Stop
+                </button>
+
+                <button className="cr-submit-btn cr-submit-btn--desktop" type="submit" disabled={loading}>
+                  {loading ? "Posting..." : "Post Route"}
+                  {!loading && <Send size={16} />}
+                </button>
               </div>
             </div>
           )}
-
-          {success && <div className="cr-msg-success">Route posted! Redirecting...</div>}
-
-          <button className="cr-submit-btn" type="submit" disabled={loading}>
-            {loading ? "Posting..." : "Post Route"}
-            {!loading && <Send size={16} />}
-          </button>
         </form>
       </div>
 

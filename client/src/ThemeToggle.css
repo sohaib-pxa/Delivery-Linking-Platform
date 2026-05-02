@@ -1,4 +1,3 @@
-
 .theme-toggle-btn {
   width: 36px;
   height: 36px;
@@ -29,4 +28,16 @@
 
 .theme-toggle-btn:hover svg {
   transform: rotate(45deg);
+}
+
+/* Desktop: force same round "croissant" button */
+@media (min-width: 1024px) {
+  .theme-toggle-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    background: var(--button-secondary-bg);
+    border: 1px solid var(--border-color);
+    box-shadow: none;
+  }
 }
