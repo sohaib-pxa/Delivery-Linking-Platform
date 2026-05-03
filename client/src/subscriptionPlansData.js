@@ -1,7 +1,7 @@
 export const SUBSCRIPTION_PLANS = [
   {
     name: "Free",
-    tier: "Free",
+    tier: "FREE",
     subtitle: "PERSONAL USE",
     price: "0DA",
     priceSub: null,
@@ -26,7 +26,7 @@ export const SUBSCRIPTION_PLANS = [
   },
   {
     name: "Individual",
-    tier: "Individual",
+    tier: "INDIVIDUAL",
     subtitle: "REGULAR SHIPPERS",
     price: "3000DA",
     priceSub: null,
@@ -51,7 +51,7 @@ export const SUBSCRIPTION_PLANS = [
   },
   {
     name: "Business",
-    tier: "Business",
+    tier: "BUSINESS",
     subtitle: "LOGISTICS MODELS",
     price: "10000DA",
     priceSub: null,

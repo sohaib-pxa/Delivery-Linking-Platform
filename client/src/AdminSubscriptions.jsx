@@ -270,6 +270,19 @@ export default function AdminSubscriptions({ onBack, onNavigate }) {
                           <span className="as-enddate">Requested: {formatDate(req.createdAt)}</span>
                           {req.reviewedAt && <span className="as-enddate">Reviewed: {formatDate(req.reviewedAt)}</span>}
                         </div>
+                        {req.attachment && (
+                          <div className="as-attachment-row">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+                            <a
+                              href={`${process.env.REACT_APP_API_URL || "http://localhost:4000/api"}`.replace(/\/api\/?$/, '') + req.attachment}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="as-attachment-link"
+                            >
+                              {req.attachment.split('/').pop()}
+                            </a>
+                          </div>
+                        )}
                       </div>
                       {req.status === "PENDING" && (
                         <div className="as-actions">

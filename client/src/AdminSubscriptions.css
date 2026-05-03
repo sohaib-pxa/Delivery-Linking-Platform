@@ -437,3 +437,27 @@
 .as-btn-accept:hover {
   background: rgba(34, 197, 94, 0.1) !important;
 }
+
+/* ── Attachment row ── */
+.as-attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.as-attachment-link {
+  color: #22c55e;
+  font-weight: 600;
+  text-decoration: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-attachment-link:hover {
+  text-decoration: underline;
+}

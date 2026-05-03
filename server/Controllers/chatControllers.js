@@ -196,6 +196,33 @@ const addContact = async (req, res, next) => {
                 },
             },
         });
+        await tx.contact.create({
+            data: {
+                user: contactId,
+                contactOf: currentUserId
+            },
+            include: {
+                contactRel: {
+                    select: {
+                        id: true,
+                        profile_Photo: true,
+                        type: true,
+                        individual: {
+                            select: {
+                                full_Name: true,
+                                location: true,
+                            },
+                        },
+                        business: {
+                            select: {
+                                business_Name: true,
+                                locations: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
 
         await tx.subscription.update({
             where: { user_ID: currentUserId },

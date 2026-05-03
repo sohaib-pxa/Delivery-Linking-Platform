@@ -17,6 +17,8 @@ const SubscriptionPlans = ({ onNavigate }) => {
   const [actionLoadingTier, setActionLoadingTier] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [attachmentFile, setAttachmentFile] = useState(null);
+  const attachmentRef = React.useRef(null);
 
   const plans = useMemo(() => SUBSCRIPTION_PLANS, []);
 
@@ -65,8 +67,9 @@ const SubscriptionPlans = ({ onNavigate }) => {
     try {
       if (!mySub) {
         // Send a request to admin instead of creating directly
-        const request = await createSubscriptionRequest(plan.tier);
+        const request = await createSubscriptionRequest(plan.tier, attachmentFile || undefined);
         setMyRequest(request);
+        setAttachmentFile(null);
         toastSuccess('Request sent', { description: 'Your subscription request has been sent to the admin for approval.' });
       } else {
         const updated = await updateSubscription(mySub.sub_ID, {
@@ -173,6 +176,50 @@ const SubscriptionPlans = ({ onNavigate }) => {
               </div>
             )}
           </div>
+
+          {!mySub && myRequest?.status !== 'PENDING' && (
+            <div className="sp-attachment-section">
+              <p className="sp-attachment-label">Attach a document (optional)</p>
+              <p className="sp-attachment-hint">Photo or PDF, max 5 MB — the admin will review it.</p>
+              <input
+                type="file"
+                ref={attachmentRef}
+                accept="image/*,.pdf"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  if (f.size > 5 * 1024 * 1024) {
+                    toastError('File must be under 5 MB');
+                    e.target.value = '';
+                    return;
+                  }
+                  setAttachmentFile(f);
+                }}
+              />
+              <div className="sp-attachment-row">
+                <button
+                  type="button"
+                  className="sp-attachment-btn"
+                  onClick={() => attachmentRef.current?.click()}
+                >
+                  Choose File
+                </button>
+                {attachmentFile && (
+                  <span className="sp-attachment-name">
+                    {attachmentFile.name}
+                    <button
+                      type="button"
+                      className="sp-attachment-remove"
+                      onClick={() => setAttachmentFile(null)}
+                    >
+                      ✕
+                    </button>
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="plans-list">
             {plans.map((plan, index) => (

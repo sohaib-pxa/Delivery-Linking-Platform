@@ -7,8 +7,8 @@ const createRequest = async (req, res, next) => {
     const userId = req.user.id;
     const { tier } = req.body;
 
-    if (!tier || !['INDIVIDUAL', 'BUSINESS'].includes(tier)) {
-        throw new AppError('Invalid tier. Must be INDIVIDUAL or BUSINESS.', StatusCodes.BAD_REQUEST, 'INVALID_TIER');
+    if (!tier || !['INDIVIDUAL', 'BUSINESS', 'FREE'].includes(tier)) {
+        throw new AppError('Invalid tier. Must be INDIVIDUAL, BUSINESS, or FREE.', StatusCodes.BAD_REQUEST, 'INVALID_TIER');
     }
 
     // Check if user already has an active subscription
@@ -27,11 +27,24 @@ const createRequest = async (req, res, next) => {
         throw new AppError('You already have a pending subscription request.', StatusCodes.CONFLICT, 'REQUEST_EXISTS');
     }
 
+    // Resolve attachment path if a file was uploaded
+    let attachment = null;
+    if (req.file) {
+        const path = require('path');
+        const normalizedPath = req.file.path.split(path.sep).join('/');
+        const uploadsIndex = normalizedPath.lastIndexOf('/uploads/');
+        attachment = uploadsIndex >= 0
+            ? normalizedPath.slice(uploadsIndex + 1)
+            : `uploads/${req.file.filename}`;
+        attachment = `/${attachment}`;
+    }
+
     const request = await prisma.subscriptionRequest.create({
         data: {
             user_ID: userId,
             tier,
             status: 'PENDING',
+            attachment,
         },
     });
 

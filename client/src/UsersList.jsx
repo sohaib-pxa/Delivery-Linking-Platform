@@ -63,6 +63,9 @@ const mapUser = (user) => {
 // ── Context Menu ──────────────────────────────────────────────
 function ContextMenu({ user, onClose, onAction }) {
   const menuRef = useRef(null);
+  const normalizedStatus = normalizeStatus(user?.status);
+  const showActivate = normalizedStatus !== "active";
+  const showSuspend = normalizedStatus !== "suspended";
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -79,14 +82,18 @@ function ContextMenu({ user, onClose, onAction }) {
 
   return (
     <div className="ctx-menu open" ref={menuRef}>
-      <button className="ctx-menu-item" type="button" onClick={() => handleAction("active")}>
-        <CheckCircle size={16} color="#09c247" />
-        Activate
-      </button>
-      <button className="ctx-menu-item" type="button" onClick={() => handleAction("suspend")}>
-        <PauseCircle size={16} color="#f59e0b" />
-        Suspend
-      </button>
+      {showActivate && (
+        <button className="ctx-menu-item" type="button" onClick={() => handleAction("active")}>
+          <CheckCircle size={16} color="#09c247" />
+          Activate
+        </button>
+      )}
+      {showSuspend && (
+        <button className="ctx-menu-item" type="button" onClick={() => handleAction("suspend")}>
+          <PauseCircle size={16} color="#f59e0b" />
+          Suspend
+        </button>
+      )}
       <button className="ctx-menu-item" type="button" onClick={() => handleAction("subscriptionHistory")}>
         <Clock3 size={16} color="#2563eb" />
         Subscription History

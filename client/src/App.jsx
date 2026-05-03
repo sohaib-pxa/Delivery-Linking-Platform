@@ -285,6 +285,7 @@ export default function App() {
     loading: true,
     hasProfile: true,
     isVerified: true,
+    isSuspended: false,
     type: "INDIVIDUAL",
   });
   const [resetToken,                    setResetToken]                    = useState("");
@@ -292,6 +293,17 @@ export default function App() {
   const [resetPasswordBackScreen,       setResetPasswordBackScreen]       = useState("login");
   const [notificationsBackScreen,       setNotificationsBackScreen]       = useState("dashboard");
   const [hasUnreadNotifications,        setHasUnreadNotifications]        = useState(false);
+
+  // ── Suspended action banner ──────────────────────────────────────────────────
+  const [suspendedBanner, setSuspendedBanner] = useState(null); // { message }
+
+  useEffect(() => {
+    const handler = (e) => {
+      setSuspendedBanner({ message: e.detail?.message || "You're suspended. Contact admin to review your state." });
+    };
+    window.addEventListener('user-suspended', handler);
+    return () => window.removeEventListener('user-suspended', handler);
+  }, []);
 
   // ── OAuth token from URL ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -494,7 +506,7 @@ export default function App() {
           setDisplayName(fallback);
           setUserRole(fallbackRole);
           setCurrentUserId(getStoredUserId());
-          setAccountState({ loading: false, hasProfile: true, isVerified: true, type: "INDIVIDUAL" });
+          setAccountState({ loading: false, hasProfile: true, isVerified: true, isSuspended: false, type: "INDIVIDUAL" });
         }
         return;
       }
@@ -519,6 +531,7 @@ export default function App() {
           loading:    false,
           hasProfile: Boolean(profile?.hasProfile),
           isVerified: Boolean(profile?.isVerified),
+          isSuspended: String(profile?.status || '').toUpperCase() === 'SUSPENDED',
           type:       String(profile?.type || "INDIVIDUAL").toUpperCase(),
         });
       } catch {
@@ -711,6 +724,14 @@ export default function App() {
             <div className="app-auth-guard-screen">
               <div className="app-auth-guard-card" role="status" aria-live="polite">
                 <p className="app-auth-guard-title">Checking account setup...</p>
+              </div>
+            </div>
+          ) : accountState.isSuspended ? (
+            <div className="app-auth-guard-screen">
+              <div className="app-auth-guard-card" role="alert" aria-live="polite">
+                <div className="app-auth-guard-icon" aria-hidden="true" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444' }}>!</div>
+                <p className="app-auth-guard-title">You're suspended. Contact admin to review your state.</p>
+                <button type="button" className="app-auth-guard-btn" onClick={() => goTo("login")}>Logout</button>
               </div>
             </div>
           ) : (!accountState.hasProfile || !accountState.isVerified) ? (
@@ -929,6 +950,19 @@ export default function App() {
         )}
 
       </div>
+
+      {/* ── Suspended action banner ── */}
+      {suspendedBanner && (
+        <div className="suspended-overlay" role="alertdialog" aria-modal="true">
+          <div className="suspended-card">
+            <div className="suspended-icon">!</div>
+            <p className="suspended-msg">{suspendedBanner.message}</p>
+            <button className="suspended-close-btn" type="button" onClick={() => setSuspendedBanner(null)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
     </ThemeProvider>
   );
 }

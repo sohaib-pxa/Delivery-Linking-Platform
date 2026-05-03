@@ -227,41 +227,6 @@ export default function Dashboard({
           </div>
 
           <div className="db-header-icons">
-            {/* Chat button with unread badge */}
-            <button
-              className="db-icon-btn db-chat"
-              onClick={handleChatClick}
-              title="Open chat"
-              style={{ position: "relative" }}
-            >
-              <ChatIcon />
-              {unreadMessages > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "-6px",
-                    right: "-6px",
-                    minWidth: "18px",
-                    height: "18px",
-                    padding: "0 4px",
-                    borderRadius: "9px",
-                    background: "#ef4444",
-                    color: "#fff",
-                    fontSize: "10px",
-                    fontWeight: "600",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    lineHeight: 1,
-                    border: "2px solid var(--db-bg, #fff)",
-                    pointerEvents: "none",
-                  }}
-                >
-                  {badgeLabel}
-                </span>
-              )}
-            </button>
-
             {/* Notifications */}
             <button
               className="db-icon-btn db-bell"
@@ -387,6 +352,19 @@ export default function Dashboard({
           >
             <TruckIcon active={activeTab === "shipments"} />
             <span>SHIPMENTS</span>
+          </button>
+
+          <button
+            className="db-nav-chat"
+            onClick={handleChatClick}
+            aria-label={unreadMessages > 0 ? `Messages, ${badgeLabel} unread` : "Messages"}
+            title="Open chat"
+            type="button"
+          >
+            <ChatIcon />
+            {unreadMessages > 0 && (
+              <span className="db-nav-chat-badge">{badgeLabel}</span>
+            )}
           </button>
 
           <button

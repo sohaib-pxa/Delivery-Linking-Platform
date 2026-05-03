@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { io } from "socket.io-client";
 import ThemeToggle from "./ThemeToggle";
+import { toastError } from "./services/toastService";
 import "./Chat.css";
 
 // ─── API base URL ─────────────────────────────────────────────────────────────
@@ -71,6 +72,26 @@ const apiUploadImage = async (file) => {
   }
   const data = await res.json();
   return data.data.path; // Returns /uploads/filename.ext
+};
+
+// Upload file (PDF) to server and return the URL
+const apiUploadFile = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${BASE_URL}/uploads/file`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${getToken()}`,
+    },
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to upload file");
+  }
+  const data = await res.json();
+  return data.data.path;
 };
 
 // ─── Normalize API contact → flat conv shape ─────────────────────────────────
@@ -465,7 +486,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
       fromUser: currentUserId,
       toUser: receiverId,
       msg: text || null,
-      image: previewFile?.type === "image" ? previewFile.url : null,
+      image: previewFile ? previewFile.url : null,
       createdAt: new Date().toISOString(),
       _localTime: time,
       _localFile: previewFile,
@@ -477,10 +498,12 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
     setPreviewFile(null);
 
     try {
-      // Upload image if present
+      // Upload image or file if present
       let imageUrl = null;
       if (previewFile?.type === "image" && previewFile.file) {
         imageUrl = await apiUploadImage(previewFile.file);
+      } else if (previewFile?.type === "file" && previewFile.file) {
+        imageUrl = await apiUploadFile(previewFile.file);
       }
 
       // Send message via API
@@ -559,8 +582,19 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
     const isImage = file.type.startsWith("image/");
+    const isPdf = file.type === "application/pdf";
+    if (!isImage && !isPdf) {
+      toastError("Only images and PDFs are allowed");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toastError("File must be under 5 MB");
+      e.target.value = "";
+      return;
+    }
+    const url = URL.createObjectURL(file);
     setPreviewFile({ url, name: file.name, type: isImage ? "image" : "file", file });
     e.target.value = "";
   };
@@ -581,8 +615,23 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
   };
 
   const getMsgText = (msg) => msg.msg ?? msg.text ?? null;
-  const getMsgImage = (msg) => msg.image ?? msg._localFile?.url ?? null;
-  const getMsgImageType = (msg) => (msg._localFile?.type === "file" ? "file" : "image");
+  const getMsgImage = (msg) => {
+    const raw = msg.image ?? msg._localFile?.url ?? null;
+    if (!raw) return null;
+    // Local blob URLs are already absolute
+    if (raw.startsWith('blob:') || raw.startsWith('data:') || raw.startsWith('http')) return raw;
+    // Server-relative paths need the base URL
+    const normalized = raw.startsWith('/') ? raw : `/${raw}`;
+    return `${SOCKET_URL}${normalized}`;
+  };
+  const getMsgImageType = (msg) => {
+    if (msg._localFile?.type === 'file') return 'file';
+    // Detect PDF from server-stored image path
+    const img = msg.image ?? '';
+    if (img.toLowerCase().endsWith('.pdf')) return 'file';
+    return 'image';
+  };
+  const getMsgFileName = (msg) => msg._localFile?.name ?? (msg.image?.split('/').pop() ?? 'File');
 
   const filteredContacts = contacts.filter((c) =>
     (c.name || "").toLowerCase().includes(searchQuery.toLowerCase())
@@ -683,9 +732,9 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                             onClick={() => window.open(imgUrl, "_blank")}
                           />
                         ) : (
-                          <div className="ch-file-row">
+                          <div className="ch-file-row" onClick={() => window.open(imgUrl, "_blank")} style={{ cursor: "pointer" }}>
                             <span className="ch-file-icon"><FileIcon /></span>
-                            <span className="ch-file-name">{msg._localFile?.name ?? "File"}</span>
+                            <span className="ch-file-name">{getMsgFileName(msg)}</span>
                           </div>
                         )}
                         {text && <p className="ch-file-caption">{text}</p>}
@@ -728,7 +777,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
           {/* Input bar */}
           <div className="ch-input-bar">
             <input type="file" ref={fileInputRef} style={{ display: "none" }}
-              accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,image/*"
+              accept="image/*,.pdf"
               onChange={handleFileChange} />
             <input type="file" ref={imgInputRef} style={{ display: "none" }}
               accept="image/*"

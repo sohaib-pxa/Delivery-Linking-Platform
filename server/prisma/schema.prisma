@@ -207,6 +207,7 @@ model SubscriptionRequest {
   user        User      @relation(fields: [user_ID], references: [id])
   tier        SubscriptionTier
   status      String    @default("PENDING")
+  attachment  String?
   createdAt   DateTime  @default(now())
   reviewedAt  DateTime?
 

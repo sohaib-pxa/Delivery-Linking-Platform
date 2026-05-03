@@ -1,6 +1,22 @@
 import API_URL, { getAuthHeaders, requestJson } from "./http";
 
-export const createSubscriptionRequest = async (tier) => {
+export const createSubscriptionRequest = async (tier, attachmentFile = null) => {
+  const token = localStorage.getItem("token");
+  if (attachmentFile) {
+    const formData = new FormData();
+    formData.append("tier", tier);
+    formData.append("attachment", attachmentFile);
+    const res = await fetch(`${API_URL}/subscription-requests`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw { message: err.message || "Failed to create subscription request", status: res.status };
+    }
+    return res.json();
+  }
   return requestJson(
     `${API_URL}/subscription-requests`,
     {
