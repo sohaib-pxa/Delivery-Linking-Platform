@@ -5,6 +5,7 @@ const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
+const { checkRemainingShipments } = require('../Middlewares/checkSubscriptions');
 const {
     listShipments,
     listMyShipments,
@@ -20,6 +21,7 @@ router.post(
     '/',
     checkToken,
     requireProfile,
+    checkRemainingShipments,
     [
         check('title', 'Title is required').notEmpty().isString(),
         check('product_Type', 'Category is required').notEmpty().isString(),

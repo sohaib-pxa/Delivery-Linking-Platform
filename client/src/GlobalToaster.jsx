@@ -7,7 +7,7 @@ export default function GlobalToaster() {
   return (
     <Toaster
       className="app-toaster"
-      position="top-right"
+      position="top-center"
       theme={isDarkMode ? "dark" : "light"}
       richColors
       closeButton
@@ -21,6 +21,7 @@ export default function GlobalToaster() {
           cancelButton: "toast-cancel",
         },
       }}
+      style={{ zIndex: 99999 }}
     />
   );
 }

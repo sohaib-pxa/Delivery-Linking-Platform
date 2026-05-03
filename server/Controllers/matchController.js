@@ -34,7 +34,17 @@ const suggestRoutes = async (req,res,next) => {
                 { waypoints: { hasSome: shipmentsCoordinates } }
             ],
             status: { in: ["SCHEDULED", "IN_PROGRESS"] }
-        }
+        },
+        include: {
+            user: {
+                select: {
+                    id: true,
+                    profile_Photo: true,
+                    individual: { select: { full_Name: true } },
+                    business: { select: { business_Name: true } },
+                },
+            },
+        },
     })
 
     const suggestedRoutes = candidates.filter(route => {
@@ -80,7 +90,18 @@ const suggestShipments = async (req,res,next) => {
             AND: [
                 { origin: { in: stops } },
                 { destination: { in: stops } },
+                { status: "PENDING" },
             ]
+        },
+        include: {
+            user: {
+                select: {
+                    id: true,
+                    profile_Photo: true,
+                    individual: { select: { full_Name: true } },
+                    business: { select: { business_Name: true } },
+                },
+            },
         },
         orderBy: { shipment_ID: 'desc' },
     })

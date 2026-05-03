@@ -30,10 +30,15 @@ const fileFilter = (req, file, cb) => {
             ? file.mimetype.startsWith('image/')
             : false;
 
-    if (!isImage) {
+    const isPdf =
+        file && typeof file.mimetype === 'string'
+            ? file.mimetype === 'application/pdf'
+            : false;
+
+    if (!isImage && !isPdf) {
         cb(
             new AppError(
-                'Only image files are allowed',
+                'Only image and PDF files are allowed',
                 StatusCodes.BAD_REQUEST,
                 'VALIDATION_ERROR'
             )
@@ -56,6 +61,13 @@ router.post(
     '/photo',
     checkToken,
     uploader.single('photo'),
+    asyncHandler(uploadPhoto)
+);
+
+router.post(
+    '/file',
+    checkToken,
+    uploader.single('file'),
     asyncHandler(uploadPhoto)
 );
 

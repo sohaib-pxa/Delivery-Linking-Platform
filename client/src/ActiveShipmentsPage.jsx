@@ -20,6 +20,19 @@ const formatShipmentStatus = (value) => {
   }
 };
 
+const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+const STATUS_BORDER_COLORS = {
+  pending: "#f59e0b",
+  matched: "#0e7490",
+  picked_up: "#92400e",
+  in_transit: "#1d4ed8",
+  delivered: "#22c55e",
+  cancelled: "#ef4444",
+  failed: "#ef4444",
+};
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "#22c55e";
+
 const formatDateOnly = (value) => {
   if (!value) return "";
   const text = String(value);
@@ -115,7 +128,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
           ) : (
             <div className="am-list">
               {sortedItems.map((item) => (
-                <article className="sh-card am-card-item" key={item.id}>
+                <article className="sh-card am-card-item" key={item.id} style={{ borderLeft: `4px solid ${getStatusBorderColor(item.status)}` }}>
                   <div className="sh-card-top">
                     <div className="sh-avatar">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">

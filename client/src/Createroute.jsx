@@ -140,7 +140,7 @@ const CityAutocomplete = ({ value, onChange, placeholder, icon: Icon, iconColor 
   );
 };
 
-export default function CreateRoute() {
+export default function CreateRoute({ onNavigate }) {
   const navigate = useNavigate();
   const [suggestedOpen, setSuggestedOpen] = useState(false);
   const [form, setForm] = useState({
@@ -616,6 +616,7 @@ export default function CreateRoute() {
         destination={form.endLocation}
         waypoints={form.waypoints}
         postType={form.postType}
+        onNavigate={onNavigate}
       />
     </div>
   );

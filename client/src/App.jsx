@@ -102,6 +102,7 @@ const getPathForScreen = (screen, { shipmentId, subscriptionId, activeShipmentId
     case "about":               return "/about";
     case "activeDevices":       return "/profile/settings/devices";
     case "vehicle":             return "/vehicles/create";
+    case "editVehicle":         return "/vehicles/edit";
     case "createRoute":         return "/routes/create";
     case "createShipment":      return "/shipments/create";
     case "shipmentDetails":
@@ -197,6 +198,7 @@ const resolveScreenFromPath = (pathname) => {
   if (normalized === "/about")                     return { screen: "about" };
   if (normalized === "/profile/settings/devices")  return { screen: "activeDevices" };
   if (normalized === "/vehicles/create")           return { screen: "vehicle" };
+  if (normalized === "/vehicles/edit")             return { screen: "editVehicle" };
   if (normalized === "/routes/create")             return { screen: "createRoute" };
   if (normalized === "/shipments/create")          return { screen: "createShipment" };
   if (normalized === "/shipments/details")         return { screen: "shipmentDetails", shipmentId: null };
@@ -267,6 +269,7 @@ export default function App() {
   const [selectedActiveShipmentId,      setSelectedActiveShipmentId]      = useState(null);
   const [selectedActiveRouteId,         setSelectedActiveRouteId]         = useState(null);
   const [selectedPublicUserId,          setSelectedPublicUserId]          = useState(null);
+  const [selectedEditVehicle,           setSelectedEditVehicle]           = useState(null);
   const [shipmentDetailsBackScreen,     setShipmentDetailsBackScreen]     = useState("shipments");
   const [subscriptionDetailsBackScreen, setSubscriptionDetailsBackScreen] = useState("subscription");
   const [routeDetailsBackScreen,        setRouteDetailsBackScreen]        = useState("routes");
@@ -284,6 +287,7 @@ export default function App() {
     loading: true,
     hasProfile: true,
     isVerified: true,
+    isSuspended: false,
     type: "INDIVIDUAL",
   });
   const [resetToken,                    setResetToken]                    = useState("");
@@ -291,6 +295,17 @@ export default function App() {
   const [resetPasswordBackScreen,       setResetPasswordBackScreen]       = useState("login");
   const [notificationsBackScreen,       setNotificationsBackScreen]       = useState("dashboard");
   const [hasUnreadNotifications,        setHasUnreadNotifications]        = useState(false);
+
+  // ── Suspended action banner ──────────────────────────────────────────────────
+  const [suspendedBanner, setSuspendedBanner] = useState(null); // { message }
+
+  useEffect(() => {
+    const handler = (e) => {
+      setSuspendedBanner({ message: e.detail?.message || "You're suspended. Contact admin to review your state." });
+    };
+    window.addEventListener('user-suspended', handler);
+    return () => window.removeEventListener('user-suspended', handler);
+  }, []);
 
   // ── OAuth token from URL ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -413,6 +428,7 @@ export default function App() {
     if (payload.activeShipmentId != null) setSelectedActiveShipmentId(payload.activeShipmentId);
     if (payload.activeRouteId   != null) setSelectedActiveRouteId(payload.activeRouteId);
     if (payload.userId          != null) setSelectedPublicUserId(payload.userId);
+    if (payload.vehicle         != null) setSelectedEditVehicle(payload.vehicle);
     if (resolvedTarget === "resetPassword") setResetToken(nextResetToken || "");
 
     pendingPathRef.current = targetPath;
@@ -492,7 +508,7 @@ export default function App() {
           setDisplayName(fallback);
           setUserRole(fallbackRole);
           setCurrentUserId(getStoredUserId());
-          setAccountState({ loading: false, hasProfile: true, isVerified: true, type: "INDIVIDUAL" });
+          setAccountState({ loading: false, hasProfile: true, isVerified: true, isSuspended: false, type: "INDIVIDUAL" });
         }
         return;
       }
@@ -517,6 +533,7 @@ export default function App() {
           loading:    false,
           hasProfile: Boolean(profile?.hasProfile),
           isVerified: Boolean(profile?.isVerified),
+          isSuspended: String(profile?.status || '').toUpperCase() === 'SUSPENDED',
           type:       String(profile?.type || "INDIVIDUAL").toUpperCase(),
         });
       } catch {
@@ -711,6 +728,14 @@ export default function App() {
                 <p className="app-auth-guard-title">Checking account setup...</p>
               </div>
             </div>
+          ) : accountState.isSuspended ? (
+            <div className="app-auth-guard-screen">
+              <div className="app-auth-guard-card" role="alert" aria-live="polite">
+                <div className="app-auth-guard-icon" aria-hidden="true" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444' }}>!</div>
+                <p className="app-auth-guard-title">You're suspended. Contact admin to review your state.</p>
+                <button type="button" className="app-auth-guard-btn" onClick={() => goTo("login")}>Logout</button>
+              </div>
+            </div>
           ) : (!accountState.hasProfile || !accountState.isVerified) ? (
             <div className="app-auth-guard-screen">
               <div className="app-auth-guard-card" role="alert" aria-live="polite">
@@ -739,6 +764,7 @@ export default function App() {
             hasUnreadNotifications={hasUnreadNotifications}
             onNavigate={(screen, payload) => goTo(screen, payload)}
             onBack={() => goBack("dashboard")}
+            userRole={userRole}
           />
         )}
 
@@ -769,6 +795,7 @@ export default function App() {
           <RoutesScreen
             hasUnreadNotifications={hasUnreadNotifications}
             onNavigate={(screen, payload) => goTo(screen, payload)}
+            userRole={userRole}
           />
         )}
 
@@ -842,7 +869,15 @@ export default function App() {
           <AddVehicle onBack={() => goBack("profile")} />
         )}
 
-        {current === "createRoute" && <CreateRoute />}
+        {current === "editVehicle" && (
+          <AddVehicle
+            editVehicle={selectedEditVehicle}
+            onBack={() => goBack("profile")}
+            onAdded={() => goTo("profile")}
+          />
+        )}
+
+        {current === "createRoute" && <CreateRoute onNavigate={goTo} />}
 
         {current === "shipmentDetails" && (
           <ShipmentDetails
@@ -917,6 +952,19 @@ export default function App() {
         )}
 
       </div>
+
+      {/* ── Suspended action banner ── */}
+      {suspendedBanner && (
+        <div className="suspended-overlay" role="alertdialog" aria-modal="true">
+          <div className="suspended-card">
+            <div className="suspended-icon">!</div>
+            <p className="suspended-msg">{suspendedBanner.message}</p>
+            <button className="suspended-close-btn" type="button" onClick={() => setSuspendedBanner(null)}>
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
     </ThemeProvider>
   );
 }

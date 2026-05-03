@@ -18,7 +18,7 @@
   "scripts": {
     "start": "node app.js",
     "dev": "nodemon app.js",
-    "seed:test-data": "node scripts/seedTestData.js",
+    "seed:test-data": "node scripts/comprehensiveSeed.js",
     "postinstall": "prisma generate"
   },
   "dependencies": {

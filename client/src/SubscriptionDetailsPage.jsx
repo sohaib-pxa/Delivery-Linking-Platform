@@ -8,6 +8,7 @@ import {
   getSubscriptionById,
   updateSubscription,
 } from "./services/subscriptionService";
+import { getMySubscriptionRequest } from "./services/subscriptionRequestService";
 import { toastError, toastSuccess } from "./services/toastService";
 import { SUBSCRIPTION_PLANS } from "./subscriptionPlansData";
 import "./SubscriptionDetailsPage.css";
@@ -81,6 +82,7 @@ const buildProgressData = (startDateValue, endDateValue) => {
 export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack, onNavigate }) {
   const [mounted, setMounted] = useState(false);
   const [subscription, setSubscription] = useState(null);
+  const [pendingRequest, setPendingRequest] = useState(null);
   const [tier, setTier] = useState("Free");
   const [isActive, setIsActive] = useState(true);
   const [endDate, setEndDate] = useState("");
@@ -107,6 +109,14 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
     [subscription?.startDate, subscription?.endDate]
   );
 
+  const currentPlanLimits = useMemo(() => {
+    const currentTier = String(subscription?.tier || "").toLowerCase();
+    const matchedPlan = SUBSCRIPTION_PLANS.find(
+      (plan) => String(plan.tier || "").toLowerCase() === currentTier
+    );
+    return matchedPlan?.limits || null;
+  }, [subscription?.tier]);
+
   const currentPlanFeatures = useMemo(() => {
     const currentTier = String(subscription?.tier || "").toLowerCase();
     const matchedPlan = SUBSCRIPTION_PLANS.find(
@@ -114,6 +124,34 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
     );
     return Array.isArray(matchedPlan?.features) ? matchedPlan.features : [];
   }, [subscription?.tier]);
+
+  const [usageCounts, setUsageCounts] = useState({ shipments: 0, routes: 0, vehicles: 0 });
+
+  useEffect(() => {
+    if (!subscription || isAdmin) return;
+    const fetchUsage = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const [shipRes, routeRes, vehRes] = await Promise.all([
+          fetch(`${process.env.REACT_APP_API_URL || "http://localhost:4000/api"}/shipments/mine`, { headers }),
+          fetch(`${process.env.REACT_APP_API_URL || "http://localhost:4000/api"}/routes/mine`, { headers }),
+          fetch(`${process.env.REACT_APP_API_URL || "http://localhost:4000/api"}/profile/vehicles`, { headers }),
+        ]);
+        const shipData = await shipRes.json().catch(() => ({}));
+        const routeData = await routeRes.json().catch(() => ({}));
+        const vehData = await vehRes.json().catch(() => ({}));
+        setUsageCounts({
+          shipments: Array.isArray(shipData.shipments) ? shipData.shipments.length : shipData.total ?? 0,
+          routes: Array.isArray(routeData.routes) ? routeData.routes.length : routeData.total ?? 0,
+          vehicles: Array.isArray(vehData.vehicles) ? vehData.vehicles.length : vehData.total ?? 0,
+        });
+      } catch {
+        // silently ignore — limits will just show plan max
+      }
+    };
+    fetchUsage();
+  }, [subscription, isAdmin]);
 
   const loadDetails = async () => {
     setLoading(true);
@@ -127,6 +165,16 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
       setTier(String(sub?.tier || "Free"));
       setIsActive(Boolean(sub?.isActive));
       setEndDate(toDateInputValue(sub?.endDate));
+
+      // If no subscription and not admin, check for pending request
+      if (!sub && !isAdmin && !subId) {
+        try {
+          const req = await getMySubscriptionRequest();
+          setPendingRequest(req || null);
+        } catch {
+          setPendingRequest(null);
+        }
+      }
     } catch (err) {
       setError(err?.message || "Failed to load subscription details.");
     } finally {
@@ -216,6 +264,37 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
             <div className="subd-id-row">
               <h1 className="subd-id">{error}</h1>
             </div>
+          ) : !subscription && pendingRequest?.status === 'PENDING' ? (
+            <div className="subd-pending-card">
+              <div className="subd-pending-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="10" stroke="#f59e0b" strokeWidth="2"/>
+                  <path d="M12 8v4M12 16h.01" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <h2 className="subd-pending-title">Request In Processing</h2>
+              <p className="subd-pending-text">
+                Your <strong>{pendingRequest.tier}</strong> subscription request is still being reviewed by the admin.
+                You will be notified once it is approved or rejected.
+              </p>
+              <p className="subd-pending-date">
+                Requested on {formatDate(pendingRequest.createdAt)}
+              </p>
+            </div>
+          ) : !subscription && pendingRequest?.status === 'REJECTED' ? (
+            <div className="subd-pending-card">
+              <div className="subd-pending-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="10" stroke="#ef4444" strokeWidth="2"/>
+                  <path d="M15 9l-6 6M9 9l6 6" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+              </div>
+              <h2 className="subd-pending-title" style={{ color: "#ef4444" }}>Request Rejected</h2>
+              <p className="subd-pending-text">
+                Your <strong>{pendingRequest.tier}</strong> subscription request was rejected by the admin.
+                You can submit a new request from the subscription plans page.
+              </p>
+            </div>
           ) : !subscription ? (
             <div className="subd-id-row">
               <h1 className="subd-id">No subscription found.</h1>
@@ -258,6 +337,46 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
                   </ul>
                 )}
               </div>
+
+              {!isAdmin && currentPlanLimits && (
+                <div className="subd-features-card">
+                  <h3 className="subd-features-title">Usage Limits</h3>
+                  <div className="subd-limits-grid">
+                    {[
+                      { label: "Shipments", used: usageCounts.shipments, max: currentPlanLimits.maxShipments },
+                      { label: "Routes", used: usageCounts.routes, max: currentPlanLimits.maxRoutes },
+                      { label: "Vehicles", used: usageCounts.vehicles, max: currentPlanLimits.maxVehicles },
+                    ].map(({ label, used, max }) => {
+                      const isUnlimited = max === Infinity;
+                      const remaining = isUnlimited ? null : Math.max(max - used, 0);
+                      const percent = isUnlimited ? null : Math.min(Math.round((used / max) * 100), 100);
+                      return (
+                        <div key={label} className="subd-limit-item">
+                          <div className="subd-limit-header">
+                            <span className="subd-limit-label">{label}</span>
+                            <span className="subd-limit-count">
+                              {used}{isUnlimited ? " / ∞" : ` / ${max}`}
+                            </span>
+                          </div>
+                          {!isUnlimited && (
+                            <div className="subd-limit-track">
+                              <div className="subd-limit-fill" style={{ width: `${percent}%`, background: percent >= 90 ? "#ef4444" : percent >= 70 ? "#f59e0b" : "#22c55e" }} />
+                            </div>
+                          )}
+                          {!isUnlimited && (
+                            <span className="subd-limit-remaining" style={{ color: remaining === 0 ? "#ef4444" : "var(--text-secondary)" }}>
+                              {remaining} remaining
+                            </span>
+                          )}
+                          {isUnlimited && (
+                            <span className="subd-limit-remaining">Unlimited</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="subd-progress-card">
                 <div className="subd-progress-dates">

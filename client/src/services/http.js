@@ -89,12 +89,19 @@ export const requestJson = async (
       handleAuthFailure(response, data);
     }
 
-    throw createApiError({
+    const error = createApiError({
       message: extractApiMessage(data, `${fallbackMessage} (${response.status})`),
       status: response.status,
       code: data?.code,
       payload: data,
     });
+
+    // Dispatch a global event when user is suspended so the UI can show a banner
+    if (String(data?.code || '').toUpperCase() === 'USER_SUSPENDED') {
+      try { window.dispatchEvent(new CustomEvent('user-suspended', { detail: { message: error.message } })); } catch {}
+    }
+
+    throw error;
   }
 
   return data;

@@ -87,10 +87,63 @@
 
 .db-icon-btn:hover { background: var(--button-secondary-hover); }
 
-/* ── Chat button — subtle green tint on hover ── */
+/* ── Bottom nav chat FAB ── */
+.db-nav-chat {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: #22c55e;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+  margin-top: -28px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.2s ease;
+}
+
+.db-nav-chat:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 20px rgba(34, 197, 94, 0.45);
+}
+
+.db-nav-chat:active {
+  transform: scale(0.96);
+}
+
+.db-nav-chat-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  border: 2px solid var(--bg-secondary);
+  pointer-events: none;
+  animation: db-badge-pop 0.3s ease;
+}
+
+@keyframes db-badge-pop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* Remove old header chat style */
 .db-chat:hover {
-  background: rgba(34, 197, 94, 0.12);
-  color: #22c55e;
+  background: var(--button-secondary-hover);
 }
 
 .db-bell { position: relative; }
@@ -276,6 +329,20 @@
   cursor: pointer;
   padding: 4px 12px;
   font-family: 'DM Sans', sans-serif;
+  border-radius: 14px;
+  transition: background-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.db-nav-item:hover,
+.db-nav-item:focus-visible {
+  background: var(--button-secondary-hover);
+  transform: translateY(-1px);
+}
+
+.db-nav-item:focus-visible,
+.db-nav-chat:focus-visible {
+  outline: 2px solid rgba(34, 197, 94, 0.35);
+  outline-offset: 2px;
 }
 
 .db-nav-item span {
@@ -286,4 +353,17 @@
   transition: color 0.3s ease;
 }
 
+.db-nav-item--active {
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.dark-mode .db-nav-item--active {
+  background: rgba(34, 197, 94, 0.18);
+}
+
 .db-nav-item--active span { color: #22c55e; }
+
+.dark-mode .db-nav-item:hover,
+.dark-mode .db-nav-item:focus-visible {
+  background: rgba(148, 163, 184, 0.14);
+}

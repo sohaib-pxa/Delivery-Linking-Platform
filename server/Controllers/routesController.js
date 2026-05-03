@@ -5,8 +5,22 @@ const { StatusCodes } = require('http-status-codes');
 const createNotifs = require('../utils/createNotifs');
 
 const listRoutes = async (req, res, next) => {
+    const userId = req.user.id;
+    const fetchAll = req.query.all === 'true';
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    const isAdmin = user?.role === 'ADMIN';
+
+    const activeStatuses = ["SCHEDULED", "IN_PROGRESS"];
+    const statusFilter = (isAdmin || fetchAll) ? {} : { status: { in: activeStatuses } };
+
+    const sortBy = req.query.sortBy || null;
+    let orderBy = { route_ID: 'desc' };
+    if (sortBy === 'status') {
+        orderBy = { status: 'asc' };
+    }
+
     const routes = await prisma.route.findMany({
-        where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } },
+        where: statusFilter,
         include: {
             vehicle: {
                 select: {
@@ -35,8 +49,9 @@ const listRoutes = async (req, res, next) => {
                 },
             },
         },
+        orderBy,
     });
-    const total = await prisma.route.count({ where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } } });
+    const total = await prisma.route.count({ where: statusFilter });
     res.status(StatusCodes.OK).json({
         success: true,
         routes,
@@ -81,25 +96,35 @@ const postRoute = async (req, res, next) => {
         ...req.body,
     };
 
-    const add = await prisma.route.create({ data: route });
-    const update = await prisma.vehicle.update({
-        where: { plate_Number: add.vehicle_plate},
-        data:{
-            status: "ACTIVE"
-        }
-    })
+    const result = await prisma.$transaction(async (tx) => {
+        const add = await tx.route.create({ data: route });
+        const update = await tx.vehicle.update({
+            where: { plate_Number: add.vehicle_plate},
+            data:{
+                status: "ACTIVE"
+            }
+        });
+
+        await tx.subscription.update({
+            where: { user_ID: req.user.id },
+            data: { routesThisMonth: { increment: 1 } }
+        });
+
+        return add;
+    });
+
     await createNotifs(
         req.user.id,
         'Route Created',
-        `Route ${add.route_ID} Created Successfully`,
+        `Route ${result.route_ID} Created Successfully`,
         'routes',
         'route',
-        add.route_ID
+        result.route_ID
     )
 
     res.status(StatusCodes.CREATED).json({
         msg: 'Route Posted Successfully',
-        data: add,
+        data: result,
     });
 };
 
