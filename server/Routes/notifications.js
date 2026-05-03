@@ -3,7 +3,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const { check } = require('express-validator');
-const { getAllNotifs, getNotif, newNotif, deleteNotif, readAll, readMany } = require('../Controllers/notificationsController')
+const { getAllNotifs, getNotif, newNotif, deleteNotif, readAll, readMany, deleteMany } = require('../Controllers/notificationsController')
 
 router.get('/all', checkToken, requireProfile, asyncHandler(getAllNotifs))
 router.get('/:id', checkToken, requireProfile, asyncHandler(getNotif))
@@ -24,6 +24,7 @@ router.post('/',
     ],
     asyncHandler(newNotif)
 )
+router.delete('/many', checkToken, requireProfile, asyncHandler(deleteMany))
 router.delete('/:id', checkToken, requireProfile, asyncHandler(deleteNotif))
 
 

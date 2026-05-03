@@ -14,8 +14,22 @@ const normalizePositiveFloat = (value) => {
 
 
 const listShipments = async (req, res, next) => {
+    const userId = req.user.id;
+    const fetchAll = req.query.all === 'true';
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    const isAdmin = user?.role === 'ADMIN';
+
+    const activeStatuses = ["PENDING"];
+    const statusFilter = (isAdmin || fetchAll) ? {} : { status: { in: activeStatuses } };
+
+    const sortBy = req.query.sortBy || null;
+    let orderBy = { shipment_ID: 'desc' };
+    if (sortBy === 'status') {
+        orderBy = { status: 'asc' };
+    }
+
     const allShipments = await prisma.shipment.findMany({
-        where: { status: 'PENDING' },
+        where: statusFilter,
         include: {
             user: {
                 select: {
@@ -35,8 +49,9 @@ const listShipments = async (req, res, next) => {
                 },
             },
         },
+        orderBy,
     });
-    const total = await prisma.shipment.count({ where: { status: 'PENDING' } });
+    const total = await prisma.shipment.count({ where: statusFilter });
     res.status(StatusCodes.OK).json({
         success: true,
         total,

@@ -200,6 +200,15 @@ const formatRouteStatus = (value) => {
 
 const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+const STATUS_BORDER_COLORS = {
+  scheduled: "#22c55e",
+  in_progress: "#f59e0b",
+  completed: "#1d4ed8",
+  cancelled: "#ef4444",
+  failed: "#ef4444",
+};
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "#22c55e";
+
 const parseDateInput = (value) => {
   const raw = String(value || "").trim();
   if (!raw) return null;
@@ -291,8 +300,8 @@ const DEFAULT_FILTERS = {
 };
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
-export default function RoutesScreen({ onNavigate, hasUnreadNotifications = false }) {
-  const [activeTab,       setActiveTab]       = useState("SCHEDULED");
+export default function RoutesScreen({ onNavigate, hasUnreadNotifications = false, userRole }) {
+  const [activeTab,       setActiveTab]       = useState("ALL");
   const [activeNav,       setActiveNav]       = useState("routes");
   const [routes,          setRoutes]          = useState([]);
   const [isLoading,       setIsLoading]       = useState(true);
@@ -301,14 +310,16 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
   const [filters,         setFilters]         = useState({ ...DEFAULT_FILTERS });
   const [showAllVehicles, setShowAllVehicles] = useState(false);
 
+  const isAdmin = String(userRole || "").trim().toUpperCase() === "ADMIN";
+
   useEffect(() => { if (error) toastError(error); }, [error]);
 
   // ─── Single fetch function — mount (no args = all) + Apply Filters ──────────
-  const fetchRoutes = useCallback(async (activeFilters = DEFAULT_FILTERS) => {
+  const fetchRoutes = useCallback(async (activeFilters = DEFAULT_FILTERS, backendSortBy = null) => {
     setIsLoading(true);
     setError("");
     try {
-      const list = await getRoutes(activeFilters);
+      const list = await getRoutes(activeFilters, backendSortBy);
       setRoutes(list.map(normalizeRoute));
     } catch {
       setError("Could not load routes right now.");
@@ -369,7 +380,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
     let filtered = [...routes];
     
     // Filter by active tab status
-    if (activeTab && activeTab !== "all") {
+    if (activeTab && activeTab !== "ALL") {
       filtered = filtered.filter((r) => r.status === activeTab);
     }
     
@@ -433,23 +444,42 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
   return (
     <div className="sh-screen">
       <div className="sh-container">
-        {/* Header - Status tabs */}
-        <div className="sh-tabs">
-          {[
-            { value: "SCHEDULED", label: "Scheduled" },
-            { value: "IN_PROGRESS", label: "In Progress" },
-          ].map((tab) => (
-            <button
-              key={tab.value}
-              className={`sh-tab ${activeTab === tab.value ? "sh-tab--active" : ""}`}
-              onClick={() => setActiveTab(tab.value)}
-              type="button"
-            >
-              {tab.label}
+
+        {/* ── Header ─────────────────────────────────────────────────────── */}
+        <div className="sh-header">
+          <div className="sh-logo-row">
+            <div className="sh-logo-box">
+              <img src={logoSvg} alt="Wesselli logo" className="sh-logo-mark" />
+            </div>
+            <span className="sh-brand">WESSELLI</span>
+          </div>
+          <div className="sh-header-icons">
+            <button className="sh-icon-btn sh-bell" onClick={() => onNavigate("notifications")}>
+              <BellIcon />
+              {hasUnreadNotifications && <span className="sh-notif-dot" />}
             </button>
-          ))}
+            <ThemeToggle />
+          </div>
         </div>
+
         <div className="sh-body">
+          {/* Tabs */}
+          <div className="sh-tabs">
+            {[
+              { value: "ALL", label: "All Routes" },
+              { value: "SCHEDULED", label: "Scheduled" },
+              { value: "IN_PROGRESS", label: "In Progress" },
+            ].map((tab) => (
+              <button
+                key={tab.value}
+                className={`sh-tab ${activeTab === tab.value ? "sh-tab--active" : ""}`}
+                onClick={() => setActiveTab(tab.value)}
+                type="button"
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
           {/* CTA Card */}
           <div className="sh-cta-card" style={{ padding: 0, overflow: "hidden" }}>
@@ -470,12 +500,19 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
               <select
                 className="sh-sort-select"
                 value={filters.sortBy}
-                onChange={(e) => setFilters((prev) => ({ ...prev, sortBy: e.target.value }))}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFilters((prev) => ({ ...prev, sortBy: val }));
+                  if (val === "status" && isAdmin) {
+                    fetchRoutes(filters, "status");
+                  }
+                }}
                 aria-label="Sort by"
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
+                {isAdmin && <option value="status">Status</option>}
               </select>
               <button
                 className="sh-sort-dir-btn"
@@ -511,7 +548,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
             <div className="sh-empty-state">Nothing to explore right now.</div>
           ) : (
             filteredRoutes.map((route) => (
-              <div key={route.id} className="sh-card">
+              <div key={route.id} className="sh-card" style={{ borderLeft: `4px solid ${getStatusBorderColor(route.status)}` }}>
                 <div className="sh-card-top">
                   <button
                     className="sh-avatar"

@@ -12,8 +12,8 @@ const users = [
   {e:`${P}f@b.c`,ph:'0550000002',t:'INDIVIDUAL',r:'USER',s:'ACTIVE',pr:{k:'individual',fn:'Fatima Zerhouni',ni:'900000000000000002',lo:'Oran'},tr:'FREE',sc:4,rc:4,cc:2},
   {e:`${P}m@b.c`,ph:'0550000003',t:'INDIVIDUAL',r:'USER',s:'ACTIVE',pr:{k:'individual',fn:'Mohamed Kaddour',ni:'900000000000000003',lo:'Constantine'},tr:'INDIVIDUAL',sc:5,rc:3,cc:8},
   {e:`${P}am@b.c`,ph:'0550000004',t:'INDIVIDUAL',r:'USER',s:'ACTIVE',pr:{k:'individual',fn:'Amina Bouazza',ni:'900000000000000004',lo:'Annaba'},tr:'INDIVIDUAL',sc:7,rc:5,cc:14},
-  {e:`${P}k@b.c`,ph:'0550000005',t:'INDIVIDUAL',r:'USER',s:'ACTIVE',pr:{k:'individual',fn:'Karim Hadjadji',ni:'900000000000000005',lo:'Setif'},tr:'INDIVIDUAL',sc:4,rc:6,cc:10},
-  {e:`${P}s@b.c`,ph:'0550000006',t:'INDIVIDUAL',r:'USER',s:'ACTIVE',pr:{k:'individual',fn:'Sara Merad',ni:'900000000000000006',lo:'Blida'},tr:'INDIVIDUAL',sc:6,rc:4,cc:7},
+  {e:`${P}k@b.c`,ph:'0550000005',t:'INDIVIDUAL',r:'USER',s:'ACTIVE',pr:{k:'individual',fn:'Karim Hadjadji',ni:'900000000000000005',lo:'Setif'},tr:null,sc:0,rc:0,cc:0},
+  {e:`${P}s@b.c`,ph:'0550000006',t:'INDIVIDUAL',r:'USER',s:'ACTIVE',pr:{k:'individual',fn:'Sara Merad',ni:'900000000000000006',lo:'Blida'},tr:null,sc:0,rc:0,cc:0},
   {e:`${P}at@b.c`,ph:'0550000007',t:'BUSINESS',r:'USER',s:'ACTIVE',pr:{k:'business',bn:'Atlas Logistics',rc:'259999Z99',fo:'SPA',nf:'001234567890123',ns:'001234567890123',ls:['Algiers','Oran','Constantine','Annaba']},tr:'BUSINESS',sc:10,rc:8,cc:20},
   {e:`${P}fa@b.c`,ph:'0550000008',t:'BUSINESS',r:'USER',s:'ACTIVE',pr:{k:'business',bn:'Fast Transport',rc:'258888Y88',fo:'SARL',nf:'009876543210987',ns:'009876543210987',ls:['Oran','Mostaganem','Chlef','Tlemcen']},tr:'BUSINESS',sc:8,rc:6,cc:15},
   {e:`${P}no@b.c`,ph:'0550000009',t:'BUSINESS',r:'USER',s:'ACTIVE',pr:{k:'business',bn:'Nord Fret',rc:'257777X77',fo:'EURL',nf:'004567890123456',ns:'004567890123456',ls:['Annaba','Skikda','Jijel','Constantine']},tr:'BUSINESS',sc:12,rc:10,cc:18},
@@ -92,6 +92,13 @@ const routes = [
   {e:`${P}fa@b.c`,vp:'90006-006-16',n:'Chlef to Algiers',o:'Chlef',d:'Algiers',wp:[],r:null,dt:toD(6),pt:'ORIGIN_DESTINATION',dtp:'DAY',is:null,ie:null,st:'SCHEDULED',mi:null},
 ];
 
+const subRequests = [
+  // Karim has no subscription, wants INDIVIDUAL - PENDING
+  {e:`${P}k@b.c`, tier:'INDIVIDUAL', st:'PENDING'},
+  // Sara has no subscription, wants BUSINESS - PENDING
+  {e:`${P}s@b.c`, tier:'BUSINESS', st:'PENDING'},
+];
+
 const contacts = [
   {ue:`${P}a@b.c`,ce:`${P}m@b.c`},{ue:`${P}a@b.c`,ce:`${P}at@b.c`},{ue:`${P}f@b.c`,ce:`${P}am@b.c`},{ue:`${P}f@b.c`,ce:`${P}fa@b.c`},
   {ue:`${P}m@b.c`,ce:`${P}a@b.c`},{ue:`${P}m@b.c`,ce:`${P}f@b.c`},{ue:`${P}m@b.c`,ce:`${P}am@b.c`},{ue:`${P}m@b.c`,ce:`${P}k@b.c`},
@@ -123,6 +130,7 @@ async function main() {
   await prisma.shipment.deleteMany({ where: { user: { email: { startsWith: P } } } });
   await prisma.vehicle.deleteMany({ where: { user: { email: { startsWith: P } } } });
   await prisma.subscription.deleteMany({ where: { user: { email: { startsWith: P } } } });
+  await prisma.subscriptionRequest.deleteMany({ where: { user: { email: { startsWith: P } } } });
   await prisma.individual.deleteMany({ where: { user: { email: { startsWith: P } } } });
   await prisma.business.deleteMany({ where: { user: { email: { startsWith: P } } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: P } } });
@@ -138,7 +146,9 @@ async function main() {
     } else {
       await prisma.business.create({ data: { user_ID: user.id, business_Name: u.pr.bn, rc_Number: u.pr.rc, form: u.pr.fo, nif: u.pr.nf, nis: u.pr.ns, locations: u.pr.ls } });
     }
-    await prisma.subscription.create({ data: { user_ID: user.id, tier: u.tr, shipmentsThisMonth: u.sc, routesThisMonth: u.rc, contactsCount: u.cc } });
+    if (u.tr) {
+      await prisma.subscription.create({ data: { user_ID: user.id, tier: u.tr, shipmentsThisMonth: u.sc, routesThisMonth: u.rc, contactsCount: u.cc } });
+    }
     userMap[u.e] = user.id;
   }
   console.log('🚗 Creating vehicles...');
@@ -159,7 +169,13 @@ async function main() {
       data: { name: r.n, origin: r.o, destination: r.d, waypoints: r.wp, region: r.r, date: r.dt, post_type: r.pt, date_type: r.dtp, interval_start: r.is, interval_end: r.ie, more_Information: r.mi, status: r.st, user_ID: userMap[r.e], vehicle_plate: r.vp }
     });
   }
-  console.log('👥 Creating contacts...');
+  console.log('� Creating subscription requests...');
+  for (const sr of subRequests) {
+    await prisma.subscriptionRequest.create({
+      data: { user_ID: userMap[sr.e], tier: sr.tier, status: sr.st }
+    });
+  }
+  console.log('�� Creating contacts...');
   for (const c of contacts) {
     await prisma.contact.create({ data: { user: userMap[c.ue], contactOf: userMap[c.ce] } });
   }
@@ -190,6 +206,12 @@ async function main() {
   console.log('- FREE Tier: Ahmed (3/4 shipments, 2/4 routes, 1/2 contacts - has room), Fatima (4/4 shipments, 4/4 routes, 2/2 contacts - at limit)');
   console.log('- INDIVIDUAL Tier: Mohamed (5/100 shipments, 3/100 routes, 8/15 contacts), Amina (7/100 shipments, 5/100 routes, 14/15 contacts - near contact limit)');
   console.log('- BUSINESS Tier: Unlimited (Atlas Logistics, Fast Transport, Nord Fret)');
+  console.log('');
+  console.log('SUBSCRIPTION REQUEST SCENARIOS:');
+  console.log('- Karim Hadjadji: No subscription, PENDING request for INDIVIDUAL');
+  console.log('- Sara Merad: No subscription, PENDING request for BUSINESS');
+  console.log('- Admin can accept/reject these requests in the Subscriptions panel');
+  console.log('- Admin can refresh any existing subscription (reset dates + counters)');
   console.log('');
   console.log('OTHER TEST POSSIBILITIES:');
   console.log('- Chat conversations with message history');

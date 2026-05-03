@@ -18,6 +18,8 @@ const toTitle = (value) => {
     .join(" ");
 };
 
+const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
 const formatDateOnly = (value) => {
   if (!value) return "";
   const text = String(value);
@@ -48,7 +50,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
       setLoading(true);
       setError("");
       try {
-        const list = source === "all" ? await getRoutes() : await getMyRoutes();
+        const list = source === "all" ? await getRoutes({}, null, true) : await getMyRoutes();
         const found = list.find((it) => String(it?.route_ID || it?.id) === String(routeId));
         setItem(found || null);
         if (!found) setError("Route not found.");
@@ -80,6 +82,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
       ownerId: item?.user?.id || null,
       ownerPhoto: item?.user?.profile_Photo || storedUser?.profile_Photo || "",
       status: toTitle(item?.status || "SCHEDULED"),
+      statusRaw: item?.status || "SCHEDULED",
       routeType: toTitle(item?.post_type || "ORIGIN_DESTINATION"),
       dateType: toTitle(item?.date_type || "DAY"),
       name: item?.name || "Route",
@@ -149,7 +152,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
                   <h1 className="sd-id">#WES-R{display.id}</h1>
                   <p className="sd-type">{display.name}</p>
                 </div>
-                <span className="sd-status-badge">
+                <span className={`sd-status-badge sd-status-badge--${toStatusKey(display.statusRaw)}`}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                     <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>

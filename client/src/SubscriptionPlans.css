@@ -157,6 +157,38 @@
   transition: color 0.3s ease;
 }
 
+.sp-pending-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #f59e0b;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  animation: sp-pulse 2s ease-in-out infinite;
+}
+
+.sp-pending-banner--rejected {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  animation: none;
+}
+
+.sp-pending-banner strong {
+  font-weight: 700;
+}
+
+@keyframes sp-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+
 .subscription-error-banner {
   border: 1px solid #fecaca;
   background: #fff1f2;

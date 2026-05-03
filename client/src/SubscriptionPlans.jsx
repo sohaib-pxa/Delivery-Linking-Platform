@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
 import ConfirmDialog from './ConfirmDialog';
 import { createSubscription, deleteSubscription, getMySubscription, updateSubscription } from './services/subscriptionService';
+import { createSubscriptionRequest, getMySubscriptionRequest } from './services/subscriptionRequestService';
 import { toastError, toastSuccess } from './services/toastService';
 import { SUBSCRIPTION_PLANS } from './subscriptionPlansData';
 import './SubscriptionPlans.css';
@@ -10,6 +11,7 @@ import './SubscriptionPlans.css';
 const SubscriptionPlans = ({ onNavigate }) => {
   const navigate = useNavigate();
   const [mySub, setMySub] = useState(null);
+  const [myRequest, setMyRequest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionLoadingTier, setActionLoadingTier] = useState('');
@@ -23,11 +25,16 @@ const SubscriptionPlans = ({ onNavigate }) => {
     setError('');
 
     try {
-      const sub = await getMySubscription();
+      const [sub, req] = await Promise.all([
+        getMySubscription(),
+        getMySubscriptionRequest(),
+      ]);
       setMySub(sub || null);
+      setMyRequest(req || null);
     } catch (err) {
       setError(err?.message || 'Failed to load your subscription.');
       setMySub(null);
+      setMyRequest(null);
     } finally {
       setLoading(false);
     }
@@ -57,9 +64,10 @@ const SubscriptionPlans = ({ onNavigate }) => {
 
     try {
       if (!mySub) {
-        const created = await createSubscription({ tier: plan.tier, isActive: true });
-        setMySub(created);
-        toastSuccess('Subscription created');
+        // Send a request to admin instead of creating directly
+        const request = await createSubscriptionRequest(plan.tier);
+        setMyRequest(request);
+        toastSuccess('Request sent', { description: 'Your subscription request has been sent to the admin for approval.' });
       } else {
         const updated = await updateSubscription(mySub.sub_ID, {
           tier: plan.tier,
@@ -129,6 +137,26 @@ const SubscriptionPlans = ({ onNavigate }) => {
                 : 'You have no active subscription yet.'}
             </p>
 
+            {myRequest?.status === 'PENDING' && !mySub && (
+              <div className="sp-pending-banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+                  <circle cx="12" cy="12" r="10" stroke="#f59e0b" strokeWidth="2"/>
+                  <path d="M12 8v4M12 16h.01" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+                <span>Your <strong>{myRequest.tier}</strong> plan request is pending admin approval.</span>
+              </div>
+            )}
+
+            {myRequest?.status === 'REJECTED' && !mySub && (
+              <div className="sp-pending-banner sp-pending-banner--rejected">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
+                  <circle cx="12" cy="12" r="10" stroke="#ef4444" strokeWidth="2"/>
+                  <path d="M15 9l-6 6M9 9l6 6" stroke="#ef4444" strokeWidth="2" strokeLinecap="round"/>
+                </svg>
+                <span>Your <strong>{myRequest.tier}</strong> plan request was rejected. You may try again.</span>
+              </div>
+            )}
+
             {mySub && (
               <div className="subscription-top-actions">
                 <button className="plan-action-btn plan-btn-select" onClick={openDetails} type="button">
@@ -180,17 +208,19 @@ const SubscriptionPlans = ({ onNavigate }) => {
                   
                   <button 
                     className={`plan-action-btn ${plan.buttonVariant === 'current' ? 'plan-btn-current' : plan.buttonVariant === 'select' ? 'plan-btn-select' : 'plan-btn-upgrade'}`}
-                    disabled={loading || actionLoadingTier === plan.tier || mySub?.tier === plan.tier}
+                    disabled={loading || actionLoadingTier === plan.tier || mySub?.tier === plan.tier || myRequest?.status === 'PENDING'}
                     onClick={() => handleSelectOrUpdate(plan)}
                     type="button"
                   >
                     {actionLoadingTier === plan.tier
                       ? 'Processing...'
+                      : myRequest?.status === 'PENDING' && !mySub
+                      ? 'Request Pending'
                       : mySub?.tier === plan.tier
                       ? 'Current Plan'
                       : mySub
                       ? `Update to ${plan.tier}`
-                      : `Select ${plan.tier}`}
+                      : `Request ${plan.tier}`}
                   </button>
                 </div>
               </div>

@@ -80,10 +80,11 @@ const normalizeContact = (c) => {
     rel.individual?.full_Name ??
     rel.business?.business_Name ??
     "Unknown";
-  const location =
+  const rawLocation =
     rel.individual?.location ??
     rel.business?.locations ??
     "";
+  const location = String(rawLocation || "").split(/[,;]/)[0].trim();
   const rawPhoto = rel.profile_Photo ?? null;
   const photo = rawPhoto
     ? `${SOCKET_URL}/${rawPhoto}`.replace(/([^:]\/)\/+/g, "$1")
@@ -595,7 +596,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
   if (activeConv) {
     return (
       <div className="ch-screen">
-        <div className="ch-container">
+        <div className="ch-container ch-container--conversation">
 
           {/* Chat header */}
           <div className="ch-chat-header">
@@ -854,7 +855,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
 
               {filteredContacts.map((conv, idx) => (
                 <React.Fragment key={conv.id ?? conv._id}>
-                  <div className="ch-conv-item">
+                  <div className="ch-conv-item" onClick={() => openConversation(conv)}>
                     {/* Avatar → public profile */}
                     <Avatar
                       conv={conv}
@@ -864,10 +865,14 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                     />
 
                     {/* Text area → open conversation */}
-                    <div className="ch-conv-info" onClick={() => openConversation(conv)}>
+                    <div className="ch-conv-info">
                       <div className="ch-conv-row">
                         <span className="ch-conv-name">{conv.name}</span>
                         <span className="ch-conv-time">{conv.time ?? conv.lastMessageAt ?? ""}</span>
+                      </div>
+                      <div className="ch-conv-meta">
+                        {conv.type && <span className="ch-conv-type">{conv.type === "BUSINESS" ? "Business" : "Individual"}</span>}
+                        {conv.location && <span className="ch-conv-location"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" style={{marginRight:2,flexShrink:0}}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/></svg>{conv.location}</span>}
                       </div>
                       <div className="ch-conv-preview-row">
                         <span className={`ch-conv-preview ${conv.unread ? "ch-conv-preview--unread" : ""}`}>

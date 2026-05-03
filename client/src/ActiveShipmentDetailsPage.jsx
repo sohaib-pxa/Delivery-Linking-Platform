@@ -26,6 +26,19 @@ const formatShipmentStatus = (value) => {
   }
 };
 
+const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+const STATUS_COLORS = {
+  pending: "#f59e0b",
+  matched: "#0e7490",
+  picked_up: "#92400e",
+  in_transit: "#1d4ed8",
+  delivered: "#22c55e",
+  cancelled: "#ef4444",
+  failed: "#ef4444",
+};
+const getStatusColor = (status) => STATUS_COLORS[toStatusKey(status)] || "#22c55e";
+
 export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNavigate }) {
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -43,7 +56,7 @@ export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNaviga
       setLoading(true);
       setError("");
       try {
-        const list = await getShipments();
+        const list = await getShipments({}, null, true);
         const found = list.find((it) => String(it?.shipment_ID || it?.id) === String(shipmentId));
         setItem(found || null);
         if (!found) setError("Shipment not found.");
@@ -93,7 +106,7 @@ export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNaviga
             <>
               <div className="am-detail">
                 <div className="am-detail-item"><b>ID</b><span>{item.shipment_ID || item.id}</span></div>
-                <div className="am-detail-item"><b>Status</b><span>{formatShipmentStatus(item.status)}</span></div>
+                <div className="am-detail-item"><b>Status</b><span style={{ color: getStatusColor(item.status), fontWeight: 700 }}>{formatShipmentStatus(item.status)}</span></div>
                 <div className="am-detail-item"><b>Title</b><span>{item.title || "N/A"}</span></div>
                 <div className="am-detail-item"><b>Category</b><span>{item.category || "N/A"}</span></div>
                 <div className="am-detail-item"><b>Origin</b><span>{item.origin || "N/A"}</span></div>

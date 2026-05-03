@@ -6,6 +6,7 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
   markManyNotificationsAsRead,
+  deleteManyNotifications,
 } from "./services/notificationService";
 import { toastError, toastSuccess } from "./services/toastService";
 import "./Notifications.css";
@@ -265,6 +266,22 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
     }
   };
 
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
+
+    try {
+      await deleteManyNotifications(selectedIds);
+      setNotifications(prev => prev.filter(n => !selectedIds.includes(n.notif_ID)));
+      setSelectedIds([]);
+      setSelectionMode(false);
+      setHeaderMenuOpen(false);
+      toastSuccess("Selected notifications deleted");
+    } catch (err) {
+      console.error("Error deleting selected notifications:", err);
+      toastError(err?.message || "Failed to delete selected notifications.");
+    }
+  };
+
   const filteredNotifications = getFilteredNotifications();
 
   useEffect(() => {
@@ -323,13 +340,23 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
           {selectionMode && (
             <div className="notif-select-actions">
               <span>{selectedIds.length} selected</span>
-              <button
-                className="notif-select-read-btn"
-                onClick={handleMarkSelectedAsRead}
-                disabled={selectedIds.length === 0}
-              >
-                Mark selected as read
-              </button>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  className="notif-select-read-btn"
+                  onClick={handleMarkSelectedAsRead}
+                  disabled={selectedIds.length === 0}
+                >
+                  Mark as read
+                </button>
+                <button
+                  className="notif-select-read-btn"
+                  style={{ background: "#ef4444" }}
+                  onClick={handleDeleteSelected}
+                  disabled={selectedIds.length === 0}
+                >
+                  <DeleteIcon /> Delete
+                </button>
+              </div>
             </div>
           )}
           {isLoading ? (

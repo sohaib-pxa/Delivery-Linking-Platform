@@ -93,7 +93,7 @@ const hasActiveFilters = (mapped = {}) => Object.keys(mapped).length > 0;
 // ─── Core fetch (used by both "load all" and "apply filters") ─────────────────
 // Pass no arguments (or default INITIAL_FILTERS) → fetches everything via /api/shipments.
 // Pass active filters → hits /api/filter/shipments with the correct query params.
-export const getShipments = async (filters = {}) => {
+export const getShipments = async (filters = {}, sortBy = null, fetchAll = false) => {
   const params = mapFiltersToParams(filters);
 
   let url;
@@ -102,6 +102,16 @@ export const getShipments = async (filters = {}) => {
     url = `${API_URL}/filter/shipments?${query}`;
   } else {
     url = `${API_URL}/shipments`;
+  }
+
+  if (fetchAll) {
+    const sep = url.includes("?") ? "&" : "?";
+    url = `${url}${sep}all=true`;
+  }
+
+  if (sortBy) {
+    const sep = url.includes("?") ? "&" : "?";
+    url = `${url}${sep}sortBy=${encodeURIComponent(sortBy)}`;
   }
 
   const data = await requestJson(

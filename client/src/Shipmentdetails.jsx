@@ -17,6 +17,8 @@ const toTitle = (value) => {
   return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
 };
 
+const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
 const formatShipmentStatus = (value) => {
   const normalized = String(value || "").toUpperCase().trim();
   switch (normalized) {
@@ -79,8 +81,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
         setIsLoading(true);
         setError("");
 
-        const token = localStorage.getItem("token");
-        const list = await getShipments(token);
+        const list = await getShipments({}, null, true);
         const found = list.find((item) => String(item.shipment_ID ?? item.id ?? item._id) === String(shipmentId));
 
         if (!isMounted) return;
@@ -128,6 +129,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
       title: shipment?.title || "Untitled shipment",
       type: `${toTitle(shipment.priority)} Priority`,
       status: formatShipmentStatus(shipment.status || "PENDING"),
+      statusRaw: shipment.status || "PENDING",
       productType: shipment?.product_Type || shipment?.category || "N/A",
       compatibleVehicle: shipment?.possible_Veh || shipment?.possibleVehicle || "N/A",
       origin: shipment.origin || "Origin not specified",
@@ -175,7 +177,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
                   <h1 className="sd-id">#WES-{display.id}</h1>
                   <p className="sd-type">{display.title} • {display.type}</p>
                 </div>
-                <span className="sd-status-badge">
+                <span className={`sd-status-badge sd-status-badge--${toStatusKey(display.statusRaw)}`}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                     <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>

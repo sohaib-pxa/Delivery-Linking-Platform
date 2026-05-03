@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import {
   MapPin, Mail, Phone, Settings, Bell, LogOut,
   ChevronRight, Star, CheckCircle, Truck, Edit3,
-  ArrowLeft, XCircle, AlertCircle, Check, X, Package
+  ArrowLeft, XCircle, AlertCircle, Check, X, Package,
+  Pencil, Trash2, MoreVertical, Eye
 } from "lucide-react";
 import { getMyProfile, getShipmentHistory, getRouteHistory, getVehicles } from "./services/profileService";
+import { deleteVehicle } from "./services/vehicleService";
+import { toastError, toastSuccess } from "./services/toastService";
+import ConfirmDialog from "./ConfirmDialog";
 import { logout } from "./services/authService";
 import { resolveMediaUrl } from "./utils/media";
 import "./Profile.css";
@@ -119,6 +123,22 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
   });
   const [historyItems, setHistoryItems] = useState([]);
   const [truckItems, setTruckItems] = useState([]);
+  const [menuOpenIndex, setMenuOpenIndex] = useState(-1);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (menuOpenIndex === -1) return;
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpenIndex(-1);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [menuOpenIndex]);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingVehicle, setDeletingVehicle] = useState(false);
+  const [vehicleToDelete, setVehicleToDelete] = useState(null);
 
   const verified = Boolean(userData.verified);
 
@@ -389,17 +409,16 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
   if (page === "allTrucks") return shell(<>
     {subPageHeader("ALL TRUCKS", () => setPage("profile"))}
-    <div style={{ background: "var(--bg-secondary)", borderRadius: 16, margin: "12px 16px 0", overflow: "hidden", border: "1px solid var(--border-color)", boxShadow: "var(--shadow-sm)" }}>
+    <div style={{ background: "var(--bg-secondary)", borderRadius: 16, margin: "12px 16px 0", border: "1px solid var(--border-color)", boxShadow: "var(--shadow-sm)" }}>
       {truckItems.length === 0 ? (
         <div style={{ padding: "18px", color: "var(--text-secondary)", fontSize: 14, fontWeight: 600, textAlign: "center" }}>
           No vehicles
         </div>
       ) : truckItems.map((truck, i) => (
         <div key={i}
-          onClick={() => { setSelectedTruck(truck); setPage("truckDetail"); }}
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", cursor: "pointer", ...(i < truckItems.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
+          style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", cursor: "pointer", ...(i < truckItems.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }} onClick={() => { setSelectedTruck(truck); setPage("truckDetail"); }}>
             {truck.hasPhoto ? (
               <img src={resolveMediaUrl(truck.img)} alt={truck.name} style={{ width: 52, height: 52, borderRadius: 13, objectFit: "cover", flexShrink: 0 }} />
             ) : (
@@ -407,19 +426,55 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
                 <Truck size={24} color="#94a3b8" />
               </div>
             )}
-            <div>
+            <div style={{ minWidth: 0 }}>
               <div style={{ fontWeight: 600, fontSize: 14, color: "var(--text-primary)" }}>{truck.name}</div>
               <div style={{ fontSize: 12, marginTop: 2, color: "var(--text-secondary)" }}>Capacity: {truck.capacity}</div>
             </div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, position: "relative" }}>
             <StatusBadge status={truck.status} />
-            <ChevronRight size={14} color="var(--text-secondary)" />
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(menuOpenIndex === i ? -1 : i); }}
+              style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "var(--text-secondary)" }}
+            >
+              <MoreVertical size={16} />
+            </button>
+            {menuOpenIndex === i && (
+              <div ref={menuRef} style={{ position: "absolute", right: 0, top: "100%", marginTop: 4, background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: 10, boxShadow: "var(--shadow-lg)", zIndex: 50, overflow: "hidden", minWidth: 150 }}>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); setSelectedTruck(truck); setPage("truckDetail"); }} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "var(--text-primary)", fontFamily: "inherit" }}>
+                  <Eye size={14} color="#22c55e" /> View Details
+                </button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); onNavigate?.("editVehicle", { vehicle: truck }); }} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "var(--text-primary)", fontFamily: "inherit", borderTop: "1px solid var(--border-color)" }}>
+                  <Pencil size={14} color="#f59e0b" /> Update
+                </button>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); setVehicleToDelete(truck); setConfirmDeleteOpen(true); }} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#ef4444", fontFamily: "inherit", borderTop: "1px solid var(--border-color)" }}>
+                  <Trash2 size={14} color="#ef4444" /> Delete
+                </button>
+              </div>
+            )}
           </div>
         </div>
       ))}
     </div>
   </>);
+
+  const handleDeleteVehicle = async () => {
+    if (!vehicleToDelete) return;
+    setDeletingVehicle(true);
+    try {
+      await deleteVehicle(vehicleToDelete.plate);
+      toastSuccess("Vehicle deleted");
+      setTruckItems((prev) => prev.filter((t) => t.plate !== vehicleToDelete.plate));
+      if (page === "truckDetail") setPage("allTrucks");
+    } catch (err) {
+      toastError(err?.message || "Failed to delete vehicle");
+    } finally {
+      setDeletingVehicle(false);
+      setConfirmDeleteOpen(false);
+      setVehicleToDelete(null);
+    }
+  };
 
   if (page === "truckDetail" && selectedTruck) {
     const t = selectedTruck;
@@ -457,6 +512,34 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
           </div>
         ))}
       </div>
+
+      <div style={{ display: "flex", gap: 10, margin: "16px 16px 0" }}>
+        <button
+          style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, background: "#22c55e", border: "none", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "12px 14px", borderRadius: 12, letterSpacing: "0.6px" }}
+          type="button"
+          onClick={() => onNavigate?.("editVehicle", { vehicle: t })}
+        >
+          <Pencil size={14} /> Update
+        </button>
+        <button
+          style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, background: "#ef4444", border: "none", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "12px 14px", borderRadius: 12, letterSpacing: "0.6px" }}
+          type="button"
+          onClick={() => { setVehicleToDelete(t); setConfirmDeleteOpen(true); }}
+        >
+          <Trash2 size={14} /> Delete
+        </button>
+      </div>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title="Delete Vehicle"
+        message={vehicleToDelete ? `Delete vehicle ${vehicleToDelete.name} (${vehicleToDelete.plate})?` : ""}
+        confirmLabel="Yes"
+        cancelLabel="No"
+        loading={deletingVehicle}
+        onCancel={() => { setConfirmDeleteOpen(false); setVehicleToDelete(null); }}
+        onConfirm={handleDeleteVehicle}
+      />
     </>);
   }
 

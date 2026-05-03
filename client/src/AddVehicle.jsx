@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import ThemeToggle from "./ThemeToggle";
 import "./AddVehicle.css";
-import { addVehicle } from "./services/vehicleService";
+import { addVehicle, updateVehicle } from "./services/vehicleService";
 import { uploadPhoto } from "./services/uploadService";
 import { toastError, toastSuccess } from "./services/toastService";
 
@@ -73,14 +73,15 @@ const ChipGrid = ({ options, selected, onSelect }) => {
 };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
-export default function AddVehicle({ onBack, onAdded }) {
+export default function AddVehicle({ onBack, onAdded, editVehicle }) {
+  const isEdit = Boolean(editVehicle);
   const [form, setForm] = useState({
-    type:        "",
-    name:        "",
-    color:       "",
-    year:        "",
-    plateNumber: "",
-    capacity:    "",
+    type:        editVehicle?.type || "",
+    name:        editVehicle?.vehicle_Name || editVehicle?.name || "",
+    color:       editVehicle?.color || "",
+    year:        editVehicle?.year ? String(editVehicle.year) : "",
+    plateNumber: editVehicle?.plate_Number || editVehicle?.plate || "",
+    capacity:    editVehicle?.capacity ? String(editVehicle.capacity) : "",
   });
   const [photos,  setPhotos]  = useState([]);
   const [loading, setLoading] = useState(false);
@@ -132,24 +133,40 @@ export default function AddVehicle({ onBack, onAdded }) {
 
       const photoData = photos[0] ? await uploadPhoto(photos[0]) : null;
 
-      const payload = {
-        type:        form.type,
-        vehicle_Name:        form.name.trim(),
-        color:       form.color.trim(),
-        year,
-        plate_Number: form.plateNumber.trim(),
-        capacity,
-        photo:       photoData,
-      };
+      if (isEdit) {
+        const payload = {
+          plate_Number: form.plateNumber.trim(),
+          type:        form.type,
+          vehicle_Name: form.name.trim(),
+          color:       form.color.trim(),
+          year,
+          capacity,
+          photo:       photoData,
+        };
+        const updatedVehicle = await updateVehicle(payload);
+        setSuccess(true);
+        toastSuccess("Vehicle updated", { description: "Your vehicle has been updated." });
+        if (onAdded) onAdded(updatedVehicle);
+      } else {
+        const payload = {
+          type:        form.type,
+          vehicle_Name:        form.name.trim(),
+          color:       form.color.trim(),
+          year,
+          plate_Number: form.plateNumber.trim(),
+          capacity,
+          photo:       photoData,
+        };
 
-      const addedVehicle = await addVehicle(payload);
+        const addedVehicle = await addVehicle(payload);
 
-      setSuccess(true);
-      toastSuccess("Vehicle added", { description: "Your vehicle is now available." });
-      setForm({ type: "", name: "", color: "", year: "", plateNumber: "", capacity: "" });
-      setPhotos([]);
+        setSuccess(true);
+        toastSuccess("Vehicle added", { description: "Your vehicle is now available." });
+        setForm({ type: "", name: "", color: "", year: "", plateNumber: "", capacity: "" });
+        setPhotos([]);
 
-      if (onAdded) onAdded(addedVehicle);
+        if (onAdded) onAdded(addedVehicle);
+      }
     } catch (err) {
       toastError(err.message || "Something went wrong. Please try again.");
     } finally {
@@ -168,7 +185,7 @@ export default function AddVehicle({ onBack, onAdded }) {
               <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </button>
-          <h2 className="av-title">Add Vehicle</h2>
+          <h2 className="av-title">{isEdit ? "Update Vehicle" : "Add Vehicle"}</h2>
           <ThemeToggle />
         </div>
 
@@ -281,9 +298,9 @@ export default function AddVehicle({ onBack, onAdded }) {
         </div>
 
         <div className="av-footer">
-          {success && <div className="av-feedback av-feedback--success">Vehicle added successfully!</div>}
+          {success && <div className="av-feedback av-feedback--success">{isEdit ? "Vehicle updated successfully!" : "Vehicle added successfully!"}</div>}
           <button className="av-submit-btn" onClick={handleSubmit} disabled={loading}>
-            {loading ? "Adding…" : "Add Vehicle"}
+            {loading ? (isEdit ? "Updating…" : "Adding…") : (isEdit ? "Update Vehicle" : "Add Vehicle")}
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>

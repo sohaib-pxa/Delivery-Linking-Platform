@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import { X, Users, Package, MapPin, Search } from "lucide-react";
+import { X, Users, Package, MapPin, Search, MessageCircle } from "lucide-react";
 import "./SuggestedModal.css";
-import API_URL from "./services/http"
+import API_URL from "./services/http";
+import { addContact } from "./services/chatService";
+import { toastError, toastSuccess } from "./services/toastService";
 const statusColors = {
   PENDING:     { bg: "#fff7ed", color: "#c2410c", dot: "#f97316" },
   MATCHED:     { bg: "#ecfeff", color: "#0e7490", dot: "#06b6d4" },
@@ -11,7 +13,7 @@ const statusColors = {
   CANCELLED:   { bg: "#fee2e2", color: "#b91c1c", dot: "#ef4444" },
 };
 
-export default function SuggestedModal({ open, onClose, origin, destination, waypoints, postType }) {
+export default function SuggestedModal({ open, onClose, origin, destination, waypoints, postType, onNavigate }) {
   const [query, setQuery]         = useState("");
   const [shipments, setShipments] = useState([]);
   const [loading, setLoading]     = useState(false);
@@ -51,6 +53,7 @@ export default function SuggestedModal({ open, onClose, origin, destination, way
         weight: item.weight ?? item.volume ?? null,
         date: item.date ?? item.createdAt ?? item.created_at ?? null,
         status: normalizeStatus(item.status),
+        ownerId: item.user_ID ?? item.user?.id ?? item.userId ?? null,
       };
     });
   };
@@ -174,6 +177,20 @@ export default function SuggestedModal({ open, onClose, origin, destination, way
 
               {!loading && !error && filtered.map((s) => {
                 const sc = statusColors[s.status] ?? statusColors.PENDING;
+                const handleContact = async () => {
+                  if (!s.ownerId) {
+                    toastError("Cannot contact this user");
+                    return;
+                  }
+                  try {
+                    await addContact(s.ownerId);
+                    toastSuccess("Contact added");
+                    onClose();
+                    onNavigate?.("chat", { userId: s.ownerId });
+                  } catch (err) {
+                    toastError(err?.message || "Failed to add contact");
+                  }
+                };
                 return (
                   <div key={s.id} className="sm-item">
                     <div className="sm-shipment-icon">
@@ -197,6 +214,9 @@ export default function SuggestedModal({ open, onClose, origin, destination, way
                           {s.status.replace(/_/g, " ").toLowerCase().replace(/^\w/, (m) => m.toUpperCase())}
                         </span>
                       </div>
+                      <button className="sm-contact-btn" type="button" onClick={handleContact}>
+                        <MessageCircle size={13} /> Contact
+                      </button>
                     </div>
                   </div>
                 );

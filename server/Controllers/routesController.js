@@ -5,8 +5,22 @@ const { StatusCodes } = require('http-status-codes');
 const createNotifs = require('../utils/createNotifs');
 
 const listRoutes = async (req, res, next) => {
+    const userId = req.user.id;
+    const fetchAll = req.query.all === 'true';
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    const isAdmin = user?.role === 'ADMIN';
+
+    const activeStatuses = ["SCHEDULED", "IN_PROGRESS"];
+    const statusFilter = (isAdmin || fetchAll) ? {} : { status: { in: activeStatuses } };
+
+    const sortBy = req.query.sortBy || null;
+    let orderBy = { route_ID: 'desc' };
+    if (sortBy === 'status') {
+        orderBy = { status: 'asc' };
+    }
+
     const routes = await prisma.route.findMany({
-        where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } },
+        where: statusFilter,
         include: {
             vehicle: {
                 select: {
@@ -35,8 +49,9 @@ const listRoutes = async (req, res, next) => {
                 },
             },
         },
+        orderBy,
     });
-    const total = await prisma.route.count({ where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } } });
+    const total = await prisma.route.count({ where: statusFilter });
     res.status(StatusCodes.OK).json({
         success: true,
         routes,

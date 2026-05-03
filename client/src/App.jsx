@@ -100,6 +100,7 @@ const getPathForScreen = (screen, { shipmentId, subscriptionId, activeShipmentId
     case "about":               return "/about";
     case "activeDevices":       return "/profile/settings/devices";
     case "vehicle":             return "/vehicles/create";
+    case "editVehicle":         return "/vehicles/edit";
     case "createRoute":         return "/routes/create";
     case "createShipment":      return "/shipments/create";
     case "shipmentDetails":
@@ -195,6 +196,7 @@ const resolveScreenFromPath = (pathname) => {
   if (normalized === "/about")                     return { screen: "about" };
   if (normalized === "/profile/settings/devices")  return { screen: "activeDevices" };
   if (normalized === "/vehicles/create")           return { screen: "vehicle" };
+  if (normalized === "/vehicles/edit")             return { screen: "editVehicle" };
   if (normalized === "/routes/create")             return { screen: "createRoute" };
   if (normalized === "/shipments/create")          return { screen: "createShipment" };
   if (normalized === "/shipments/details")         return { screen: "shipmentDetails", shipmentId: null };
@@ -265,6 +267,7 @@ export default function App() {
   const [selectedActiveShipmentId,      setSelectedActiveShipmentId]      = useState(null);
   const [selectedActiveRouteId,         setSelectedActiveRouteId]         = useState(null);
   const [selectedPublicUserId,          setSelectedPublicUserId]          = useState(null);
+  const [selectedEditVehicle,           setSelectedEditVehicle]           = useState(null);
   const [shipmentDetailsBackScreen,     setShipmentDetailsBackScreen]     = useState("shipments");
   const [subscriptionDetailsBackScreen, setSubscriptionDetailsBackScreen] = useState("subscription");
   const [routeDetailsBackScreen,        setRouteDetailsBackScreen]        = useState("routes");
@@ -411,6 +414,7 @@ export default function App() {
     if (payload.activeShipmentId != null) setSelectedActiveShipmentId(payload.activeShipmentId);
     if (payload.activeRouteId   != null) setSelectedActiveRouteId(payload.activeRouteId);
     if (payload.userId          != null) setSelectedPublicUserId(payload.userId);
+    if (payload.vehicle         != null) setSelectedEditVehicle(payload.vehicle);
     if (resolvedTarget === "resetPassword") setResetToken(nextResetToken || "");
 
     pendingPathRef.current = targetPath;
@@ -737,6 +741,7 @@ export default function App() {
             hasUnreadNotifications={hasUnreadNotifications}
             onNavigate={(screen, payload) => goTo(screen, payload)}
             onBack={() => goBack("dashboard")}
+            userRole={userRole}
           />
         )}
 
@@ -767,6 +772,7 @@ export default function App() {
           <RoutesScreen
             hasUnreadNotifications={hasUnreadNotifications}
             onNavigate={(screen, payload) => goTo(screen, payload)}
+            userRole={userRole}
           />
         )}
 
@@ -840,7 +846,15 @@ export default function App() {
           <AddVehicle onBack={() => goBack("profile")} />
         )}
 
-        {current === "createRoute" && <CreateRoute />}
+        {current === "editVehicle" && (
+          <AddVehicle
+            editVehicle={selectedEditVehicle}
+            onBack={() => goBack("profile")}
+            onAdded={() => goTo("profile")}
+          />
+        )}
+
+        {current === "createRoute" && <CreateRoute onNavigate={goTo} />}
 
         {current === "shipmentDetails" && (
           <ShipmentDetails

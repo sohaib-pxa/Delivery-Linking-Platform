@@ -304,3 +304,27 @@
 .sm-empty--error {
   color: #dc2626;
 }
+
+/* ── Contact Button ── */
+.sm-contact-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 10px;
+  background: #22c55e;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-family: inherit;
+}
+
+.sm-contact-btn:hover {
+  background: #16a34a;
+}

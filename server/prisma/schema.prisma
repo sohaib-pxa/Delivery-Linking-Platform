@@ -84,6 +84,8 @@ model User {
 
   userContacts  Contact[]  @relation("UserContacts")
   contactsOf    Contact[]  @relation("ContactOf")
+
+  subscriptionRequests SubscriptionRequest[]
   
 }
 
@@ -197,6 +199,19 @@ model Subscription {
   user_ID   Int        @unique
   user      User       @relation(fields: [user_ID], references: [id])
 
+}
+
+model SubscriptionRequest {
+  request_ID  Int       @id @default(autoincrement())
+  user_ID     Int
+  user        User      @relation(fields: [user_ID], references: [id])
+  tier        SubscriptionTier
+  status      String    @default("PENDING")
+  createdAt   DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  @@index([user_ID])
+  @@index([status])
 }
 
 model Notification {

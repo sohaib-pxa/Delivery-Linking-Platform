@@ -141,6 +141,17 @@ const formatShipmentStatus = (value) => {
 
 const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+const STATUS_BORDER_COLORS = {
+  pending: "#f59e0b",
+  matched: "#0e7490",
+  picked_up: "#92400e",
+  in_transit: "#1d4ed8",
+  delivered: "#22c55e",
+  cancelled: "#ef4444",
+  failed: "#ef4444",
+};
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "#22c55e";
+
 const formatCreatedAt = (createdAt) => {
   if (!createdAt) return "Recently";
   try {
@@ -372,7 +383,7 @@ const MultiCitySelector = ({ label, selected, onAdd, onRemove, type }) => (
 );
 
 // ─── Main Shipments Component ─────────────────────────────────────────────────
-export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnreadNotifications = false }) {
+export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnreadNotifications = false, userRole }) {
   const [activeTab,       setActiveTab]       = useState("all");
   const [activeNav,       setActiveNav]       = useState("shipments");
   const [shipments,       setShipments]       = useState([]);
@@ -382,12 +393,14 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
   const [filters,         setFilters]         = useState(INITIAL_FILTERS);
   const [sort,            setSort]            = useState(INITIAL_SORT);
 
+  const isAdmin = String(userRole || "").trim().toUpperCase() === "ADMIN";
+
   useEffect(() => { if (error) toastError(error); }, [error]);
 
   // ─── Single fetch function — called on mount AND on "Apply Filters" ──────────
   // Pass no argument (or INITIAL_FILTERS) to get all shipments.
   // Pass the current filters object to let the backend filter.
-  const fetchShipments = useCallback(async (activeFilters = INITIAL_FILTERS) => {
+  const fetchShipments = useCallback(async (activeFilters = INITIAL_FILTERS, backendSortBy = null) => {
     setIsLoading(true);
     setError("");
 
@@ -396,7 +409,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
 
     try {
       // getShipments() now accepts a filters object and builds the query string internally
-      const list = await getShipments(activeFilters);
+      const list = await getShipments(activeFilters, backendSortBy);
       setShipments(list.map((item, index) => normalizeShipment(item, index, fallbackName)));
     } catch {
       setError("Could not load shipments right now.");
@@ -490,7 +503,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
         <div className="sh-body">
           {/* Tabs */}
           <div className="sh-tabs">
-            {[{key:"all",label:"All Shipments"},{key:"IN_TRANSIT",label:"Active"},{key:"PENDING",label:"Pending"}].map(({key,label}) => (
+            {[{key:"all",label:"All Shipments"},{key:"PENDING",label:"Pending"}].map(({key,label}) => (
               <button key={key} className={`sh-tab${activeTab===key?" sh-tab--active":""}`} onClick={() => setActiveTab(key)}>
                 {label}
               </button>
@@ -512,8 +525,15 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
             <div style={{ display:"flex", alignItems:"center", gap:6 }}>
               <div className="sh-sort-row">
                 <ActiveSortIcon size={12} style={{ color:"#22c55e" }} />
-                <select className="sh-sort-select" value={sort.field} onChange={(e) => setSort((s) => ({...s, field:e.target.value}))}>
+                <select className="sh-sort-select" value={sort.field} onChange={(e) => {
+                  const newField = e.target.value;
+                  setSort((s) => ({...s, field: newField}));
+                  if (newField === "status" && isAdmin) {
+                    fetchShipments(filters, "status");
+                  }
+                }}>
                   {SORT_FIELDS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+                  {isAdmin && <option value="status">Status</option>}
                 </select>
                 <button className="sh-sort-dir-btn" onClick={toggleSortDir}>
                   {sort.dir==="asc" ? <ChevronUp size={13}/> : <ChevronDown size={13}/>}
@@ -549,7 +569,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               Nothing to explore right now.
             </div>
           ) : processedShipments.map((s) => (
-            <div key={s.id} className="sh-card" onClick={() => onNavigate("shipmentDetails", { shipmentId: s.id })}>
+            <div key={s.id} className="sh-card" style={{ borderLeft: `4px solid ${getStatusBorderColor(s.status)}` }} onClick={() => onNavigate("shipmentDetails", { shipmentId: s.id })}>
 
               {/* Top row */}
               <div className="sh-card-top">

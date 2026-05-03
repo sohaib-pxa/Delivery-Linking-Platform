@@ -32,13 +32,19 @@ code {
 }
 
 /* Keep the toast rail aligned with the app content area, not the viewport edge. */
-.app-toaster[data-x-position="right"] {
-  right: max(12px, calc((100vw - 900px) / 2 + 12px));
+.app-toaster {
+  z-index: 99999 !important;
 }
 
-@media (max-width: 1140px) {
-  .app-toaster[data-x-position="right"] {
-    right: 12px;
+.app-toaster[data-x-position="center"] {
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+}
+
+@media (min-width: 1140px) {
+  .app-toaster[data-x-position="center"] {
+    width: min(420px, calc(100vw - 24px));
   }
 }
 

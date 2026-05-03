@@ -96,6 +96,28 @@
   margin-top: 4px;
 }
 
+.sd-status-badge--pending { background: #fff7ed; color: #d97706; }
+.sd-status-badge--matched { background: #ecfeff; color: #0e7490; }
+.sd-status-badge--picked-up { background: #fef9c3; color: #92400e; }
+.sd-status-badge--in-transit { background: #eff6ff; color: #1d4ed8; }
+.sd-status-badge--delivered { background: #dcfce7; color: #16a34a; }
+.sd-status-badge--cancelled { background: #fff0f0; color: #b91c1c; }
+.sd-status-badge--scheduled { background: #ecfdf5; color: #0f766e; }
+.sd-status-badge--in-progress { background: #fff7ed; color: #d97706; }
+.sd-status-badge--completed { background: #dcfce7; color: #16a34a; }
+.sd-status-badge--failed { background: #fff0f0; color: #b91c1c; }
+
+.dark-mode .sd-status-badge--pending { background: #451a03; color: #fbbf24; }
+.dark-mode .sd-status-badge--matched { background: #083344; color: #22d3ee; }
+.dark-mode .sd-status-badge--picked-up { background: #422006; color: #facc15; }
+.dark-mode .sd-status-badge--in-transit { background: #1e3a8a; color: #93c5fd; }
+.dark-mode .sd-status-badge--delivered { background: #166534; color: #86efac; }
+.dark-mode .sd-status-badge--cancelled { background: #4c0519; color: #fca5a5; }
+.dark-mode .sd-status-badge--scheduled { background: #042f2e; color: #5eead4; }
+.dark-mode .sd-status-badge--in-progress { background: #451a03; color: #fbbf24; }
+.dark-mode .sd-status-badge--completed { background: #166534; color: #86efac; }
+.dark-mode .sd-status-badge--failed { background: #4c0519; color: #fca5a5; }
+
 .dark-mode .sd-status-badge {
   background: #166534;
   color: #86efac;
