@@ -168,33 +168,41 @@ const addContact = async (req, res, next) => {
         })
     }
 
-    // Create new contact
-    const newContact = await prisma.contact.create({
-        data: {
-            user: currentUserId,
-            contactOf: contactId
-        },
-        include: {
-            contactRel: {
-                select: {
-                    id: true,
-                    profile_Photo: true,
-                    type: true,
-                    individual: {
-                        select: {
-                            full_Name: true,
-                            location: true,
+    const newContact = await prisma.$transaction(async (tx) => {
+        const contact = await tx.contact.create({
+            data: {
+                user: currentUserId,
+                contactOf: contactId
+            },
+            include: {
+                contactRel: {
+                    select: {
+                        id: true,
+                        profile_Photo: true,
+                        type: true,
+                        individual: {
+                            select: {
+                                full_Name: true,
+                                location: true,
+                            },
                         },
-                    },
-                    business: {
-                        select: {
-                            business_Name: true,
-                            locations: true,
+                        business: {
+                            select: {
+                                business_Name: true,
+                                locations: true,
+                            },
                         },
                     },
                 },
             },
-        },
+        });
+
+        await tx.subscription.update({
+            where: { user_ID: currentUserId },
+            data: { contactsCount: { increment: 1 } }
+        });
+
+        return contact;
     })
 
     res.status(StatusCodes.CREATED).json({

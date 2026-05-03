@@ -81,25 +81,35 @@ const postRoute = async (req, res, next) => {
         ...req.body,
     };
 
-    const add = await prisma.route.create({ data: route });
-    const update = await prisma.vehicle.update({
-        where: { plate_Number: add.vehicle_plate},
-        data:{
-            status: "ACTIVE"
-        }
-    })
+    const result = await prisma.$transaction(async (tx) => {
+        const add = await tx.route.create({ data: route });
+        const update = await tx.vehicle.update({
+            where: { plate_Number: add.vehicle_plate},
+            data:{
+                status: "ACTIVE"
+            }
+        });
+
+        await tx.subscription.update({
+            where: { user_ID: req.user.id },
+            data: { routesThisMonth: { increment: 1 } }
+        });
+
+        return add;
+    });
+
     await createNotifs(
         req.user.id,
         'Route Created',
-        `Route ${add.route_ID} Created Successfully`,
+        `Route ${result.route_ID} Created Successfully`,
         'routes',
         'route',
-        add.route_ID
+        result.route_ID
     )
 
     res.status(StatusCodes.CREATED).json({
         msg: 'Route Posted Successfully',
-        data: add,
+        data: result,
     });
 };
 

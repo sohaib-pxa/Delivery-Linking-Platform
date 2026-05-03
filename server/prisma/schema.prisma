@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -44,6 +43,12 @@ enum RouteStatus {
   IN_PROGRESS
   COMPLETED
   CANCELLED
+}
+
+enum SubscriptionTier {
+  INDIVIDUAL
+  BUSINESS
+  FREE
 }
 
 model User {
@@ -179,10 +184,15 @@ model Shipment {
 
 model Subscription {
   sub_ID     Int       @id @default(autoincrement())
-  tier       String     
+  tier       SubscriptionTier     
   startDate  DateTime? @default(now())
   endDate    DateTime? @default(dbgenerated("(CURRENT_TIMESTAMP + interval '1 month')"))
   isActive   Boolean   @default(true)
+
+  shipmentsThisMonth Int @default(0)
+  routesThisMonth    Int @default(0)
+
+  contactsCount      Int @default(0)
 
   user_ID   Int        @unique
   user      User       @relation(fields: [user_ID], references: [id])

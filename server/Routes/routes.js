@@ -5,6 +5,7 @@ const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
+const { checkRemainingRoutes } = require('../Middlewares/checkSubscriptions');
 const {
     listRoutes,
     listMyRoutes,
@@ -20,6 +21,7 @@ router.get('/me', checkToken, checkActivate, asyncHandler(listMyRoutes));
 router.post(
     '/',
     checkToken,
+    checkRemainingRoutes,
     requireProfile,
     [
         check('name', 'Route name is required').notEmpty().isString(),
