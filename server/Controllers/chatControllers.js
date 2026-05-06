@@ -38,7 +38,13 @@ const getContacts = async (req,res,next) => {
             },
         },
     })
-    res.status(StatusCodes.OK).json(contacts)
+
+    const normalizedContacts = contacts.map((contact) => ({
+        ...contact,
+        isDeleted: Boolean(contact.deletedAt),
+    }))
+
+    res.status(StatusCodes.OK).json(normalizedContacts)
 
 }
 
@@ -102,6 +108,10 @@ const sendMessage = async (req,res,next) => {
             where: { id: existingContact.id },
             data: { deletedAt: null }
         })
+        await prisma.subscription.update({
+            where: { user_ID: senderID },
+            data: { contactsCount: { increment: 1 } }
+        })
     }
 
     let photo = null
@@ -160,6 +170,10 @@ const addContact = async (req, res, next) => {
         const restoredContact = await prisma.contact.update({
             where: { id: existingContact.id },
             data: { deletedAt: null }
+        })
+        await prisma.subscription.update({
+            where: { user_ID: currentUserId },
+            data: { contactsCount: { increment: 1 } }
         })
         return res.status(StatusCodes.OK).json({
             success: true,
@@ -239,4 +253,81 @@ const addContact = async (req, res, next) => {
     })
 }
 
-module.exports = { getContacts, getMessages, sendMessage, addContact }
+const deleteContacts = async (req, res, next) => {
+    const currentUserId = req.user.id
+    const { contactIds } = req.body
+
+    if (!Array.isArray(contactIds) || contactIds.length === 0) {
+        throw new AppError("contactIds array is required", StatusCodes.BAD_REQUEST, "MISSING_PARAM")
+    }
+
+    const uniqueContactIds = [...new Set(contactIds.map((value) => parseInt(value, 10)).filter(Number.isInteger))]
+
+    if (uniqueContactIds.length === 0) {
+        throw new AppError("No valid contact IDs provided", StatusCodes.BAD_REQUEST, "INVALID_CONTACT_IDS")
+    }
+
+    const deletedContactIds = []
+
+    await prisma.$transaction(async (tx) => {
+        const updatedContacts = await tx.contact.updateMany({
+            where: {
+                user: currentUserId,
+                id: { in: uniqueContactIds },
+                deletedAt: null,
+            },
+            data: {
+                deletedAt: new Date(),
+            },
+        })
+
+        if (updatedContacts.count === 0) {
+            return
+        }
+
+        const contacts = await tx.contact.findMany({
+            where: {
+                user: currentUserId,
+                id: { in: uniqueContactIds },
+            },
+            select: {
+                id: true,
+                contactOf: true,
+            },
+        })
+
+        deletedContactIds.push(...contacts.map((contact) => contact.id))
+
+        const peerIds = contacts.map((contact) => contact.contactOf)
+        if (peerIds.length > 0) {
+            await tx.message.deleteMany({
+                where: {
+                    OR: peerIds.flatMap((peerId) => [
+                        { fromUser: currentUserId, toUser: peerId },
+                        { fromUser: peerId, toUser: currentUserId },
+                    ]),
+                },
+            })
+        }
+
+        await tx.subscription.update({
+            where: { user_ID: currentUserId },
+            data: {
+                contactsCount: {
+                    decrement: updatedContacts.count,
+                },
+            },
+        })
+    })
+
+    res.status(StatusCodes.OK).json({
+        success: true,
+        msg: "Contacts deleted successfully",
+        data: {
+            deletedContactIds,
+            deletedCount: deletedContactIds.length,
+        },
+    })
+}
+
+module.exports = { getContacts, getMessages, sendMessage, addContact, deleteContacts }

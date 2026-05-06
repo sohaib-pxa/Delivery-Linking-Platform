@@ -11,19 +11,8 @@ import "./Shipments.css";
 import { getShipments } from "./services/shipmentService";
 import { toastError } from "./services/toastService";
 import { resolveMediaUrl } from "./utils/media";
-
-// ─── Algerian Cities ───────────────────────────────────────────────────────────
-const algerianCities = [
-  "Adrar","Chlef","Laghouat","Oum El Bouaghi","Batna","Béjaïa","Biskra","Béchar",
-  "Blida","Bouira","Tamanrasset","Tébessa","Tlemcen","Tiaret","Tizi Ouzou","Algiers",
-  "Djelfa","Jijel","Sétif","Saïda","Skikda","Sidi Bel Abbès","Annaba","Guelma",
-  "Constantine","Médéa","Mostaganem","M'Sila","Mascara","Ouargla","Oran","El Bayadh",
-  "Illizi","Bordj Bou Arréridj","Boumerdès","El Tarf","Tindouf","Tissemsilt",
-  "El Oued","Khenchela","Souk Ahras","Tipaza","Mila","Aïn Defla","Naâma",
-  "Aïn Témouchent","Ghardaïa","Relizane","Timimoun","Bordj Badji Mokhtar",
-  "Ouled Djellal","Béni Abbès","In Salah","In Guezzam","Touggourt","Djanet",
-  "El M'Ghair","El Menia",
-];
+import { formatTons } from "./utils/weight";
+import { ALGERIAN_CITIES as algerianCities } from "./constants/algerianCities";
 
 // ─── Logistics Mapping ────────────────────────────────────────────────────────
 const CARGO_TYPES = [
@@ -71,6 +60,22 @@ const SORT_FIELDS = [
 ];
 
 const MAX_PRICE_LIMIT = 500000;
+const MAX_QUANTITY_LIMIT = 500;
+const MAX_WEIGHT_LIMIT = 30;
+const MAX_SIZE_LIMIT = 120;
+
+const clampNumber = (value, min, max) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  return Math.min(max, Math.max(min, parsed));
+};
+
+const normalizeRange = (minVal, maxVal, minLimit, maxLimit) => {
+  const minClean = clampNumber(minVal, minLimit, maxLimit) ?? minLimit;
+  const maxClean = clampNumber(maxVal, minLimit, maxLimit) ?? maxLimit;
+  if (minClean <= maxClean) return [minClean, maxClean];
+  return [maxClean, minClean];
+};
 
 // ─── Parsers ──────────────────────────────────────────────────────────────────
 const parsePriceValue = (value) => {
@@ -145,12 +150,13 @@ const STATUS_BORDER_COLORS = {
   pending: "#f59e0b",
   matched: "#0e7490",
   picked_up: "#92400e",
+  "in-transit": "#1d4ed8",
   in_transit: "#1d4ed8",
-  delivered: "#22c55e",
+  delivered: "var(--app-green)",
   cancelled: "#ef4444",
   failed: "#ef4444",
 };
-const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "#22c55e";
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "var(--app-green)";
 
 const formatCreatedAt = (createdAt) => {
   if (!createdAt) return "Recently";
@@ -182,7 +188,13 @@ const normalizeShipment = (item, index, fallbackName) => {
     waypoints:          Array.isArray(item?.waypoints) ? item.waypoints : [],
     productType:        item?.productType || item?.category || item?.cargoType || "",
     vehicleType:        item?.vehicleType || "",
-    weight:             item?.weightLabel || (item?.weight != null ? `${item.weight}${item?.weightUnit ? ` ${item.weightUnit}` : " kg"}` : ""),
+    weight:             (() => {
+      const weightRaw = parsePriceValue(item?.weight ?? item?.weightLabel);
+      if (weightRaw == null) return "";
+      const labelText = String(item?.weightLabel || "");
+      const labelUnit = /\b(t|ton|tons)\b/i.test(labelText) ? "t" : item?.weightUnit;
+      return formatTons(weightRaw, { sourceUnit: labelUnit });
+    })(),
     weightValue:        parsePriceValue(item?.weight),
     quantity:           item?.quantity != null ? Number(item.quantity) : null,
     size:               item?.size     != null ? Number(item.size)     : null,
@@ -195,48 +207,145 @@ const normalizeShipment = (item, index, fallbackName) => {
 
 // ─── Initial State ────────────────────────────────────────────────────────────
 const INITIAL_FILTERS = {
-  origins: [], destinations: [], waypoints: [],
+  origins: [], destinations: [],
   productTypes: [], vehicleTypes: [],
   status: "",
   priceMin: 0, priceMax: MAX_PRICE_LIMIT,
-  minQuantity: "", maxQuantity: "",
-  minWeight: "", maxWeight: "",
-  minSize: "", maxSize: "",
+  minQuantity: 0, maxQuantity: MAX_QUANTITY_LIMIT,
+  minWeight: 0, maxWeight: MAX_WEIGHT_LIMIT,
+  minSize: 0, maxSize: MAX_SIZE_LIMIT,
   afterDate: "", beforeDate: "",
 };
 const INITIAL_SORT = { field: "createdAt", dir: "desc" };
+const FILTERS_STORAGE_KEY = "shipments.filters.v1";
+const SORT_STORAGE_KEY = "shipments.sort.v1";
+
+const loadStoredFilters = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FILTERS_STORAGE_KEY) || "null");
+    if (!raw || typeof raw !== "object") return INITIAL_FILTERS;
+    const merged = { ...INITIAL_FILTERS, ...raw };
+    const [minQuantity, maxQuantity] = normalizeRange(merged.minQuantity, merged.maxQuantity, 0, MAX_QUANTITY_LIMIT);
+    const [minWeight, maxWeight] = normalizeRange(merged.minWeight, merged.maxWeight, 0, MAX_WEIGHT_LIMIT);
+    const [minSize, maxSize] = normalizeRange(merged.minSize, merged.maxSize, 0, MAX_SIZE_LIMIT);
+    const [priceMin, priceMax] = normalizeRange(merged.priceMin, merged.priceMax, 0, MAX_PRICE_LIMIT);
+    return {
+      ...merged,
+      minQuantity,
+      maxQuantity,
+      minWeight,
+      maxWeight,
+      minSize,
+      maxSize,
+      priceMin,
+      priceMax,
+    };
+  } catch {
+    return INITIAL_FILTERS;
+  }
+};
+
+const loadStoredSort = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SORT_STORAGE_KEY) || "null");
+    if (!raw || typeof raw !== "object") return INITIAL_SORT;
+    const field = String(raw.field || INITIAL_SORT.field);
+    const dir = raw.dir === "asc" ? "asc" : "desc";
+    return { field, dir };
+  } catch {
+    return INITIAL_SORT;
+  }
+};
 
 // ─── Beautiful Dual Range Slider ──────────────────────────────────────────────
-const DualRangeSlider = ({ min, max, valueMin, valueMax, onChange }) => {
+const DualRangeSlider = ({
+  min,
+  max,
+  step = 1,
+  minGap = step,
+  valueMin,
+  valueMax,
+  onChange,
+  formatThumb = (v) => String(v),
+  formatBubble = (v) => String(v),
+  minLabel,
+  maxLabel,
+  BubbleIcon,
+  showInputs = false,
+  inputStep = step,
+  bubbleSuffix = "",
+}) => {
   const pct      = (v) => ((v - min) / (max - min)) * 100;
   const leftPct  = pct(valueMin);
   const rightPct = pct(valueMax);
 
   const handleMin = (e) => {
-    const val = Math.min(Number(e.target.value), valueMax - 500);
+    const val = Math.min(Number(e.target.value), valueMax - minGap);
     onChange(Math.max(min, val), valueMax);
   };
   const handleMax = (e) => {
-    const val = Math.max(Number(e.target.value), valueMin + 500);
+    const val = Math.max(Number(e.target.value), valueMin + minGap);
     onChange(valueMin, Math.min(max, val));
   };
 
-  const fmtShort = (v) =>
-    v >= MAX_PRICE_LIMIT ? "∞" : v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : String(v);
-  const fmtFull = (v) =>
-    v >= MAX_PRICE_LIMIT ? "No limit" : `${v.toLocaleString("fr-DZ")} DA`;
+  const handleMinInput = (e) => {
+    const next = clampNumber(e.target.value, min, max);
+    if (next == null) return;
+    const clamped = Math.min(next, valueMax - minGap);
+    onChange(clamped, valueMax);
+  };
+
+  const handleMaxInput = (e) => {
+    const next = clampNumber(e.target.value, min, max);
+    if (next == null) return;
+    const clamped = Math.max(next, valueMin + minGap);
+    onChange(valueMin, clamped);
+  };
+
+  const leftLabel  = minLabel ?? String(min);
+  const rightLabel = maxLabel ?? String(max);
 
   return (
     <div className="sh-price-slider">
       <div className="sh-price-bubbles">
         <div className="sh-price-bubble">
-          <DollarSign size={10} />
-          <span>{fmtFull(valueMin)}</span>
+          {BubbleIcon ? <BubbleIcon size={10} /> : null}
+          {showInputs ? (
+            <>
+              <input
+                type="number"
+                min={min}
+                max={max}
+                step={inputStep}
+                className="sh-price-bubble-input"
+                value={valueMin}
+                onChange={handleMinInput}
+              />
+              {bubbleSuffix && <span className="sh-price-bubble-suffix">{bubbleSuffix}</span>}
+            </>
+          ) : (
+            <span>{formatBubble(valueMin)}</span>
+          )}
         </div>
-        <ArrowUpDown size={14} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
+        <ArrowUpDown size={14} className="sh-price-arrow-icon" />
         <div className="sh-price-bubble sh-price-bubble--max">
-          <DollarSign size={10} />
-          <span>{fmtFull(valueMax)}</span>
+          {BubbleIcon ? <BubbleIcon size={10} /> : null}
+          {showInputs ? (
+            <>
+              <input
+                type="number"
+                min={min}
+                max={max}
+                step={inputStep}
+                className="sh-price-bubble-input"
+                value={valueMax}
+                onChange={handleMaxInput}
+              />
+              {bubbleSuffix && <span className="sh-price-bubble-suffix">{bubbleSuffix}</span>}
+            </>
+          ) : (
+            <span>{formatBubble(valueMax)}</span>
+          )}
         </div>
       </div>
       <div className="sh-slider-track-wrap">
@@ -246,25 +355,25 @@ const DualRangeSlider = ({ min, max, valueMin, valueMax, onChange }) => {
           style={{ left: `${leftPct}%`, width: `${rightPct - leftPct}%` }}
         />
         <div className="sh-thumb-label sh-thumb-label--left" style={{ left: `${leftPct}%` }}>
-          {fmtShort(valueMin)}
+          {formatThumb(valueMin)}
         </div>
         <div className="sh-thumb-label sh-thumb-label--right" style={{ left: `${rightPct}%` }}>
-          {fmtShort(valueMax)}
+          {formatThumb(valueMax)}
         </div>
         <input
-          type="range" min={min} max={max} step={500} value={valueMin}
+          type="range" min={min} max={max} step={step} value={valueMin}
           onChange={handleMin}
           className="sh-slider-input sh-slider-input--left"
         />
         <input
-          type="range" min={min} max={max} step={500} value={valueMax}
+          type="range" min={min} max={max} step={step} value={valueMax}
           onChange={handleMax}
           className="sh-slider-input sh-slider-input--right"
         />
       </div>
       <div className="sh-slider-rail-labels">
-        <span>0 DA</span>
-        <span>500 000+ DA</span>
+        <span>{leftLabel}</span>
+        <span>{rightLabel}</span>
       </div>
     </div>
   );
@@ -343,7 +452,7 @@ const CityAutocomplete = ({ placeholder, onSelect }) => {
 
 // ─── Location Chip ────────────────────────────────────────────────────────────
 const CHIP_STYLES = {
-  origin:      { bg: "rgba(34,197,94,0.13)",  border: "rgba(34,197,94,0.4)",  color: "#16a34a", glow: "rgba(34,197,94,0.2)"  },
+  origin:      { bg: "rgba(34,197,94,0.13)",  border: "rgba(34,197,94,0.4)",  color: "var(--app-green-dark)", glow: "rgba(34,197,94,0.2)"  },
   destination: { bg: "rgba(99,102,241,0.13)", border: "rgba(99,102,241,0.4)", color: "#6366f1", glow: "rgba(99,102,241,0.2)" },
   waypoint:    { bg: "rgba(245,158,11,0.13)", border: "rgba(245,158,11,0.4)", color: "#d97706", glow: "rgba(245,158,11,0.2)" },
 };
@@ -390,8 +499,8 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
   const [isLoading,       setIsLoading]       = useState(true);
   const [error,           setError]           = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [filters,         setFilters]         = useState(INITIAL_FILTERS);
-  const [sort,            setSort]            = useState(INITIAL_SORT);
+  const [filters,         setFilters]         = useState(() => loadStoredFilters());
+  const [sort,            setSort]            = useState(() => loadStoredSort());
 
   const isAdmin = String(userRole || "").trim().toUpperCase() === "ADMIN";
 
@@ -419,10 +528,18 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
     }
   }, []);
 
-  // ─── On mount (and whenever refreshKey changes): fetch all, no filters ───────
+  // ─── On mount (and whenever refreshKey changes): fetch stored filters ───────
   useEffect(() => {
-    fetchShipments();
-  }, [refreshKey, fetchShipments]);
+    fetchShipments(filters);
+  }, [refreshKey, fetchShipments, filters]);
+
+  useEffect(() => {
+    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(filters));
+  }, [filters]);
+
+  useEffect(() => {
+    localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(sort));
+  }, [sort]);
 
   // ─── processedShipments: now ONLY handles tab filtering ─────────────────────
   // All other filtering (price, city, cargo, date, weight, size) is done by the
@@ -457,17 +574,38 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
 
   const clearFilters = useCallback(() => {
     setFilters(INITIAL_FILTERS);
+    localStorage.removeItem(FILTERS_STORAGE_KEY);
     fetchShipments(INITIAL_FILTERS); // immediately re-fetch all with no filters
   }, [fetchShipments]);
 
   const hasActiveFilters = useMemo(() => (
-    filters.origins.length > 0 || filters.destinations.length > 0 || filters.waypoints.length > 0 ||
+    filters.origins.length > 0 || filters.destinations.length > 0 ||
     filters.productTypes.length > 0 || filters.vehicleTypes.length > 0 || filters.status ||
     filters.priceMin > 0 || filters.priceMax < MAX_PRICE_LIMIT ||
-    filters.minQuantity || filters.maxQuantity || filters.minWeight ||
-    filters.maxWeight || filters.minSize || filters.maxSize ||
+    filters.minQuantity > 0 || filters.maxQuantity < MAX_QUANTITY_LIMIT ||
+    filters.minWeight > 0 || filters.maxWeight < MAX_WEIGHT_LIMIT ||
+    filters.minSize > 0 || filters.maxSize < MAX_SIZE_LIMIT ||
     filters.afterDate || filters.beforeDate
   ), [filters]);
+
+  const sanitizeFilters = useCallback((raw) => {
+    const [minQuantity, maxQuantity] = normalizeRange(raw.minQuantity, raw.maxQuantity, 0, MAX_QUANTITY_LIMIT);
+    const [minWeight, maxWeight] = normalizeRange(raw.minWeight, raw.maxWeight, 0, MAX_WEIGHT_LIMIT);
+    const [minSize, maxSize] = normalizeRange(raw.minSize, raw.maxSize, 0, MAX_SIZE_LIMIT);
+    const [priceMin, priceMax] = normalizeRange(raw.priceMin, raw.priceMax, 0, MAX_PRICE_LIMIT);
+
+    return {
+      ...raw,
+      minQuantity,
+      maxQuantity,
+      minWeight,
+      maxWeight,
+      minSize,
+      maxSize,
+      priceMin,
+      priceMax,
+    };
+  }, []);
 
   const handleNav = (tab) => {
     setActiveNav(tab);
@@ -522,9 +660,9 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
           {/* Section row */}
           <div className="sh-section-row">
             <h2 className="sh-section-title">Explore Shipments</h2>
-            <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+            <div className="sh-section-controls">
               <div className="sh-sort-row">
-                <ActiveSortIcon size={12} style={{ color:"#22c55e" }} />
+                <ActiveSortIcon size={12} className="sh-sort-icon" />
                 <select className="sh-sort-select" value={sort.field} onChange={(e) => {
                   const newField = e.target.value;
                   setSort((s) => ({...s, field: newField}));
@@ -550,7 +688,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
           {/* Count */}
           {!isLoading && !error && (
             <p className="sh-results-count">
-              <Package size={11} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+              <Package size={11} className="sh-results-icon" />
               {processedShipments.length} shipment{processedShipments.length !== 1 ? "s" : ""}
             </p>
           )}
@@ -558,18 +696,18 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
           {/* Cards */}
           {isLoading ? (
             <div className="sh-empty-state">
-              <Truck size={32} style={{color:"#22c55e",marginBottom:10}} />
+              <Truck size={32} className="sh-loading-icon" />
               Loading shipments…
             </div>
           ) : error ? (
             <div className="sh-empty-state">{error}</div>
           ) : processedShipments.length === 0 ? (
             <div className="sh-empty-state">
-              <Package size={32} style={{color:"#9ca3af",marginBottom:10}} />
+              <Package size={32} className="sh-empty-icon" />
               Nothing to explore right now.
             </div>
           ) : processedShipments.map((s) => (
-            <div key={s.id} className="sh-card" style={{ borderLeft: `4px solid ${getStatusBorderColor(s.status)}` }} onClick={() => onNavigate("shipmentDetails", { shipmentId: s.id })}>
+            <div role="button" tabIndex={0} key={s.id} className="sh-card" onClick={() => onNavigate("shipmentDetails", { shipmentId: s.id })}>
 
               {/* Top row */}
               <div className="sh-card-top">
@@ -578,17 +716,16 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
                   onClick={(e) => { e.stopPropagation(); if (s.ownerId) onNavigate("publicProfile",{userId:s.ownerId,from:"shipments"}); }}
                 >
                   {s.ownerPhoto
-                    ? <img src={resolveMediaUrl(s.ownerPhoto)} alt={s.name} style={{width:38,height:38,borderRadius:"50%",objectFit:"cover"}} />
+                    ? <img src={resolveMediaUrl(s.ownerPhoto)} alt={s.name} className="sh-avatar-img" />
                     : <User size={18} color="#9ca3af" />
                   }
                 </button>
                 <div className="sh-card-info">
-                  <button type="button" className="sh-card-name"
-                    style={{background:"none",border:"none",padding:0,textAlign:"left",cursor:s.ownerId?"pointer":"default"}}
+                  <button type="button" className={`sh-card-name${s.ownerId ? " sh-card-name--link" : ""}`}
                     onClick={(e) => { e.stopPropagation(); if (s.ownerId) onNavigate("publicProfile",{userId:s.ownerId,from:"shipments"}); }}
                   >{s.name}</button>
                   <span className="sh-card-time">
-                    <Clock size={11} style={{display:"inline",marginRight:3,verticalAlign:"middle"}} />
+                    <Clock size={11} className="sh-card-time-icon" />
                     {s.time}
                   </span>
                 </div>
@@ -690,7 +827,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
             { key:"profile",   label:"PROFILE",   Icon:User },
           ].map(({key, label, Icon}) => (
             <button key={key} className={`sh-nav-item${activeNav===key?" sh-nav-item--active":""}`} onClick={() => handleNav(key)}>
-              <Icon size={22} color={activeNav===key?"#22c55e":"#9ca3af"} />
+              <Icon size={22} color={activeNav===key?"var(--app-green)":"#9ca3af"} />
               <span>{label}</span>
             </button>
           ))}
@@ -699,12 +836,12 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
 
       {/* ── Filter Modal ─────────────────────────────────────────────────────── */}
       {showFilterModal && (
-        <div className="shipments-filter-overlay" onClick={() => setShowFilterModal(false)}>
-          <div className="shipments-filter-modal" onClick={(e) => e.stopPropagation()}>
+        <div role="button" tabIndex={0} className="shipments-filter-overlay" onClick={() => setShowFilterModal(false)}>
+          <div role="button" tabIndex={0} className="shipments-filter-modal" onClick={(e) => e.stopPropagation()}>
 
             <div className="shipments-filter-header">
-              <div style={{display:"flex",alignItems:"center",gap:8}}>
-                <SlidersHorizontal size={18} style={{color:"#22c55e"}} />
+              <div className="shipments-filter-header-row">
+                <SlidersHorizontal size={18} className="shipments-filter-header-icon" />
                 <h3 className="shipments-filter-title">Filter Shipments</h3>
               </div>
               <button className="shipments-filter-close" onClick={() => setShowFilterModal(false)}>
@@ -732,12 +869,24 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               {/* Price Slider */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
-                  <DollarSign size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  <DollarSign size={13} className="shipments-filter-label-icon" />
                   Price Range
                 </label>
                 <DualRangeSlider
                   min={0} max={MAX_PRICE_LIMIT}
+                  step={500}
+                  minGap={500}
                   valueMin={filters.priceMin} valueMax={filters.priceMax}
+                  BubbleIcon={DollarSign}
+                  formatThumb={(v) =>
+                    v >= MAX_PRICE_LIMIT ? "∞" : v >= 1000 ? `${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}K` : String(v)
+                  }
+                  formatBubble={(v) => v >= MAX_PRICE_LIMIT ? "No limit" : `${v.toLocaleString("fr-DZ")} DA`}
+                  minLabel="0 DA"
+                  maxLabel="500 000+ DA"
+                  showInputs={true}
+                  inputStep={500}
+                  bubbleSuffix="DA"
                   onChange={(mn,mx) => setFilters((p) => ({...p, priceMin:mn, priceMax:mx}))}
                 />
               </div>
@@ -750,14 +899,10 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               <MultiCitySelector label="Destination Cities" selected={filters.destinations}
                 onAdd={(c) => addToArray("destinations",c)} onRemove={(c) => removeFromArr("destinations",c)} type="destination" />
 
-              {/* Waypoints */}
-              <MultiCitySelector label="Waypoints / Stops" selected={filters.waypoints}
-                onAdd={(c) => addToArray("waypoints",c)} onRemove={(c) => removeFromArr("waypoints",c)} type="waypoint" />
-
               {/* Vehicle types */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
-                  <Truck size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  <Truck size={13} className="shipments-filter-label-icon" />
                   Available Vehicles
                 </label>
                 <div className="sh-category-grid">
@@ -780,7 +925,7 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               {/* Category */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
-                  <Tag size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  <Tag size={13} className="shipments-filter-label-icon" />
                   Category
                 </label>
                 <div className="sh-category-grid">
@@ -811,52 +956,75 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               {/* Quantity */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
-                  <Layers size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  <Layers size={13} className="shipments-filter-label-icon" />
                   Quantity (units)
                 </label>
-                <div className="sh-range-inputs">
-                  <input type="number" min="0" className="shipments-filter-input" placeholder="Min"
-                    value={filters.minQuantity} onChange={(e) => setFilters((p) => ({...p,minQuantity:e.target.value}))} />
-                  <span className="sh-range-sep">–</span>
-                  <input type="number" min="0" className="shipments-filter-input" placeholder="Max"
-                    value={filters.maxQuantity} onChange={(e) => setFilters((p) => ({...p,maxQuantity:e.target.value}))} />
-                </div>
+                <DualRangeSlider
+                  min={0} max={MAX_QUANTITY_LIMIT}
+                  step={1}
+                  valueMin={filters.minQuantity} valueMax={filters.maxQuantity}
+                  BubbleIcon={Layers}
+                  formatThumb={(v) => `${v}`}
+                  formatBubble={(v) => `${v} unit${v === 1 ? "" : "s"}`}
+                  minLabel="0"
+                  maxLabel={`${MAX_QUANTITY_LIMIT}+`}
+                  showInputs={true}
+                  inputStep={1}
+                  bubbleSuffix="units"
+                  onChange={(mn, mx) => setFilters((p) => ({ ...p, minQuantity: mn, maxQuantity: mx }))}
+                />
               </div>
 
               {/* Weight */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
-                  <Weight size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
-                  Weight (kg)
+                  <Weight size={13} className="shipments-filter-label-icon" />
+                  Weight (t)
                 </label>
-                <div className="sh-range-inputs">
-                  <input type="number" min="0" className="shipments-filter-input" placeholder="Min"
-                    value={filters.minWeight} onChange={(e) => setFilters((p) => ({...p,minWeight:e.target.value}))} />
-                  <span className="sh-range-sep">–</span>
-                  <input type="number" min="0" className="shipments-filter-input" placeholder="Max"
-                    value={filters.maxWeight} onChange={(e) => setFilters((p) => ({...p,maxWeight:e.target.value}))} />
-                </div>
+                <DualRangeSlider
+                  min={0} max={MAX_WEIGHT_LIMIT}
+                  step={0.1}
+                  minGap={0.1}
+                  valueMin={filters.minWeight} valueMax={filters.maxWeight}
+                  BubbleIcon={Weight}
+                  formatThumb={(v) => `${v}`}
+                  formatBubble={(v) => `${v} t`}
+                  minLabel="0 t"
+                  maxLabel="30+ t"
+                  showInputs={true}
+                  inputStep={0.1}
+                  bubbleSuffix="t"
+                  onChange={(mn, mx) => setFilters((p) => ({ ...p, minWeight: mn, maxWeight: mx }))}
+                />
               </div>
 
               {/* Size */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
-                  <Package size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  <Package size={13} className="shipments-filter-label-icon" />
                   Size (m³)
                 </label>
-                <div className="sh-range-inputs">
-                  <input type="number" min="0" className="shipments-filter-input" placeholder="Min"
-                    value={filters.minSize} onChange={(e) => setFilters((p) => ({...p,minSize:e.target.value}))} />
-                  <span className="sh-range-sep">–</span>
-                  <input type="number" min="0" className="shipments-filter-input" placeholder="Max"
-                    value={filters.maxSize} onChange={(e) => setFilters((p) => ({...p,maxSize:e.target.value}))} />
-                </div>
+                <DualRangeSlider
+                  min={0} max={MAX_SIZE_LIMIT}
+                  step={0.5}
+                  minGap={0.5}
+                  valueMin={filters.minSize} valueMax={filters.maxSize}
+                  BubbleIcon={Package}
+                  formatThumb={(v) => `${v}`}
+                  formatBubble={(v) => `${v} m³`}
+                  minLabel="0 m³"
+                  maxLabel="120+ m³"
+                  showInputs={true}
+                  inputStep={0.5}
+                  bubbleSuffix="m³"
+                  onChange={(mn, mx) => setFilters((p) => ({ ...p, minSize: mn, maxSize: mx }))}
+                />
               </div>
 
               {/* Date range */}
               <div className="shipments-filter-group">
                 <label className="shipments-filter-label">
-                  <CalendarDays size={13} style={{display:"inline",marginRight:4,verticalAlign:"middle"}} />
+                  <CalendarDays size={13} className="shipments-filter-label-icon" />
                   Shipping Date Range
                 </label>
                 <div className="sh-date-range">
@@ -884,8 +1052,10 @@ export default function Shipments({ onNavigate, onBack, refreshKey = 0, hasUnrea
               <button
                 className="shipments-filter-apply"
                 onClick={() => {
+                  const sanitized = sanitizeFilters(filters);
+                  setFilters(sanitized);
                   setShowFilterModal(false);
-                  fetchShipments(filters); // ← sends filters to backend
+                  fetchShipments(sanitized); // ← sends filters to backend
                 }}
               >
                 <CheckCircle2 size={14} /> Apply

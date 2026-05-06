@@ -141,6 +141,16 @@ export const getMyRoutes = async (filters = {}) => {
   return Array.isArray(data?.routes) ? data.routes : [];
 };
 
+// ─── Get single route by ID ──────────────────────────────────────────────────
+export const getRouteById = async (routeId) => {
+  const data = await requestJson(
+    `${API_URL}/routes/${encodeURIComponent(String(routeId))}`,
+    { method: "GET", headers: getAuthHeaders() },
+    { fallbackMessage: "Failed to fetch route", authAware: true }
+  );
+  return data?.route ?? data ?? null;
+};
+
 // ─── Create ───────────────────────────────────────────────────────────────────
 export const createRoute = async (payload) => {
   const bodyPayload = withRouteDateObjects(payload);

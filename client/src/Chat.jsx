@@ -1,98 +1,25 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import { io } from "socket.io-client";
+import {
+  ArrowLeft, Search, Paperclip, Send, RefreshCw, Image as ImageIconLucide,
+  Loader2, MapPin,
+} from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
+import ConfirmDialog from "./ConfirmDialog";
 import { toastError } from "./services/toastService";
+import {
+  getContacts as apiGetContacts,
+  getMessages as apiGetMessages,
+  sendMessage as apiSendMessage,
+  deleteContacts as apiDeleteContacts,
+  uploadImage as apiUploadImage,
+  uploadFile as apiUploadFile,
+  SOCKET_URL,
+} from "./services/chatService";
 import "./Chat.css";
 
-// ─── API base URL ─────────────────────────────────────────────────────────────
-const BASE_URL = process.env.REACT_APP_API_URL || "http://localhost:4000/api";
-const SOCKET_URL = BASE_URL.replace(/\/api\/?$/, ""); // Remove /api for socket connection
-
-// ─── API helpers ──────────────────────────────────────────────────────────────
+// ─── Token helper (for socket auth only) ────────────────────────────────────
 const getToken = () => localStorage.getItem("token");
-
-const apiGetContacts = async () => {
-  const res = await fetch(`${BASE_URL}/chat/contacts`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Failed to fetch contacts");
-  }
-  return res.json();
-};
-
-const apiGetMessages = async ({ toUser }) => {
-  const res = await fetch(`${BASE_URL}/chat/messages?otherUserId=${toUser}`, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Failed to fetch messages");
-  }
-  return res.json();
-};
-const apiSendMessage = async ({ toUser, text, image }) => {
-  const res = await fetch(`${BASE_URL}/chat/messages/${toUser}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${getToken()}`,
-    },
-    body: JSON.stringify({ text, image }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Failed to send message");
-  }
-  return res.json();
-};
-
-// Upload image to server and return the URL
-const apiUploadImage = async (file) => {
-  const formData = new FormData();
-  formData.append("photo", file);
-
-  const res = await fetch(`${BASE_URL}/uploads/photo`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
-    body: formData,
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Failed to upload image");
-  }
-  const data = await res.json();
-  return data.data.path; // Returns /uploads/filename.ext
-};
-
-// Upload file (PDF) to server and return the URL
-const apiUploadFile = async (file) => {
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const res = await fetch(`${BASE_URL}/uploads/file`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${getToken()}`,
-    },
-    body: formData,
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || "Failed to upload file");
-  }
-  const data = await res.json();
-  return data.data.path;
-};
 
 // ─── Normalize API contact → flat conv shape ─────────────────────────────────
 const normalizeContact = (c) => {
@@ -124,70 +51,107 @@ const normalizeContact = (c) => {
   };
 };
 
-// ─── Icons ────────────────────────────────────────────────────────────────────
-const BackIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-    <path d="M19 12H5M12 5l-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+const getAttachmentNameFromPath = (pathValue) => {
+  if (!pathValue) return "File";
 
-const SearchIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="2" />
-    <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
+  try {
+    const url = new URL(pathValue, window.location.origin);
+    const encodedName = url.searchParams.get("name");
+    if (encodedName) return decodeURIComponent(encodedName);
+  } catch {
+    const queryIndex = pathValue.indexOf("?");
+    if (queryIndex >= 0) {
+      const params = new URLSearchParams(pathValue.slice(queryIndex + 1));
+      const encodedName = params.get("name");
+      if (encodedName) return decodeURIComponent(encodedName);
+    }
+  }
 
-const AttachIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"
-      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+  return pathValue.split("/").pop() || "File";
+};
 
-const SendIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <line x1="22" y1="2" x2="11" y2="13" stroke="white" strokeWidth="2" strokeLinecap="round" />
-    <polygon points="22 2 15 22 11 13 2 9 22 2" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-  </svg>
-);
+const getAttachmentKind = (pathValue, fallbackKind = "file") => {
+  if (!pathValue) return fallbackKind;
 
-const ResendIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-    <polyline points="1 4 1 10 7 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M3.51 15a9 9 0 1 0 .49-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+  const basePath = String(pathValue).split("?")[0].toLowerCase();
+  if (basePath.match(/\.(png|jpe?g|gif|webp|bmp|avif|svg)$/)) return "image";
+  if (basePath.endsWith(".pdf")) return "pdf";
+  return "file";
+};
 
-const ImageIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-    <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="2" />
-    <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
-    <path d="M21 15l-5-5L5 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+const AttachmentBadge = ({ kind }) => {
+  if (kind === "image") return <span className="ch-attachment-badge ch-attachment-badge--image">Photo</span>;
+  if (kind === "pdf") return <span className="ch-attachment-badge ch-attachment-badge--pdf">PDF</span>;
+  return <span className="ch-attachment-badge ch-attachment-badge--file">File</span>;
+};
 
-const FileIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+const AttachmentIcon = ({ kind }) => {
+  if (kind === "image") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" strokeWidth="2" />
+        <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" />
+        <path d="M21 16l-5.5-5.5L5 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
 
-const SpinnerIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style={{ animation: "spin 1s linear infinite" }}>
-    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeOpacity="0.25" />
-    <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
-  </svg>
-);
+  if (kind === "pdf") {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 15h8M8 18h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points="14 2 14 8 20 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
+const AttachmentBubble = ({ kind, name, url }) => {
+  if (kind === "image") {
+    return (
+      <div className="ch-attachment-card ch-attachment-card--image" onClick={() => window.open(url, "_blank")} role="button" tabIndex={0}>
+        <img src={url} alt={name} className="ch-attachment-photo" />
+        <div className="ch-attachment-meta">
+          <AttachmentBadge kind={kind} />
+          <span className="ch-attachment-name">{name}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`ch-attachment-card ch-attachment-card--${kind}`} onClick={() => window.open(url, "_blank")} role="button" tabIndex={0}>
+      <div className="ch-attachment-icon-wrap">
+        <AttachmentIcon kind={kind} />
+      </div>
+      <div className="ch-attachment-body">
+        <AttachmentBadge kind={kind} />
+        <span className="ch-attachment-name">{name}</span>
+        <span className="ch-attachment-hint">
+          {kind === "pdf" ? "Open PDF document" : "Open file attachment"}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+// ─── Icons: imported from lucide-react ────────────────────────────────────────
+// ArrowLeft, Search, Paperclip, Send, RefreshCw, ImageIconLucide, Loader2, MapPin
 
 // ─── Avatar component ─────────────────────────────────────────────────────────
 function Avatar({ conv, size = 48, onClick, showOnline = true }) {
   const [imgError, setImgError] = useState(false);
 
   const colorKeys = ["green", "blue", "orange", "purple"];
-  const colorHex = { green: "#22c55e", blue: "#3b82f6", orange: "#f97316", purple: "#a855f7" };
+  const colorHex = { green: "var(--app-green)", blue: "var(--app-green)", orange: "#f97316", purple: "#a855f7" };
   const colorKey = colorKeys[(conv.name?.charCodeAt(0) || 0) % colorKeys.length];
   const initials = (conv.name || "?").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
@@ -241,16 +205,22 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
   const [messages, setMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [messagesError, setMessagesError] = useState(null);
+  const [selectedContactIds, setSelectedContactIds] = useState([]);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteTargetIds, setDeleteTargetIds] = useState([]);
 
   const [inputText, setInputText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [previewFile, setPreviewFile] = useState(null);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
   const imgInputRef = useRef(null);
   const socketRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const selectAllRef = useRef(null);
   const activeConvRef = useRef(null);  // mirrors activeConv without causing socket reconnect
   const onlineUsersRef = useRef(new Set()); // Track online user IDs globally
 
@@ -422,6 +392,10 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
       .finally(() => setContactsLoading(false));
   }, []);
 
+  useEffect(() => {
+    setSelectedContactIds((prev) => prev.filter((contactId) => contacts.some((contact) => contact.id === contactId)));
+  }, [contacts]);
+
   // ── Navigation ───────────────────────────────────────────────────────────────
   const handleBack = () => {
     if (onBack) onBack();
@@ -454,7 +428,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
     setMessagesError(null);
 
     try {
-      const data = await apiGetMessages({ toUser: conv.userId ?? conv.id });
+      const data = await apiGetMessages(conv.userId ?? conv.id);
       setMessages(data);
     } catch (err) {
       setMessagesError(err.message);
@@ -507,11 +481,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
       }
 
       // Send message via API
-      const response = await apiSendMessage({
-        toUser: receiverId,
-        text: text || null,
-        image: imageUrl,
-      });
+      const response = await apiSendMessage(receiverId, text || null, imageUrl);
 
       // Update local message with server data
       setMessages((prev) =>
@@ -625,17 +595,78 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
     return `${SOCKET_URL}${normalized}`;
   };
   const getMsgImageType = (msg) => {
-    if (msg._localFile?.type === 'file') return 'file';
-    // Detect PDF from server-stored image path
-    const img = msg.image ?? '';
-    if (img.toLowerCase().endsWith('.pdf')) return 'file';
-    return 'image';
+    if (msg._localFile?.type === 'image') return 'image';
+    if (msg._localFile?.type === 'file') return 'pdf';
+    return getAttachmentKind(msg.image, 'file');
   };
-  const getMsgFileName = (msg) => msg._localFile?.name ?? (msg.image?.split('/').pop() ?? 'File');
+  const getMsgFileName = (msg) => msg._localFile?.name ?? getAttachmentNameFromPath(msg.image);
 
   const filteredContacts = contacts.filter((c) =>
     (c.name || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const visibleContactIds = filteredContacts.map((contact) => contact.id);
+  const allVisibleSelected = visibleContactIds.length > 0 && visibleContactIds.every((contactId) => selectedContactIds.includes(contactId));
+  const someVisibleSelected = visibleContactIds.some((contactId) => selectedContactIds.includes(contactId));
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleSelected && !allVisibleSelected;
+    }
+  }, [allVisibleSelected, someVisibleSelected]);
+
+  const toggleContactSelection = (contactId) => {
+    setSelectedContactIds((prev) =>
+      prev.includes(contactId)
+        ? prev.filter((selectedId) => selectedId !== contactId)
+        : [...prev, contactId]
+    );
+  };
+
+  const toggleSelectVisible = (checked) => {
+    setSelectedContactIds((prev) => {
+      if (checked) {
+        return Array.from(new Set([...prev, ...visibleContactIds]));
+      }
+      return prev.filter((contactId) => !visibleContactIds.includes(contactId));
+    });
+  };
+
+  const promptDeleteSelectedContacts = () => {
+    if (selectedContactIds.length === 0) return;
+    setDeleteTargetIds(selectedContactIds);
+    setDeleteDialogOpen(true);
+  };
+
+  const toggleSelectionMode = () => {
+    setIsSelectionMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        setSelectedContactIds([]);
+        setDeleteDialogOpen(false);
+        setDeleteTargetIds([]);
+      }
+      return next;
+    });
+  };
+
+  const confirmDeleteSelectedContacts = async () => {
+    if (deleteTargetIds.length === 0) return;
+
+    setDeleteBusy(true);
+    try {
+      const response = await apiDeleteContacts(deleteTargetIds);
+      const deletedIds = response?.data?.deletedContactIds || deleteTargetIds;
+      setContacts((prev) => prev.filter((contact) => !deletedIds.includes(contact.id)));
+      setSelectedContactIds((prev) => prev.filter((contactId) => !deletedIds.includes(contactId)));
+      setDeleteDialogOpen(false);
+      setDeleteTargetIds([]);
+    } catch (err) {
+      toastError(err.message || "Failed to delete contacts");
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   const unreadCount = contacts.filter((c) => c.unread > 0).length;
 
@@ -650,7 +681,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
           {/* Chat header */}
           <div className="ch-chat-header">
             <button className="ch-back-btn" onClick={closeConversation} title="Back">
-              <BackIcon />
+              <ArrowLeft size={20} />
             </button>
 
             <Avatar
@@ -661,14 +692,13 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
             />
 
             <div
-              className="ch-chat-info"
+              className="ch-chat-info ch-chat-info--clickable"
               onClick={() => goToProfile(activeConv.userId ?? activeConv.id)}
-              style={{ cursor: "pointer" }}
             >
               <div className="ch-chat-name">{activeConv.name}</div>
               <div className="ch-chat-status">
                 {otherUserTyping ? (
-                  <span style={{ color: "#22c55e", fontStyle: "italic" }}>typing...</span>
+                  <span className="ch-typing-indicator">typing...</span>
                 ) : activeConv.online ? (
                   "● Online"
                 ) : (
@@ -687,7 +717,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
             {/* Loading state */}
             {messagesLoading && (
               <div className="ch-loading-state">
-                <SpinnerIcon />
+                <Loader2 size={20} className="ch-spin-icon" />
                 <span>Loading messages...</span>
               </div>
             )}
@@ -719,24 +749,13 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                 const imgUrl = getMsgImage(msg);
                 const imgType = getMsgImageType(msg);
                 const text = getMsgText(msg);
+                const attachmentName = getMsgFileName(msg);
 
                 return (
                   <div key={msg.id ?? msg._id ?? Math.random()} className={`ch-msg ch-msg--${mine ? "me" : "them"}`}>
                     {imgUrl ? (
                       <div className={`ch-bubble ch-bubble--file ${mine ? "ch-bubble--me-file" : "ch-bubble--them-file"}`}>
-                        {imgType === "image" ? (
-                          <img
-                            src={imgUrl}
-                            alt="attachment"
-                            className="ch-file-img"
-                            onClick={() => window.open(imgUrl, "_blank")}
-                          />
-                        ) : (
-                          <div className="ch-file-row" onClick={() => window.open(imgUrl, "_blank")} style={{ cursor: "pointer" }}>
-                            <span className="ch-file-icon"><FileIcon /></span>
-                            <span className="ch-file-name">{getMsgFileName(msg)}</span>
-                          </div>
-                        )}
+                        <AttachmentBubble kind={imgType} name={attachmentName} url={imgUrl} />
                         {text && <p className="ch-file-caption">{text}</p>}
                       </div>
                     ) : (
@@ -747,7 +766,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                       <span className="ch-msg-time">{formatTime(msg)}</span>
                       {mine && (
                         <button className="ch-resend-btn" title="Resend" onClick={() => resendMessage(msg)}>
-                          <ResendIcon />
+                          <RefreshCw size={14} />
                         </button>
                       )}
                       {msg.resent && <span className="ch-resent-label">Resent</span>}
@@ -762,32 +781,37 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
           {/* File preview strip */}
           {previewFile && (
             <div className="ch-preview-strip">
-              {previewFile.type === "image" ? (
-                <img src={previewFile.url} alt="preview" className="ch-preview-img" />
-              ) : (
-                <div className="ch-preview-file">
-                  <FileIcon />
-                  <span>{previewFile.name}</span>
+              <div className={`ch-preview-card ch-preview-card--${previewFile.type}`}>
+                {previewFile.type === "image" ? (
+                  <img src={previewFile.url} alt="preview" className="ch-preview-img" />
+                ) : (
+                  <div className="ch-preview-icon-wrap">
+                    <AttachmentIcon kind="pdf" />
+                  </div>
+                )}
+                <div className="ch-preview-copy">
+                  <AttachmentBadge kind={previewFile.type === "image" ? "image" : "pdf"} />
+                  <span className="ch-preview-name">{previewFile.name}</span>
                 </div>
-              )}
+              </div>
               <button className="ch-preview-cancel" onClick={() => setPreviewFile(null)}>✕</button>
             </div>
           )}
 
           {/* Input bar */}
           <div className="ch-input-bar">
-            <input type="file" ref={fileInputRef} style={{ display: "none" }}
+            <input type="file" ref={fileInputRef} className="ch-hidden-input"
               accept="image/*,.pdf"
               onChange={handleFileChange} />
-            <input type="file" ref={imgInputRef} style={{ display: "none" }}
+            <input type="file" ref={imgInputRef} className="ch-hidden-input"
               accept="image/*"
               onChange={handleFileChange} />
 
             <button className="ch-attach-btn" onClick={() => fileInputRef.current?.click()} title="Attach file">
-              <AttachIcon />
+              <Paperclip size={18} />
             </button>
             <button className="ch-img-btn" onClick={() => imgInputRef.current?.click()} title="Send image">
-              <ImageIcon />
+              <ImageIconLucide size={18} />
             </button>
 
             <div className="ch-input-wrap">
@@ -806,7 +830,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
               onClick={sendMessage}
               disabled={!inputText.trim() && !previewFile}
             >
-              <SendIcon />
+              <Send size={18} className="ch-send-icon" />
             </button>
           </div>
 
@@ -826,7 +850,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
         <div className="ch-header">
           <div className="ch-header-left">
             <button className="ch-back-btn" onClick={handleBack}>
-              <BackIcon />
+              <ArrowLeft size={20} />
             </button>
             <div className="ch-header-info">
               <span className="ch-header-title">Messages</span>
@@ -845,7 +869,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
 
           {/* Search */}
           <div className="ch-search-wrap">
-            <span className="ch-search-icon"><SearchIcon /></span>
+            <span className="ch-search-icon"><Search size={16} /></span>
             <input
               className="ch-search"
               type="text"
@@ -855,12 +879,43 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
             />
           </div>
 
-          <div className="ch-section-label">Recent</div>
+          <div className="ch-list-header">
+            <div className="ch-section-label ch-section-label--compact">Recent</div>
+            <button
+              type="button"
+              className={`ch-selection-toggle-btn ${isSelectionMode ? "ch-selection-toggle-btn--active" : ""}`}
+              onClick={toggleSelectionMode}
+            >
+              {isSelectionMode ? "Done" : "Select"}
+            </button>
+          </div>
+
+          {isSelectionMode && !contactsLoading && !contactsError && contacts.length > 0 && (
+            <div className="ch-list-actions">
+              <label className="ch-select-all">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={(e) => toggleSelectVisible(e.target.checked)}
+                />
+                <span>Select visible</span>
+              </label>
+              <button
+                type="button"
+                className="ch-delete-selected-btn"
+                onClick={promptDeleteSelectedContacts}
+                disabled={selectedContactIds.length === 0}
+              >
+                Delete selected
+              </button>
+            </div>
+          )}
 
           {/* Loading contacts */}
           {contactsLoading && (
             <div className="ch-loading-state">
-              <SpinnerIcon />
+              <Loader2 size={20} className="ch-spin-icon" />
               <span>Loading contacts...</span>
             </div>
           )}
@@ -890,7 +945,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
             <div className="ch-conv-list">
               {filteredContacts.length === 0 && (
                 <div className="ch-empty">
-                  <div className="ch-empty-icon"><SearchIcon /></div>
+                  <div className="ch-empty-icon"><Search size={24} /></div>
                   <span className="ch-empty-title">
                     {contacts.length === 0 ? "No contacts yet" : "No results"}
                   </span>
@@ -904,7 +959,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
 
               {filteredContacts.map((conv, idx) => (
                 <React.Fragment key={conv.id ?? conv._id}>
-                  <div className="ch-conv-item" onClick={() => openConversation(conv)}>
+                  <div className={`ch-conv-item ${selectedContactIds.includes(conv.id) ? "ch-conv-item--selected" : ""}`} onClick={() => openConversation(conv)}>
                     {/* Avatar → public profile */}
                     <Avatar
                       conv={conv}
@@ -921,7 +976,7 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                       </div>
                       <div className="ch-conv-meta">
                         {conv.type && <span className="ch-conv-type">{conv.type === "BUSINESS" ? "Business" : "Individual"}</span>}
-                        {conv.location && <span className="ch-conv-location"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" style={{marginRight:2,flexShrink:0}}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="10" r="3" stroke="currentColor" strokeWidth="2"/></svg>{conv.location}</span>}
+                        {conv.location && <span className="ch-conv-location"><MapPin size={10} className="ch-conv-location-icon" />{conv.location}</span>}
                       </div>
                       <div className="ch-conv-preview-row">
                         <span className={`ch-conv-preview ${conv.unread ? "ch-conv-preview--unread" : ""}`}>
@@ -932,6 +987,17 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
                         )}
                       </div>
                     </div>
+                    {isSelectionMode && (
+                      <div className="ch-conv-select" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          className="ch-conv-checkbox"
+                          checked={selectedContactIds.includes(conv.id)}
+                          onChange={() => toggleContactSelection(conv.id)}
+                          aria-label={`Select ${conv.name}`}
+                        />
+                      </div>
+                    )}
                   </div>
                   {idx < filteredContacts.length - 1 && <div className="ch-divider" />}
                 </React.Fragment>
@@ -941,6 +1007,21 @@ export default function Chat({ onNavigate, onBack, currentUserId }) {
 
         </div>
       </div>
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        title="Delete Contacts"
+        message={`Delete ${deleteTargetIds.length} selected contact${deleteTargetIds.length > 1 ? "s" : ""} and all messages with them?`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        loading={deleteBusy}
+        onCancel={() => {
+          if (deleteBusy) return;
+          setDeleteDialogOpen(false);
+          setDeleteTargetIds([]);
+        }}
+        onConfirm={confirmDeleteSelectedContacts}
+      />
     </div>
   );
 }

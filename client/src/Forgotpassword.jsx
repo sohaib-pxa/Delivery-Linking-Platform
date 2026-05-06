@@ -88,10 +88,10 @@ export default function ForgotPassword({ onBack, onSuccess }) {
           <div className="fp-icon-circle">
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
               <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"
-                stroke="#22c55e" strokeWidth="1.5"/>
-              <path d="M12 8v4l3 3" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"/>
-              <path d="M8 12a4 4 0 0 1 4-4" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"/>
-              <path d="M7 7l-1.5-1.5M17 7l1.5-1.5" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"/>
+                stroke="var(--app-green)" strokeWidth="1.5"/>
+              <path d="M12 8v4l3 3" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round"/>
+              <path d="M8 12a4 4 0 0 1 4-4" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round"/>
+              <path d="M7 7l-1.5-1.5M17 7l1.5-1.5" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round"/>
             </svg>
           </div>
 

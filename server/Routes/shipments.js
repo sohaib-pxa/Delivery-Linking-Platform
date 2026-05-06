@@ -31,7 +31,7 @@ router.post(
         check('volume', 'Volume is required and must be a number')
             .notEmpty()
             .isFloat({ gt: 0 }),
-        check('weight', 'Weight is required and must be a number')
+        check('weight', 'Weight (tons) is required and must be a number')
             .notEmpty()
             .isFloat({ gt: 0 }),
         check('price', 'Price is required and must be a number')
@@ -67,7 +67,7 @@ router.patch(
         check('volume', 'Volume must be a positive number')
             .optional()
             .isFloat({ gt: 0 }),
-        check('weight', 'Weight must be a positive number')
+        check('weight', 'Weight (tons) must be a positive number')
             .optional()
             .isFloat({ gt: 0 }),
         check('price', 'Price must be a positive number')

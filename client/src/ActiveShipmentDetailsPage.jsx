@@ -4,6 +4,7 @@ import ThemeToggle from "./ThemeToggle";
 import ConfirmDialog from "./ConfirmDialog";
 import { deleteShipment, getShipments } from "./services/shipmentService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { formatTons } from "./utils/weight";
 import "./ActiveManage.css";
 
 const formatDateOnly = (value) => {
@@ -33,11 +34,11 @@ const STATUS_COLORS = {
   matched: "#0e7490",
   picked_up: "#92400e",
   in_transit: "#1d4ed8",
-  delivered: "#22c55e",
+  delivered: "var(--app-green)",
   cancelled: "#ef4444",
   failed: "#ef4444",
 };
-const getStatusColor = (status) => STATUS_COLORS[toStatusKey(status)] || "#22c55e";
+const getStatusColor = (status) => STATUS_COLORS[toStatusKey(status)] || "var(--app-green)";
 
 export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNavigate }) {
   const [item, setItem] = useState(null);
@@ -111,7 +112,7 @@ export default function ActiveShipmentDetailsPage({ shipmentId, onBack, onNaviga
                 <div className="am-detail-item"><b>Category</b><span>{item.category || "N/A"}</span></div>
                 <div className="am-detail-item"><b>Origin</b><span>{item.origin || "N/A"}</span></div>
                 <div className="am-detail-item"><b>Destination</b><span>{item.destination || "N/A"}</span></div>
-                <div className="am-detail-item"><b>Weight</b><span>{item.weight ?? "N/A"}</span></div>
+                <div className="am-detail-item"><b>Weight (t)</b><span>{item.weight != null ? formatTons(item.weight) : "N/A"}</span></div>
                 <div className="am-detail-item"><b>Volume</b><span>{item.volume ?? "N/A"}</span></div>
                 <div className="am-detail-item"><b>Date</b><span>{item.date ? formatDateOnly(item.date) : "N/A"}</span></div>
                 <div className="am-detail-item"><b>Time</b><span>{item.time || "N/A"}</span></div>

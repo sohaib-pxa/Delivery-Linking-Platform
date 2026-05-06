@@ -21,12 +21,15 @@ const uploadPhoto = async (req, res, next) => {
             ? normalizedPath.slice(uploadsIndex + 1)
             : `uploads/${file.filename}`;
 
+    const originalName = encodeURIComponent(file.originalname || file.filename);
+
     res.status(StatusCodes.CREATED).json({
         success: true,
         message: 'Photo uploaded successfully',
         data: {
-            path: `/${relativePath}`,
+            path: `/${relativePath}?name=${originalName}`,
             filename: file.filename,
+            originalName: file.originalname || file.filename,
             mimetype: file.mimetype,
             size: file.size,
         },

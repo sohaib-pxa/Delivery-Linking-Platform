@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import ConfirmDialog from "./ConfirmDialog";
-import { deleteRoute, getMyRoutes, getRoutes } from "./services/routeService";
+import { deleteRoute, getMyRoutes, getRouteById, getRoutes } from "./services/routeService";
 import { toastError, toastSuccess } from "./services/toastService";
 import { resolveMediaUrl } from "./utils/media";
 import "./Shipmentdetails.css";
@@ -50,8 +50,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
       setLoading(true);
       setError("");
       try {
-        const list = source === "all" ? await getRoutes({}, null, true) : await getMyRoutes();
-        const found = list.find((it) => String(it?.route_ID || it?.id) === String(routeId));
+        const found = await getRouteById(routeId);
         setItem(found || null);
         if (!found) setError("Route not found.");
       } catch (err) {
@@ -62,7 +61,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
     };
 
     if (routeId != null) load();
-  }, [routeId, source]);
+  }, [routeId]);
 
   const display = useMemo(() => {
     if (!item) return null;
@@ -100,7 +99,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
       vehicleType: item?.vehicle?.type || "N/A",
       vehicleColor: item?.vehicle?.color || "N/A",
       vehicleYear: item?.vehicle?.year || "N/A",
-      capacity: item?.vehicle?.capacity ?? "N/A",
+      capacity: item?.vehicle?.capacity ?? null,
       createdAt: formatDateOnly(item?.createdAt) || "N/A",
       waypointCount: Array.isArray(item?.waypoints) ? item.waypoints.length : 0,
       ownerName,
@@ -181,7 +180,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
                   <span className="sd-info-label">PATH</span>
                   <div className="sd-info-val-row">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                     <span className="sd-info-val">
                       {display.routeType === "Region" ? display.region : `${display.origin} to ${display.destination}`}
@@ -192,9 +191,9 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
                   <span className="sd-info-label">VEHICLE</span>
                   <div className="sd-info-val-row">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      <circle cx="5.5" cy="18.5" r="2.5" stroke="#22c55e" strokeWidth="2"/>
-                      <circle cx="18.5" cy="18.5" r="2.5" stroke="#22c55e" strokeWidth="2"/>
+                      <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <circle cx="5.5" cy="18.5" r="2.5" stroke="var(--app-green)" strokeWidth="2"/>
+                      <circle cx="18.5" cy="18.5" r="2.5" stroke="var(--app-green)" strokeWidth="2"/>
                     </svg>
                     <span className="sd-info-val">{display.vehicleName} • {display.plate}</span>
                   </div>
@@ -259,7 +258,7 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
                   </div>
                   <div className="sd-meta-card">
                     <span className="sd-meta-label">CAPACITY</span>
-                    <span className="sd-meta-value">{display.capacity} kg</span>
+                    <span className="sd-meta-value">{display.capacity != null ? `${display.capacity} t` : "N/A"}</span>
                   </div>
                   <div className="sd-meta-card">
                     <span className="sd-meta-label">POSTED ON</span>
@@ -322,12 +321,12 @@ export default function ActiveRouteDetailsPage({ routeId, onBack, onNavigate, so
                   <div className="sd-timeline-icon sd-timeline-icon--active">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                       <circle cx="12" cy="12" r="4" fill="white"/>
-                      <path d="M12 8v4l3 3" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"/>
+                      <path d="M12 8v4l3 3" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round"/>
                     </svg>
                   </div>
                   <div className="sd-timeline-content">
                     <span className="sd-timeline-label">Route Setup</span>
-                    <span className="sd-timeline-sub">Capacity: {display.capacity} kg • Type: {display.dateType}</span>
+                    <span className="sd-timeline-sub">Capacity: {display.capacity != null ? `${display.capacity} t` : "N/A"} • Type: {display.dateType}</span>
                   </div>
                 </div>
               </div>

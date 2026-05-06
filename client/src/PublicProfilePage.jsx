@@ -20,8 +20,8 @@ const AvatarPlaceholder = () => (
     }}
   >
     <svg width="38" height="38" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="8" r="4" stroke="#16a34a" strokeWidth="2" />
-      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="12" cy="8" r="4" stroke="var(--app-green-dark)" strokeWidth="2" />
+      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="var(--app-green-dark)" strokeWidth="2" strokeLinecap="round" />
     </svg>
   </div>
 );
@@ -155,7 +155,7 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
     <div className="sd-screen">
       <div className={`sd-container ${mounted ? "sd-container--visible" : ""}`}>
         <div className="sd-header">
-          <button className="sd-back-btn" onClick={onBack} type="button">
+          <button className="sd-back-btn pp-back-btn-interactive" onClick={onBack} type="button">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
               <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -170,19 +170,19 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
 
           {!loading && !error && profile ? (
             <>
-              <div className="pp-hero-avatar-wrap">
+              <div className="pp-hero-avatar-wrap-interactive">
                 {profile?.profile_Photo ? (
                   <img
                     src={resolveMediaUrl(profile.profile_Photo)}
                     alt={profile.displayName}
-                    className="pp-hero-avatar"
+                    className="pp-hero-avatar pp-hero-avatar-anim"
                   />
                 ) : (
                   <AvatarPlaceholder />
                 )}
               </div>
 
-              <div className="sd-sender-card" style={{ marginBottom: 16 }}>
+              <div className="sd-sender-card pp-sender-card-anim" style={{ marginBottom: 16 }}>
                 <div className="sd-sender-avatar">
                   {profile?.profile_Photo ? (
                     <img
@@ -203,12 +203,12 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
                   <span className="sd-sender-label">NAME</span>
                   <span className="sd-sender-name">{profile.displayName}</span>
                 </div>
-                <button className="sd-msg-btn pp-type-pill" type="button" aria-label="Type">
+                <button className="sd-msg-btn pp-type-pill-interactive pp-type-pill" type="button" aria-label="Type">
                   {String(profile?.type || "USER")}
                 </button>
               </div>
 
-              <div className="pp-contact-card">
+              <div className="pp-contact-card pp-contact-card-anim">
                 <div className="pp-contact-content">
                   <h3 className="pp-contact-title">Connect</h3>
                   <p className="pp-contact-subtitle">Start a conversation with this user</p>
@@ -236,7 +236,7 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
               </div>
 
               <div className="pp-cards-grid">
-                <div className="pp-info-card">
+                <div className="pp-info-card-interactive pp-info-card-anim">
                   <div className="pp-info-top">
                     <span className="pp-info-label">EMAIL</span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -247,7 +247,7 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
                   <p className="pp-info-value">{profile.email || "Not shared"}</p>
                 </div>
 
-                <div className="pp-info-card">
+                <div className="pp-info-card-interactive pp-info-card-anim">
                   <div className="pp-info-top">
                     <span className="pp-info-label">PHONE</span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -257,7 +257,7 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
                   <p className="pp-info-value">{profile.phone || "Not shared"}</p>
                 </div>
 
-                <div className="pp-info-card">
+                <div className="pp-info-card-interactive pp-info-card-anim">
                   <div className="pp-info-top">
                     <span className="pp-info-label">LOCATION</span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -269,7 +269,7 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
                 </div>
 
                 {String(profile?.type || "").toUpperCase() === "BUSINESS" && Array.isArray(profile?.additional_locations) && profile.additional_locations.length > 0 ? (
-                  <div className="pp-info-card pp-info-card--wide">
+                  <div className="pp-info-card-interactive pp-info-card--wide-interactive pp-info-card-anim">
                     <div className="pp-info-top">
                       <span className="pp-info-label">OTHER LOCATIONS</span>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -281,7 +281,7 @@ export default function PublicProfilePage({ userId, onBack, onNavigate }) {
                   </div>
                 ) : null}
 
-                <div className="pp-info-card">
+                <div className="pp-info-card-interactive pp-info-card-anim">
                   <div className="pp-info-top">
                     <span className="pp-info-label">WORKING TIME</span>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none">

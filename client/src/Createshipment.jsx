@@ -4,6 +4,7 @@ import "./Createshipment.css";
 import { createShipment } from "./services/shipmentService";
 import { uploadPhoto } from "./services/uploadService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { ALGERIAN_CITIES as algerianCities } from "./constants/algerianCities";
 
 // ─── Product Types ────────────────────────────────────────────────────────────
 const CARGO_TYPES = [
@@ -44,16 +45,6 @@ const VEHICLE_TYPES = [
 ];
 
 const priorities = ["Normal", "High", "Urgent"];
-
-const algerianCities = [
-  "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra", "Béchar", "Blida", "Bouira",
-  "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Algiers", "Djelfa", "Jijel", "Sétif", "Saïda",
-  "Skikda", "Sidi Bel Abbès", "Annaba", "Guelma", "Constantine", "Médéa", "Mostaganem", "M'Sila", "Mascara",
-  "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt",
-  "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent", "Ghardaïa",
-  "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam",
-  "Touggourt", "Djanet", "El M'Ghair", "El Menia",
-];
 
 // ─── API: Fetch Suggestions ───────────────────────────────────────────────────
 // Calls your existing suggestRoutes controller unchanged.
@@ -104,13 +95,13 @@ const Stars = ({ rating }) => {
       {Array.from({ length: 5 }, (_, i) => (
         <svg
           key={i} width="11" height="11" viewBox="0 0 24 24"
-          fill={i < full ? "#22c55e" : i === full && half ? "url(#half)" : "none"}
-          stroke="#22c55e" strokeWidth="2"
+          fill={i < full ? "var(--app-green)" : i === full && half ? "url(#half)" : "none"}
+          stroke="var(--app-green)" strokeWidth="2"
         >
           {i === full && half && (
             <defs>
               <linearGradient id="half">
-                <stop offset="50%" stopColor="#22c55e" />
+                <stop offset="50%" stopColor="var(--app-green)" />
                 <stop offset="50%" stopColor="transparent" />
               </linearGradient>
             </defs>
@@ -146,7 +137,7 @@ const UserCard = ({ user, selected, onSelect }) => {
         {initials}
         {isVerified && (
           <span className="sg-verified-badge">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="#22c55e">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="var(--app-green)">
               <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </span>
@@ -190,7 +181,7 @@ const RouteCard = ({ route, selected, onSelect }) => {
         </div>
         <div className="sg-route-line">
           <svg width="100%" height="2" viewBox="0 0 100 2" preserveAspectRatio="none">
-            <line x1="0" y1="1" x2="100" y2="1" stroke="#22c55e" strokeWidth="1.5" strokeDasharray="4 3" />
+            <line x1="0" y1="1" x2="100" y2="1" stroke="var(--app-green)" strokeWidth="1.5" strokeDasharray="4 3" />
           </svg>
           {route.distance && <span className="sg-route-distance">{route.distance}</span>}
         </div>
@@ -273,10 +264,10 @@ const SuggestedSheet = ({ visible, onClose, onApply, trucks = [], routes = [], l
         <div className="sg-sheet-header">
           <div className="sg-sheet-title-row">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
-              <circle cx="9" cy="7" r="4" stroke="#22c55e" strokeWidth="2" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" />
+              <circle cx="9" cy="7" r="4" stroke="var(--app-green)" strokeWidth="2" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" />
             </svg>
             <span className="sg-sheet-title">Suggested</span>
             {totalSelected > 0 && <span className="sg-badge">{totalSelected}</span>}
@@ -475,7 +466,7 @@ const ChipGrid = ({ options, selected, onToggle, labelKey, subKey, iconKey, sing
             {active && (
               <span className="cs-chip-check">
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                  <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <polyline points="2,6 5,9 10,3" stroke="var(--app-green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </span>
             )}
@@ -610,16 +601,16 @@ export default function CreateShipment({ onBack, onCreated }) {
     }
 
     const volume   = Number(form.volume);
-    const weight   = Number(form.weight);
+    const weightTons = Number(form.weight);
     const price    = Number(form.price);
     const quantity = Number(form.quantity);
 
     if (
-      !Number.isFinite(volume) || !Number.isFinite(weight) ||
+      !Number.isFinite(volume) || !Number.isFinite(weightTons) ||
       !Number.isFinite(price)  || !Number.isFinite(quantity) ||
-      volume <= 0 || weight <= 0 || price <= 0 || quantity <= 0
+      volume <= 0 || weightTons <= 0 || price <= 0 || quantity <= 0
     ) {
-      toastError("Weight, volume, price and quantity must be positive numbers.");
+      toastError("Weight (t), volume, price and quantity must be positive numbers.");
       return;
     }
 
@@ -646,7 +637,7 @@ export default function CreateShipment({ onBack, onCreated }) {
         possible_Veh:       form.vehicleTypes[0] || "",
         quantity,
         volume,
-        weight,
+        weight: weightTons,
         price,
         date:               form.date,
         time:               form.time,
@@ -797,13 +788,13 @@ export default function CreateShipment({ onBack, onCreated }) {
           {/* Weight + Volume */}
           <div className="cs-field-row">
             <div className="cs-field cs-field--half">
-              <label className="cs-label">Weight (kg)</label>
+              <label className="cs-label">Weight (t)</label>
               <div className="cs-input-suffix-wrap">
                 <input
                   className="cs-input" type="number" placeholder="0.0"
                   value={form.weight} onChange={e => handleChange("weight", e.target.value)}
                 />
-                <span className="cs-suffix">KG</span>
+                <span className="cs-suffix">T</span>
               </div>
             </div>
             <div className="cs-field cs-field--half">
@@ -879,7 +870,7 @@ export default function CreateShipment({ onBack, onCreated }) {
             <label className="cs-label">
               Pickup Location
               {canSuggest && (
-                <span className="cs-label-hint" style={{ color: "#22c55e" }}>
+                <span className="cs-label-hint" style={{ color: "var(--app-green)" }}>
                   ✓ Cities ready — Suggest is enabled
                 </span>
               )}
@@ -903,10 +894,10 @@ export default function CreateShipment({ onBack, onCreated }) {
           <div className="cs-schedule-card">
             <div className="cs-schedule-header">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="4" width="18" height="18" rx="2" stroke="#22c55e" strokeWidth="2" />
-                <line x1="16" y1="2" x2="16" y2="6" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
-                <line x1="8" y1="2" x2="8" y2="6" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" />
-                <line x1="3" y1="10" x2="21" y2="10" stroke="#22c55e" strokeWidth="2" />
+                <rect x="3" y="4" width="18" height="18" rx="2" stroke="var(--app-green)" strokeWidth="2" />
+                <line x1="16" y1="2" x2="16" y2="6" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" />
+                <line x1="8" y1="2" x2="8" y2="6" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" />
+                <line x1="3" y1="10" x2="21" y2="10" stroke="var(--app-green)" strokeWidth="2" />
               </svg>
               <span className="cs-schedule-title">Schedule Pickup</span>
             </div>

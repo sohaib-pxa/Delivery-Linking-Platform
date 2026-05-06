@@ -7,15 +7,15 @@ const createRequest = async (req, res, next) => {
     const userId = req.user.id;
     const { tier } = req.body;
 
-    if (!tier || !['INDIVIDUAL', 'BUSINESS', 'FREE'].includes(tier)) {
-        throw new AppError('Invalid tier. Must be INDIVIDUAL, BUSINESS, or FREE.', StatusCodes.BAD_REQUEST, 'INVALID_TIER');
+    if (!tier || !['INDIVIDUAL', 'BUSINESS'].includes(tier)) {
+        throw new AppError('Invalid tier. Must be INDIVIDUAL or BUSINESS.', StatusCodes.BAD_REQUEST, 'INVALID_TIER');
     }
 
-    // Check if user already has an active subscription
+    // Check if user already has a paid subscription (not FREE)
     const existingSub = await prisma.subscription.findUnique({
         where: { user_ID: userId },
     });
-    if (existingSub) {
+    if (existingSub && existingSub.tier !== 'FREE') {
         throw new AppError('You already have an active subscription.', StatusCodes.CONFLICT, 'SUBSCRIPTION_EXISTS');
     }
 
@@ -33,10 +33,11 @@ const createRequest = async (req, res, next) => {
         const path = require('path');
         const normalizedPath = req.file.path.split(path.sep).join('/');
         const uploadsIndex = normalizedPath.lastIndexOf('/uploads/');
+        const originalName = encodeURIComponent(req.file.originalname || req.file.filename);
         attachment = uploadsIndex >= 0
             ? normalizedPath.slice(uploadsIndex + 1)
             : `uploads/${req.file.filename}`;
-        attachment = `/${attachment}`;
+        attachment = `/${attachment}?name=${originalName}`;
     }
 
     const request = await prisma.subscriptionRequest.create({
@@ -101,15 +102,20 @@ const acceptRequest = async (req, res, next) => {
         throw new AppError('Request is already processed.', StatusCodes.BAD_REQUEST, 'REQUEST_ALREADY_PROCESSED');
     }
 
-    // Check if user already has a subscription
+    // Delete the existing FREE subscription and create the new paid one
     const existingSub = await prisma.subscription.findUnique({
         where: { user_ID: request.user_ID },
     });
-    if (existingSub) {
-        throw new AppError('User already has an active subscription.', StatusCodes.CONFLICT, 'SUBSCRIPTION_EXISTS');
+    if (existingSub && existingSub.tier !== 'FREE') {
+        throw new AppError('User already has an active paid subscription.', StatusCodes.CONFLICT, 'SUBSCRIPTION_EXISTS');
     }
 
-    // Create subscription
+    // Delete old FREE subscription if it exists
+    if (existingSub) {
+        await prisma.subscription.delete({ where: { sub_ID: existingSub.sub_ID } });
+    }
+
+    // Create paid subscription
     const subscription = await prisma.subscription.create({
         data: {
             user_ID: request.user_ID,

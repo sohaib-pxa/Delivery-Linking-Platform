@@ -45,6 +45,20 @@ async function findOrCreateUser(googleUserData) {
       },
     });
 
+    // Create FREE subscription for new Google user
+    await prisma.subscription.create({
+      data: {
+        user_ID: user.id,
+        tier: 'FREE',
+        isActive: true,
+        startDate: new Date(),
+        endDate: null,
+        shipmentsThisMonth: 0,
+        routesThisMonth: 0,
+        contactsCount: 0,
+      },
+    });
+
     return user;
   } catch (error) {
     console.error('Google user service error:', error.message);

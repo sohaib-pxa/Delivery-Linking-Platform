@@ -4,6 +4,7 @@ import ThemeToggle from "./ThemeToggle";
 import ConfirmDialog from "./ConfirmDialog";
 import { deleteShipment, getMyShipments } from "./services/shipmentService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { formatTons } from "./utils/weight";
 import "./Shipments.css";
 import "./ActiveManage.css";
 
@@ -26,12 +27,13 @@ const STATUS_BORDER_COLORS = {
   pending: "#f59e0b",
   matched: "#0e7490",
   picked_up: "#92400e",
+  "in-transit": "#1d4ed8",
   in_transit: "#1d4ed8",
-  delivered: "#22c55e",
+  delivered: "var(--app-green)",
   cancelled: "#ef4444",
   failed: "#ef4444",
 };
-const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "#22c55e";
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "var(--app-green)";
 
 const formatDateOnly = (value) => {
   if (!value) return "";
@@ -128,7 +130,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
           ) : (
             <div className="am-list">
               {sortedItems.map((item) => (
-                <article className="sh-card am-card-item" key={item.id} style={{ borderLeft: `4px solid ${getStatusBorderColor(item.status)}` }}>
+                <article className="sh-card am-card-item" key={item.id} style={{ borderLeft: 'none' /* fixed side-tab slop */ }}>
                   <div className="sh-card-top">
                     <div className="sh-avatar">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -168,7 +170,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
                   <div className="sh-card-footer">
                     <div className="sh-card-tags">
                       {item.category ? <span className="sh-tag">{item.category}</span> : null}
-                      {item.weight != null ? <span className="sh-tag">{item.weight} kg</span> : null}
+                      {item.weight != null ? <span className="sh-tag">{formatTons(item.weight)}</span> : null}
                       {item.date ? <span className="sh-tag">Date: {formatDateOnly(item.date)}</span> : null}
                       <span className="sh-tag">Status: {formatShipmentStatus(item.status)}</span>
                     </div>

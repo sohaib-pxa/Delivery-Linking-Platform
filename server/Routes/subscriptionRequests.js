@@ -47,7 +47,7 @@ router.post(
     checkActivate,
     subUpload.single('attachment'),
     [
-        check('tier', 'Tier must be INDIVIDUAL, BUSINESS, or FREE').isIn(['INDIVIDUAL', 'BUSINESS', 'FREE']),
+        check('tier', 'Tier must be INDIVIDUAL or BUSINESS').isIn(['INDIVIDUAL', 'BUSINESS']),
     ],
     asyncHandler(createRequest)
 );

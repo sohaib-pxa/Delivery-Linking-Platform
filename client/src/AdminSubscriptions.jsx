@@ -57,6 +57,25 @@ const formatRemaining = (days) => {
   return `${days} day${days === 1 ? "" : "s"} left`;
 };
 
+const getAttachmentNameFromPath = (attachment) => {
+  if (!attachment) return "File";
+
+  try {
+    const url = new URL(attachment, window.location.origin);
+    const encodedName = url.searchParams.get("name");
+    if (encodedName) return decodeURIComponent(encodedName);
+  } catch {
+    const queryIndex = attachment.indexOf("?");
+    if (queryIndex >= 0) {
+      const params = new URLSearchParams(attachment.slice(queryIndex + 1));
+      const encodedName = params.get("name");
+      if (encodedName) return decodeURIComponent(encodedName);
+    }
+  }
+
+  return attachment.split("/").pop() || "File";
+};
+
 export default function AdminSubscriptions({ onBack, onNavigate }) {
   const [items, setItems] = useState([]);
   const [requests, setRequests] = useState([]);
@@ -279,7 +298,7 @@ export default function AdminSubscriptions({ onBack, onNavigate }) {
                               rel="noopener noreferrer"
                               className="as-attachment-link"
                             >
-                              {req.attachment.split('/').pop()}
+                              {getAttachmentNameFromPath(req.attachment)}
                             </a>
                           </div>
                         )}

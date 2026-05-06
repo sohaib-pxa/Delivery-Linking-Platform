@@ -32,7 +32,7 @@ View overview of:
 3. Fill details:
    - Title and category
    - Origin and destination
-   - Weight and volume
+   - Weight (tons) and volume
    - Date and time
    - Priority level
    - Special instructions

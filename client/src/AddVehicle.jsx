@@ -50,7 +50,7 @@ const ChipGrid = ({ options, selected, onSelect }) => {
             {active && (
               <span className="av-chip-check">
                 <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                  <polyline points="2,6 5,9 10,3" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <polyline points="2,6 5,9 10,3" stroke="var(--app-green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
               </span>
             )}
