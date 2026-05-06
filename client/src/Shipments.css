@@ -87,7 +87,7 @@
 
 /* Desktop additions */
 .sh-desktop-shell { display: block; width: 100%; }
-.sh-desktop-sidebar, .sh-desktop-topnav, .sh-desktop-user, .sh-desktop-title-row, .sh-desktop-tabs, .sh-desktop-table, .sh-desktop-stats-row { display: none; }
+.sh-desktop-sidebar, .sh-desktop-user, .sh-desktop-title-row, .sh-desktop-tabs, .sh-desktop-table, .sh-desktop-stats-row { display: none; }
 
 @media (min-width: 1024px) {
   .sh-screen { justify-content: flex-start; background: #f4f5f7; }
@@ -96,6 +96,7 @@
   .sh-side-avatar { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-weight: 700; }
   .sh-side-name { font-weight: 700; margin-top: 8px; }
   .sh-side-email { font-size: 11px; opacity: 0.8; }
+  .sh-side-profile { display: flex; flex-direction: column; align-items: center; border: none; background: transparent; color: inherit; cursor: pointer; width: 100%; padding: 0; }
   .sh-side-nav { display: grid; gap: 8px; }
   .sh-side-link { display: flex; align-items: center; gap: 8px; border: none; background: transparent; color: #dff5e7; padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left; }
   .sh-side-link.active { background: rgba(255,255,255,0.14); }
@@ -105,13 +106,7 @@
   .sh-side-support-btn { width: 100%; background: #fff; color: #1f5133; border: none; border-radius: 8px; padding: 8px; font-weight: 700; }
 
   .sh-container { max-width: none; min-height: auto; border-radius: 18px; background: #fff; }
-  .sh-header { position: static; border-bottom: 1px solid #e8eaed; background: #fff; padding: 18px 26px; }
-  .sh-desktop-topnav, .sh-desktop-user { display: flex; }
-  .sh-desktop-topnav { flex: 1; justify-content: center; gap: 18px; }
-  .sh-desktop-toplink { background: none; border: none; font-size: 13px; font-weight: 600; color: #6b7280; cursor: pointer; }
-  .sh-desktop-toplink.active { color: #1f5133; border-bottom: 2px solid #1f5133; padding-bottom: 4px; }
-  .sh-desktop-user { align-items: center; gap: 10px; }
-  .sh-desktop-user-avatar { width: 36px; height: 36px; border-radius: 50%; background: #1f2937; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+  .sh-header { position: static; border-bottom: 1px solid #e8eaed; background: #fff; padding: 18px 26px; justify-content: space-between; }
 
   .sh-desktop-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   .sh-desktop-breadcrumb { font-size: 11px; color: #6b7280; margin: 0; }
@@ -147,8 +142,6 @@
   html[data-theme="dark"] .sh-screen, .dark-mode .sh-screen { background: #0b1324; }
   html[data-theme="dark"] .sh-container, .dark-mode .sh-container { background: #0f182b; }
   html[data-theme="dark"] .sh-header, .dark-mode .sh-header { background: #0f182b; border-bottom-color: #1e2a40; }
-  html[data-theme="dark"] .sh-desktop-toplink, .dark-mode .sh-desktop-toplink { color: #9fb0c9; }
-  html[data-theme="dark"] .sh-desktop-toplink.active, .dark-mode .sh-desktop-toplink.active { color: #dff5e7; }
   html[data-theme="dark"] .sh-desktop-title, .dark-mode .sh-desktop-title { color: #e6edf7; }
   html[data-theme="dark"] .sh-desktop-tab, .dark-mode .sh-desktop-tab { background: #0f182b; border-color: #22314d; color: #a7b4c8; }
   html[data-theme="dark"] .sh-desktop-table, .dark-mode .sh-desktop-table { border-color: #24324a; background: #141d2f; }

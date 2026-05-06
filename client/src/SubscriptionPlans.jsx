@@ -18,10 +18,31 @@ const SubscriptionPlans = ({ onNavigate }) => {
 
   const plans = useMemo(() => SUBSCRIPTION_PLANS, []);
 
+  /* ── dynamic user from localStorage ── */
+  const storedUser = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; }
+  }, []);
+  const displayName =
+    storedUser?.full_Name ||
+    storedUser?.business_Name ||
+    storedUser?.name ||
+    'User';
+  const userRole =
+    storedUser?.role ||
+    storedUser?.position ||
+    storedUser?.jobTitle ||
+    '';
+  const userInitials = displayName
+    .split(' ')
+    .map((p) => p[0])
+    .slice(0, 1)
+    .join('')
+    .toUpperCase() || 'U';
+  const userAvatar = storedUser?.profile_Photo || storedUser?.avatar || '';
+
   const loadMySubscription = async () => {
     setLoading(true);
     setError('');
-
     try {
       const sub = await getMySubscription();
       setMySub(sub || null);
@@ -33,28 +54,17 @@ const SubscriptionPlans = ({ onNavigate }) => {
     }
   };
 
-  useEffect(() => {
-    loadMySubscription();
-  }, []);
-
-  useEffect(() => {
-    if (!error) return;
-    toastError(error);
-  }, [error]);
+  useEffect(() => { loadMySubscription(); }, []);
+  useEffect(() => { if (!error) return; toastError(error); }, [error]);
 
   const handleBack = () => {
-    if (onNavigate) {
-      onNavigate('dashboard');
-      return;
-    }
-
+    if (onNavigate) { onNavigate('dashboard'); return; }
     navigate('/dashboard');
   };
 
   const handleSelectOrUpdate = async (plan) => {
     setError('');
     setActionLoadingTier(plan.tier);
-
     try {
       if (!mySub) {
         const created = await createSubscription({ tier: plan.tier, isActive: true });
@@ -78,10 +88,8 @@ const SubscriptionPlans = ({ onNavigate }) => {
 
   const handleDelete = async () => {
     if (!mySub?.sub_ID) return;
-
     setDeleteLoading(true);
     setError('');
-
     try {
       await deleteSubscription(mySub.sub_ID);
       setMySub(null);
@@ -100,6 +108,35 @@ const SubscriptionPlans = ({ onNavigate }) => {
 
   return (
     <div className="subscription-screen">
+
+      {/* ── DESKTOP TOP NAV (hidden on mobile) ── */}
+      <header className="sub-desktop-nav">
+        <div className="sub-desktop-nav-left">
+          <button className="sub-desktop-back-btn" onClick={handleBack} type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+            Back to Dashboard
+          </button>
+          <span className="sub-desktop-brand">Wesselli</span>
+        </div>
+        <div className="sub-desktop-nav-right">
+          <ThemeToggle />
+          <button className="sub-desktop-user-pill" onClick={() => onNavigate?.("profile")} type="button">
+            <div className="sub-desktop-user-avatar">
+              {userAvatar
+                ? <img src={userAvatar} alt={displayName} />
+                : <span>{userInitials}</span>}
+            </div>
+            <div className="sub-desktop-user-info">
+              <span className="sub-desktop-user-name">{displayName}</span>
+              {userRole && <span className="sub-desktop-user-role">{userRole}</span>}
+            </div>
+          </button>
+        </div>
+      </header>
+
+      {/* ── MOBILE CONTAINER (unchanged) ── */}
       <div className="subscription-container">
         <div className="subscription-header">
           <button className="subscription-back-btn" onClick={handleBack}>
@@ -148,14 +185,13 @@ const SubscriptionPlans = ({ onNavigate }) => {
 
           <div className="plans-list">
             {plans.map((plan, index) => (
-              <div 
-                key={index} 
+              <div
+                key={index}
                 className={`plan-card ${plan.recommended ? 'plan-card-recommended' : ''} ${plan.isBusiness ? 'plan-card-business' : ''}`}
               >
                 {plan.recommended && (
                   <div className="plan-recommended-badge">RECOMMENDED</div>
                 )}
-                
                 <div className="plan-price-corner">
                   <div className="plan-price-corner-wrapper">
                     <span className="plan-price-corner-main">{plan.price}</span>
@@ -164,11 +200,9 @@ const SubscriptionPlans = ({ onNavigate }) => {
                     )}
                   </div>
                 </div>
-                
                 <div className="plan-card-content">
                   <h2 className="plan-name">{plan.name}</h2>
                   <p className="plan-subtitle">{plan.subtitle}</p>
-                  
                   <ul className="plan-features">
                     {plan.features.map((feature, idx) => (
                       <li key={idx} className="plan-feature-item">
@@ -177,8 +211,7 @@ const SubscriptionPlans = ({ onNavigate }) => {
                       </li>
                     ))}
                   </ul>
-                  
-                  <button 
+                  <button
                     className={`plan-action-btn ${plan.buttonVariant === 'current' ? 'plan-btn-current' : plan.buttonVariant === 'select' ? 'plan-btn-select' : 'plan-btn-upgrade'}`}
                     disabled={loading || actionLoadingTier === plan.tier || mySub?.tier === plan.tier}
                     onClick={() => handleSelectOrUpdate(plan)}
@@ -198,6 +231,121 @@ const SubscriptionPlans = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+
+      {/* ── DESKTOP MAIN CONTENT (hidden on mobile) ── */}
+      <main className="sub-desktop-main">
+        {error ? <p className="subscription-error-banner sub-desktop-error">{error}</p> : null}
+
+        {/* Hero */}
+        <section className="sub-desktop-hero">
+          <h1 className="sub-desktop-hero-title">Choose your momentum</h1>
+          <p className="sub-desktop-hero-sub">
+            Scale your logistics with precision vitality and industrial speed. Choose the engine that drives your growth.
+          </p>
+          {mySub && (
+            <div className="subscription-top-actions sub-desktop-top-actions">
+              <button className="plan-action-btn plan-btn-select" onClick={openDetails} type="button" style={{ width: 'auto', padding: '10px 24px' }}>
+                View Details
+              </button>
+              <button
+                className="plan-action-btn plan-btn-upgrade"
+                onClick={() => setConfirmDeleteOpen(true)}
+                disabled={deleteLoading}
+                type="button"
+                style={{ width: 'auto', padding: '10px 24px' }}
+              >
+                {deleteLoading ? 'Deleting...' : 'Delete Subscription'}
+              </button>
+            </div>
+          )}
+          <p className="sub-desktop-current-tier">
+            {loading
+              ? 'Loading your current subscription...'
+              : mySub
+              ? `Current tier: ${mySub.tier} (ID #${mySub.sub_ID})`
+              : 'You have no active subscription yet.'}
+          </p>
+        </section>
+
+        {/* Plans grid */}
+        <section className="sub-desktop-plans-grid">
+          {plans.map((plan, index) => (
+            <div
+              key={index}
+              className={`sub-desktop-plan-card ${plan.recommended ? 'sub-desktop-plan-recommended' : ''} ${plan.isBusiness ? 'sub-desktop-plan-business' : ''}`}
+            >
+              {plan.recommended && (
+                <div className="sub-desktop-recommended-badge">Recommended</div>
+              )}
+              {plan.subtitle && (
+                <div className="sub-desktop-plan-tag">{plan.subtitle}</div>
+              )}
+
+              <div className="sub-desktop-plan-name">{plan.name}</div>
+              <div className="sub-desktop-plan-price">
+                <span className="sub-desktop-price-main">{plan.price}</span>
+                {plan.priceBelow && <span className="sub-desktop-price-below">{plan.priceBelow}</span>}
+              </div>
+
+              <ul className="sub-desktop-features">
+                {plan.features.map((feature, idx) => (
+                  <li key={idx} className="sub-desktop-feature-item">
+                    <span className="sub-desktop-feature-icon">✓</span>
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <button
+                className={`sub-desktop-plan-btn ${plan.buttonVariant === 'current' ? 'sub-desktop-btn-current' : plan.buttonVariant === 'select' ? 'sub-desktop-btn-select' : 'sub-desktop-btn-upgrade'}`}
+                disabled={loading || actionLoadingTier === plan.tier || mySub?.tier === plan.tier}
+                onClick={() => handleSelectOrUpdate(plan)}
+                type="button"
+              >
+                {actionLoadingTier === plan.tier
+                  ? 'Processing...'
+                  : mySub?.tier === plan.tier
+                  ? 'Current Plan'
+                  : mySub
+                  ? `Update to ${plan.tier}`
+                  : plan.buttonVariant === 'current'
+                  ? 'Current Plan'
+                  : plan.buttonVariant === 'select'
+                  ? `Activate ${plan.name}`
+                  : `Activate ${plan.name}`}
+              </button>
+            </div>
+          ))}
+        </section>
+
+        {/* Banner */}
+        <section className="sub-desktop-banner">
+          <div className="sub-desktop-banner-content">
+            <h2 className="sub-desktop-banner-title">Industrial Speed<br />Guaranteed</h2>
+            <p className="sub-desktop-banner-text">
+              Our infrastructure is built for scale. Whether you're sending one package or managing a global fleet, Wesselli provides the backbone for your success.
+            </p>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="sub-desktop-footer">
+          <div className="sub-desktop-footer-left">
+            <span className="sub-desktop-footer-brand">Wesselli</span>
+            <span className="sub-desktop-footer-copy">© 2026 WESSELLI LOGISTICS. CONNECTING ALGERIA'S SUPPLY CHAIN.</span>
+          </div>
+          <nav className="sub-desktop-footer-links">
+            <a href="#">Privacy Policy</a>
+            <a href="#">Terms of Service</a>
+            <a href="#">Carrier Agreement</a>
+            <a href="#">Contact Us</a>
+          </nav>
+          <div className="sub-desktop-footer-icons">
+            <button className="sub-footer-icon-btn">⚙</button>
+            <button className="sub-footer-icon-btn">✉</button>
+          </div>
+        </footer>
+      </main>
 
       <ConfirmDialog
         open={confirmDeleteOpen}

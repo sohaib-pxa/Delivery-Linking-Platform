@@ -380,11 +380,11 @@ export default function Shipments({ onNavigate, refreshKey = 0, hasUnreadNotific
     <div className="sh-screen">
       <div className="sh-desktop-shell">
         <aside className="sh-desktop-sidebar">
-          <div className="sh-side-profile">
+          <button className="sh-side-profile" onClick={() => onNavigate("profile")} type="button">
             <div className="sh-side-avatar">{initials}</div>
             <div className="sh-side-name">{displayName}</div>
             <div className="sh-side-email">{email}</div>
-          </div>
+          </button>
           <nav className="sh-side-nav">
             <button className={`sh-side-link ${activeNav === "home" ? "active" : ""}`} onClick={() => handleNav("home")} type="button"><LayoutGrid size={16} /> Dashboard</button>
             <button className={`sh-side-link ${activeNav === "shipments" ? "active" : ""}`} onClick={() => handleNav("shipments")} type="button"><Truck size={16} /> Shipments</button>
@@ -402,9 +402,8 @@ export default function Shipments({ onNavigate, refreshKey = 0, hasUnreadNotific
           <div className="sh-container">
             <div className="sh-header">
               <div className="sh-logo-row"><div className="sh-logo-box"><img src={logoSvg} alt="Wesselli logo" className="sh-logo-mark" /></div><span className="sh-brand">WESSELLI</span></div>
-              <div className="sh-desktop-topnav"><button type="button" className="sh-desktop-toplink active">Main Page</button><button type="button" className="sh-desktop-toplink">Terms of Service</button><button type="button" className="sh-desktop-toplink">Security</button><button type="button" className="sh-desktop-toplink">Contact</button></div>
               <div className="sh-header-icons"><button className="sh-icon-btn sh-bell" onClick={() => onNavigate("notifications")}><Bell size={20} />{hasUnreadNotifications && <span className="sh-notif-dot" />}</button><ThemeToggle /></div>
-              <div className="sh-desktop-user"><div className="sh-desktop-user-avatar">{initials}</div><div className="sh-desktop-user-info"><span className="sh-desktop-user-name">{displayName}</span><span className="sh-desktop-user-role">Business Account</span></div></div>
+              {/* sh-desktop-user-avatar button removed */}
             </div>
 
             <div className="sh-body">

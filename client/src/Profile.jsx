@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import {
   MapPin, Mail, Phone, Settings, Bell, LogOut,
@@ -335,32 +335,45 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
         <div className="profile-desktop-wrap">
           <aside className="profile-desktop-sidebar">
             <div className="profile-desktop-user">
-              <div className={`avatar-ring ${verified ? "verified" : "unverified"}`}>
-                {userData.profilePhoto ? <img src={resolveMediaUrl(userData.profilePhoto)} alt="profile" className="avatar-img" /> : <DefaultAvatar />}
+              <div className="profile-avatar-large">
+                {userData.profilePhoto ? (
+                  <img src={resolveMediaUrl(userData.profilePhoto)} alt="profile" />
+                ) : (
+                  <DefaultAvatar />
+                )}
               </div>
               <div className="profile-desktop-name">{userData.name || "User"}</div>
               <div className="profile-desktop-email">{userData.email || "No email"}</div>
             </div>
+
+            <div className="profile-desktop-divider" />
+
             <nav className="profile-desktop-nav">
-              <button className="profile-desktop-link" onClick={() => onNavigate?.("dashboard")}><LayoutGrid size={16}/> Dashboard</button>
-              <button className="profile-desktop-link active" onClick={() => onNavigate?.("profile")}><ProfileIcon active /> Profile</button>
-              <button className="profile-desktop-link" onClick={() => onNavigate?.("shipments")}><Truck size={16}/> Shipments</button>
-              <button className="profile-desktop-link" onClick={() => onNavigate?.("routes")}><Navigation size={16}/> Routes</button>
-              <button className="profile-desktop-link" onClick={() => onNavigate?.("vehicles")}><Truck size={16}/> Vehicles</button>
-              <button className="profile-desktop-link" onClick={() => onNavigate?.("chat")}><MessageSquare size={16}/> Chat</button>
-              <button className="profile-desktop-link" onClick={() => onNavigate?.("toolbox")}><Wrench size={16}/> Toolbox</button>
-              <button className="profile-desktop-link" onClick={() => onNavigate?.("profileSettings")}><Settings size={16}/> Settings</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("dashboard")}><LayoutGrid size={18}/> Dashboard</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("shipments")}><Truck size={18}/> Shipments</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("routes")}><Navigation size={18}/> Routes</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("vehicles")}><Truck size={18}/> Vehicles</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("chat")}><MessageSquare size={18}/> Chat</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("toolbox")}><Wrench size={18}/> Toolbox</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("profileSettings")}><LayoutGrid size={18}/> Subscription</button>
+              <button className="profile-desktop-link" onClick={() => onNavigate?.("profileSettings")}><Settings size={18}/> Settings</button>
             </nav>
+
+            <div className="profile-desktop-divider" />
+
+            <div className="profile-desktop-support">
+              <div className="profile-support-top">
+                <span className="profile-support-label">Need help?</span>
+              </div>
+              <div className="profile-support-title">Support 24/7</div>
+              <button className="profile-desktop-support-btn" onClick={() => onNavigate?.("contact")}>Contact</button>
+            </div>
           </aside>
 
           <section className="profile-desktop-main">
             <header className="profile-desktop-header">
               <div className="profile-desktop-brand">Wesselli</div>
               <div className="profile-desktop-actions">
-                <button className="desktop-bell-btn" onClick={() => onNavigate?.("notifications")} type="button">
-                  <Bell size={16} />
-                  {hasUnreadNotifications && <span className="desktop-bell-dot" />}
-                </button>
                 <ThemeToggle />
               </div>
             </header>
@@ -423,7 +436,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
               <div className="profile-desktop-card profile-desktop-kpi">
                 <h3 className="profile-desktop-card-title">Logistics Efficiency</h3>
-                <p className="profile-desktop-kpi-text">You’ve completed {Math.min(99, historyItems.length * 4)}% more deliveries this month.</p>
+                <p className="profile-desktop-kpi-text">You've completed {Math.min(99, historyItems.length * 4)}% more deliveries this month.</p>
                 <div className="profile-desktop-kpi-grid">
                   <div><strong>{historyItems.length}</strong><span>Deliveries</span></div>
                   <div><strong>{Math.max(80, Math.round(userData.rating * 20))}%</strong><span>Reliability</span></div>

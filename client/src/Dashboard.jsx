@@ -13,13 +13,6 @@ const BellIcon = () => (
     </svg>
 );
 
-const SearchIcon = () => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-        <circle cx="11" cy="11" r="8" stroke="currentColor" strokeWidth="2" />
-        <path d="M21 21l-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-);
-
 const HomeIcon = ({ active }) => (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
         <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z" stroke={active ? "#22c55e" : "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill={active ? "rgba(34,197,94,0.1)" : "none"} />
@@ -102,39 +95,21 @@ function DonutChart({ delivered = 62, inTransit = 28, pending = 10 }) {
         <svg width="128" height="128" viewBox="0 0 128 128">
             <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--border-color)" strokeWidth="18" />
             <circle
-                cx={cx}
-                cy={cy}
-                r={r}
-                fill="none"
-                stroke="#22c55e"
-                strokeWidth="18"
+                cx={cx} cy={cy} r={r} fill="none" stroke="#22c55e" strokeWidth="18"
                 strokeDasharray={`${deliveredLen} ${circ - deliveredLen}`}
-                strokeDashoffset={circ * 0.25}
-                strokeLinecap="butt"
+                strokeDashoffset={circ * 0.25} strokeLinecap="butt"
                 transform="rotate(-90 64 64)"
             />
             <circle
-                cx={cx}
-                cy={cy}
-                r={r}
-                fill="none"
-                stroke="#166534"
-                strokeWidth="18"
+                cx={cx} cy={cy} r={r} fill="none" stroke="#166534" strokeWidth="18"
                 strokeDasharray={`${transitLen} ${circ - transitLen}`}
-                strokeDashoffset={circ * 0.25 - deliveredLen}
-                strokeLinecap="butt"
+                strokeDashoffset={circ * 0.25 - deliveredLen} strokeLinecap="butt"
                 transform="rotate(-90 64 64)"
             />
             <circle
-                cx={cx}
-                cy={cy}
-                r={r}
-                fill="none"
-                stroke="#dcfce7"
-                strokeWidth="18"
+                cx={cx} cy={cy} r={r} fill="none" stroke="#dcfce7" strokeWidth="18"
                 strokeDasharray={`${pendingLen} ${circ - pendingLen}`}
-                strokeDashoffset={circ * 0.25 - deliveredLen - transitLen}
-                strokeLinecap="butt"
+                strokeDashoffset={circ * 0.25 - deliveredLen - transitLen} strokeLinecap="butt"
                 transform="rotate(-90 64 64)"
             />
         </svg>
@@ -166,7 +141,6 @@ export default function Dashboard({ onNavigate, userName = "User", userRole = "U
     const [totalDeliveries, setTotalDeliveries] = useState(0);
     const [isStatsLoading, setIsStatsLoading] = useState(true);
     const [statsError, setStatsError] = useState("");
-    const [searchQuery, setSearchQuery] = useState("");
 
     useEffect(() => {
         let isMounted = true;
@@ -413,7 +387,7 @@ export default function Dashboard({ onNavigate, userName = "User", userRole = "U
     const DesktopLayout = () => (
         <div className="db-desktop-layout">
             <aside className="db-sidebar">
-                <div className="db-sidebar-profile">
+                <div className="db-sidebar-profile" onClick={() => handleNav("profile")} role="button" tabIndex={0} style={{ cursor: "pointer" }}>
                     <div className="db-sidebar-avatar">
                         <span>{userName?.charAt(0)?.toUpperCase() || "U"}</span>
                     </div>
@@ -445,6 +419,7 @@ export default function Dashboard({ onNavigate, userName = "User", userRole = "U
             </aside>
 
             <div className="db-main">
+                {/* ── Topbar: logo + brand on left, bell + theme + user on right ── */}
                 <header className="db-topbar">
                     <div className="db-topbar-left">
                         <div className="db-logo-row">
@@ -453,25 +428,9 @@ export default function Dashboard({ onNavigate, userName = "User", userRole = "U
                             </div>
                             <span className="db-brand">Wesselli</span>
                         </div>
-                        <nav className="db-topbar-links">
-                            <button type="button" className="db-topbar-link db-topbar-link--active" onClick={() => handleNav("home")}>Main Page</button>
-                            <button type="button" className="db-topbar-link" onClick={() => onNavigate("terms")}>Terms of Service</button>
-                            <button type="button" className="db-topbar-link" onClick={() => onNavigate("security")}>Security</button>
-                            <button type="button" className="db-topbar-link" onClick={() => onNavigate("contact")}>Contact</button>
-                        </nav>
                     </div>
 
                     <div className="db-topbar-right">
-                        <div className="db-search-bar">
-                            <SearchIcon />
-                            <input
-                                type="text"
-                                placeholder="Search shipments, routes..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="db-search-input"
-                            />
-                        </div>
                         <button type="button" className="db-icon-btn db-bell" onClick={() => onNavigate("notifications")}>
                             <BellIcon />
                             {hasUnreadNotifications && <span className="db-notif-dot" />}
@@ -551,25 +510,19 @@ export default function Dashboard({ onNavigate, userName = "User", userRole = "U
                             <button type="button" className="db-view-all-btn" onClick={() => onNavigate("shipments")}>View all</button>
                         </div>
                         <div className="db-quick-grid">
-                            {quickAccess.map((item) => {
-                                const query = searchQuery.trim().toLowerCase();
-                                const matches = !query || `${item.label} ${item.desc} ${item.meta}`.toLowerCase().includes(query);
-                                if (!matches) return null;
-
-                                return (
-                                    <button key={item.id} type="button" className={`db-quick-card ${item.featured ? "db-quick-card--featured" : ""}`} onClick={() => onNavigate(item.id)}>
-                                        <div className="db-quick-card-top">
-                                            <span className="db-quick-icon">{item.icon}</span>
-                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="db-quick-arrow">
-                                                <path d="M7 17L17 7M17 7H7M17 7v10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                            </svg>
-                                        </div>
-                                        <span className="db-quick-label">{item.label}</span>
-                                        <span className="db-quick-desc">{item.desc}</span>
-                                        <span className="db-quick-meta">{isStatsLoading && (item.id === "activeShipments" || item.id === "activeRoutes") ? "..." : item.meta}</span>
-                                    </button>
-                                );
-                            })}
+                            {quickAccess.map((item) => (
+                                <button key={item.id} type="button" className={`db-quick-card ${item.featured ? "db-quick-card--featured" : ""}`} onClick={() => onNavigate(item.id)}>
+                                    <div className="db-quick-card-top">
+                                        <span className="db-quick-icon">{item.icon}</span>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="db-quick-arrow">
+                                            <path d="M7 17L17 7M17 7H7M17 7v10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
+                                    </div>
+                                    <span className="db-quick-label">{item.label}</span>
+                                    <span className="db-quick-desc">{item.desc}</span>
+                                    <span className="db-quick-meta">{isStatsLoading && (item.id === "activeShipments" || item.id === "activeRoutes") ? "..." : item.meta}</span>
+                                </button>
+                            ))}
                         </div>
                     </div>
 
