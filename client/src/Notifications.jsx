@@ -25,6 +25,26 @@ const MenuIcon = () => (
   </svg>
 );
 
+const BellIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+    <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const GlobeIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
+    <path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20" stroke="currentColor" strokeWidth="2" />
+  </svg>
+);
+
+const MailIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+    <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="2" />
+    <path d="M3 7l9 6 9-6" stroke="currentColor" strokeWidth="2" />
+  </svg>
+);
+
 const CheckIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
     <path d="M20 6L9 17L4 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -72,6 +92,20 @@ const BoxIcon = () => (
   </svg>
 );
 
+const useIsDesktop = () => {
+  const [isDesktop, setIsDesktop] = useState(
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsDesktop(window.innerWidth >= 1024);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  return isDesktop;
+};
+
 const normalizeNotificationType = (type) => {
   const value = String(type || "").toLowerCase();
 
@@ -113,7 +147,7 @@ const formatTime = (createdAt) => {
     if (diffHours < 24) return `${diffHours}h`;
     if (diffDays === 1) return "Yesterday";
     if (diffDays < 7) return `${diffDays}d`;
-    
+
     return date.toLocaleDateString();
   } catch {
     return "Recently";
@@ -130,7 +164,17 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
 
+  const isDesktop = useIsDesktop();
+
   const tabs = ["all", "shipments", "routes", "account", "alerts"];
+
+  // Desktop top-nav links (visual only — wire to onNavigate if needed)
+  const desktopNavLinks = [
+    { key: "main", label: "Main Page", active: true },
+    { key: "terms", label: "Terms of Service" },
+    { key: "security", label: "Security" },
+    { key: "contact", label: "Contact" },
+  ];
 
   useEffect(() => {
     let isMounted = true;
@@ -176,11 +220,11 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
       case "shipments":
         return "var(--app-green)"; // green
       case "routes":
-        return "#f59e0b"; // orange
+        return "#f59e0b";
       case "account":
-        return "#6b7280"; // grey
+        return "#6b7280";
       case "alerts":
-        return "#ef4444"; // red
+        return "#ef4444";
       default:
         return "var(--app-green)";
     }
@@ -292,34 +336,103 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
   return (
     <div className="notifications-screen">
       <div className="notif-container">
-        {/* Header */}
+        {/* ===== Header (different layout on mobile vs desktop) ===== */}
         <div className="notif-header">
+          {/* Mobile: back button. Hidden on desktop via CSS. */}
           <button className="notif-back-btn" onClick={onBack}>
             <BackIcon />
           </button>
-          <h1 className="notif-title">Notifications</h1>
+
+          {/* Desktop-only: brand logo */}
+          {isDesktop && (
+            <div className="notif-brand">Wesselli</div>
+          )}
+
+          {/* Title slot — on mobile shows "Notifications", on desktop shows nav links */}
+          {isDesktop ? (
+            <nav className="notif-title">
+              {desktopNavLinks.map(link => (
+                <button
+                  key={link.key}
+                  className={`notif-nav-link ${link.active ? "notif-nav-link--active" : ""}`}
+                  onClick={() => onNavigate && onNavigate(link.key)}
+                >
+                  {link.label}
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <h1 className="notif-title">Notifications</h1>
+          )}
+
           <div className="notif-header-actions">
-            <ThemeToggle />
-            <div style={{ position: "relative" }}>
-              <button
-                className="notif-menu-btn"
-                onClick={() => setHeaderMenuOpen(prev => !prev)}
-              >
-                <MenuIcon />
+            {isDesktop && (
+              <button className="notif-menu-btn" aria-label="Notifications">
+                <BellIcon />
               </button>
-              {headerMenuOpen && (
-                <div className="notif-header-menu">
-                  <button className="notif-menu-item" onClick={handleMarkAllAsRead}>
-                    Mark all as read
-                  </button>
-                  <button className="notif-menu-item" onClick={handleToggleSelectMode}>
-                    {selectionMode ? "Cancel select" : "Select"}
-                  </button>
+            )}
+
+            <ThemeToggle />
+
+            {!isDesktop && (
+              <div style={{ position: "relative" }}>
+                <button
+                  className="notif-menu-btn"
+                  onClick={() => setHeaderMenuOpen(prev => !prev)}
+                >
+                  <MenuIcon />
+                </button>
+                {headerMenuOpen && (
+                  <div className="notif-header-menu">
+                    <button className="notif-menu-item" onClick={handleMarkAllAsRead}>
+                      Mark all as read
+                    </button>
+                    <button className="notif-menu-item" onClick={handleToggleSelectMode}>
+                      {selectionMode ? "Cancel select" : "Select"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isDesktop && (
+              <div className="notif-user" style={{ position: "relative" }}>
+                <div className="notif-user-avatar">S</div>
+                <div className="notif-user-info">
+                  <span className="notif-user-name">Sohaibou</span>
+                  <span className="notif-user-role">Operations Director</span>
                 </div>
-              )}
-            </div>
+                <button
+                  className="notif-menu-btn"
+                  onClick={() => setHeaderMenuOpen(prev => !prev)}
+                  aria-label="Account menu"
+                >
+                  <MenuIcon />
+                </button>
+                {headerMenuOpen && (
+                  <div className="notif-header-menu">
+                    <button className="notif-menu-item" onClick={handleMarkAllAsRead}>
+                      Mark all as read
+                    </button>
+                    <button className="notif-menu-item" onClick={handleToggleSelectMode}>
+                      {selectionMode ? "Cancel select" : "Select"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Desktop-only hero */}
+        {isDesktop && (
+          <section className="notif-hero">
+            <h1 className="notif-hero-title">Notifications</h1>
+            <p className="notif-hero-subtitle">
+              Stay updated with your latest shipment status and account alerts.
+            </p>
+          </section>
+        )}
 
         {/* Tabs */}
         <div className="notif-tabs">
@@ -425,6 +538,28 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
             </div>
           )}
         </div>
+
+        {/* Desktop-only footer */}
+        {isDesktop && (
+          <footer className="notif-footer">
+            <div className="notif-footer-brand">
+              <span className="notif-footer-brand-name">Wesselli</span>
+              <span className="notif-footer-brand-tag">
+                © 2024 WESSELLI LOGISTICS. CONNECTING ALGERIA'S SUPPLY CHAIN.
+              </span>
+            </div>
+            <div className="notif-footer-links">
+              <button className="notif-footer-link">Privacy Policy</button>
+              <button className="notif-footer-link">Terms of Service</button>
+              <button className="notif-footer-link">Carrier Agreement</button>
+              <button className="notif-footer-link">Contact Us</button>
+            </div>
+            <div className="notif-footer-icons">
+              <button className="notif-footer-icon-btn" aria-label="Website"><GlobeIcon /></button>
+              <button className="notif-footer-icon-btn" aria-label="Email"><MailIcon /></button>
+            </div>
+          </footer>
+        )}
       </div>
     </div>
   );
