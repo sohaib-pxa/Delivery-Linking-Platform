@@ -192,4 +192,46 @@ const deleteRoute = async (req, res, next) => {
     res.status(StatusCodes.OK).json({ msg: 'Route Deleted Successfully' });
 };
 
-module.exports = { listRoutes, listMyRoutes, postRoute, editRoute, deleteRoute };
+const getRouteById = async (req, res, next) => {
+    const id = parseInt(req.params.id);
+
+    const route = await prisma.route.findUnique({
+        where: { route_ID: id },
+        include: {
+            vehicle: {
+                select: {
+                    plate_Number: true,
+                    vehicle_Name: true,
+                    type: true,
+                    color: true,
+                    year: true,
+                    capacity: true,
+                },
+            },
+            user: {
+                select: {
+                    id: true,
+                    profile_Photo: true,
+                    individual: {
+                        select: {
+                            full_Name: true,
+                        },
+                    },
+                    business: {
+                        select: {
+                            business_Name: true,
+                        },
+                    },
+                },
+            },
+        },
+    });
+
+    if (!route) {
+        throw new AppError('Route not found', StatusCodes.NOT_FOUND, 'NOT_FOUND');
+    }
+
+    res.status(StatusCodes.OK).json({ success: true, route });
+};
+
+module.exports = { listRoutes, listMyRoutes, getRouteById, postRoute, editRoute, deleteRoute };

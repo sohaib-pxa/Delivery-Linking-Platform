@@ -81,7 +81,7 @@
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  border: 3px solid #22c55e;
+  border: 3px solid var(--app-green);
   opacity: 0.6;
 }
 
@@ -115,7 +115,7 @@
   right: 0;
   width: 32px;
   height: 32px;
-  background: #22c55e;
+  background: var(--app-green);
   border-radius: 50%;
   border: none;
   display: flex;
@@ -149,7 +149,7 @@
   width: 100%;
   padding: 14px 16px;
   border: 1.5px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   font-family: 'DM Sans', sans-serif;
   font-size: 14px;
   color: var(--text-primary);
@@ -163,7 +163,7 @@
 }
 
 .ep-field input:focus {
-  border-color: #22c55e;
+  border-color: var(--app-green);
 }
 
 .ep-row {
@@ -175,7 +175,7 @@
 
 .ep-mini-btn {
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: 'DM Sans', sans-serif;
@@ -198,14 +198,14 @@
   display: flex;
   gap: 8px;
   background: var(--button-secondary-bg);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 4px;
 }
 
 .ep-segment-btn {
   flex: 1;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   font-family: 'DM Sans', sans-serif;
   font-size: 13px;
@@ -226,7 +226,7 @@
   margin-top: auto;
   width: 100%;
   padding: 18px;
-  background: #22c55e;
+  background: var(--app-green);
   color: #fff;
   font-family: 'DM Sans', sans-serif;
   font-size: 16px;
@@ -239,7 +239,7 @@
 }
 
 .ep-confirm-btn:hover {
-  background: #16a34a;
+  background: var(--app-green-dark);
 }
 
 .ep-confirm-btn:active {
@@ -254,7 +254,7 @@
 }
 
 .ep-status.success {
-  color: #16a34a;
+  color: var(--app-green-dark);
 }
 
 .ep-status.error {
@@ -333,7 +333,7 @@
 
 .st-group {
   background: var(--bg-secondary);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--border-color);
 }
@@ -375,7 +375,7 @@
 
 .st-contact-box--inline {
   margin: 0 10px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   animation: st-contact-slide-down 220ms ease-out;
 }
 
@@ -422,7 +422,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  border: 2px solid #22c55e;
+  border: 2px solid var(--app-green);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -432,7 +432,7 @@
 .st-icon svg {
   width: 17px;
   height: 17px;
-  color: #22c55e;
+  color: var(--app-green);
 }
 
 .st-icon.red {

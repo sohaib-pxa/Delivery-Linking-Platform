@@ -314,7 +314,11 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
               <div className="subd-info-row">
                 <div className="subd-info-card">
                   <span className="subd-info-label">USER</span>
-                  <span className="subd-info-val">ID: {subscription.user_ID}</span>
+                  <span className="subd-info-val">
+                    {subscription.user?.individual?.full_Name || subscription.user?.business?.business_Name
+                      ? <>{subscription.user.individual?.full_Name || subscription.user.business?.business_Name} <small style={{ color: "var(--text-secondary)", fontSize: 11 }}>(ID: {subscription.user_ID})</small></>
+                      : `ID: ${subscription.user_ID}`}
+                  </span>
                 </div>
                 <div className="subd-info-card">
                   <span className="subd-info-label">TIER</span>
@@ -338,14 +342,14 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
                 )}
               </div>
 
-              {!isAdmin && currentPlanLimits && (
+              {currentPlanLimits && (
                 <div className="subd-features-card">
                   <h3 className="subd-features-title">Usage Limits</h3>
                   <div className="subd-limits-grid">
                     {[
-                      { label: "Shipments", used: usageCounts.shipments, max: currentPlanLimits.maxShipments },
-                      { label: "Routes", used: usageCounts.routes, max: currentPlanLimits.maxRoutes },
-                      { label: "Vehicles", used: usageCounts.vehicles, max: currentPlanLimits.maxVehicles },
+                      { label: "Shipments", used: isAdmin ? (subscription.shipmentsThisMonth ?? 0) : usageCounts.shipments, max: currentPlanLimits.maxShipments },
+                      { label: "Routes", used: isAdmin ? (subscription.routesThisMonth ?? 0) : usageCounts.routes, max: currentPlanLimits.maxRoutes },
+                      { label: "Contacts", used: isAdmin ? (subscription.contactsCount ?? 0) : usageCounts.vehicles, max: isAdmin ? (String(subscription.tier).toUpperCase() === "FREE" ? 2 : String(subscription.tier).toUpperCase() === "INDIVIDUAL" ? 15 : Infinity) : currentPlanLimits.maxVehicles },
                     ].map(({ label, used, max }) => {
                       const isUnlimited = max === Infinity;
                       const remaining = isUnlimited ? null : Math.max(max - used, 0);
@@ -360,7 +364,7 @@ export default function SubscriptionDetailsPage({ subId, isAdmin = false, onBack
                           </div>
                           {!isUnlimited && (
                             <div className="subd-limit-track">
-                              <div className="subd-limit-fill" style={{ width: `${percent}%`, background: percent >= 90 ? "#ef4444" : percent >= 70 ? "#f59e0b" : "#22c55e" }} />
+                              <div className="subd-limit-fill" style={{ width: `${percent}%`, background: percent >= 90 ? "#ef4444" : percent >= 70 ? "#f59e0b" : "var(--app-green)" }} />
                             </div>
                           )}
                           {!isUnlimited && (

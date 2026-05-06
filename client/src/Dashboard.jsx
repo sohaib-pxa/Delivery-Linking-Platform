@@ -28,7 +28,7 @@ const ChatIcon = () => (
 const HomeIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z"
-      stroke={active ? "#22c55e" : "#9ca3af"}
+      stroke={active ? "var(--app-green)" : "#9ca3af"}
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
       fill={active ? "rgba(34,197,94,0.1)" : "none"}/>
   </svg>
@@ -36,25 +36,25 @@ const HomeIcon = ({ active }) => (
 
 const TruckIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M1 3h15v13H1z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M16 8h4l3 3v5h-7V8z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    <circle cx="5.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
-    <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
+    <path d="M1 3h15v13H1z" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <path d="M16 8h4l3 3v5h-7V8z" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="5.5" cy="18.5" r="2.5" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2"/>
+    <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2"/>
   </svg>
 );
 
 const RouteIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
     <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"
-      stroke={active ? "#22c55e" : "#9ca3af"}
+      stroke={active ? "var(--app-green)" : "#9ca3af"}
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>
 );
 
 const ProfileIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="8" r="4" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2"/>
-    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round"/>
+    <circle cx="12" cy="8" r="4" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2"/>
+    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" strokeLinecap="round"/>
   </svg>
 );
 
@@ -259,7 +259,7 @@ export default function Dashboard({
 
           {/* Admin card */}
           {isAdmin && (
-            <div className="db-card" onClick={() => onNavigate("adminPanel")}>
+            <div className="db-card" role="button" tabIndex={0} onKeyDown={(e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); e.currentTarget.click(); } }} onClick={() => onNavigate("adminPanel")}>
               <div
                 className="db-card-img"
                 style={{
@@ -281,7 +281,7 @@ export default function Dashboard({
           )}
 
           {/* Subscription card */}
-          <div className="db-card" onClick={() => onNavigate("subscription")}>
+          <div className="db-card" role="button" tabIndex={0} onKeyDown={(e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); e.currentTarget.click(); } }} onClick={() => onNavigate("subscription")}>
             <div
               className="db-card-img"
               style={{
@@ -302,7 +302,7 @@ export default function Dashboard({
           </div>
 
           {/* Your Shipments card */}
-          <div className="db-card" onClick={() => onNavigate("activeShipments")}>
+          <div className="db-card" role="button" tabIndex={0} onKeyDown={(e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); e.currentTarget.click(); } }} onClick={() => onNavigate("activeShipments")}>
             <div className="db-card-img db-card-img--containers" />
             <div className="db-card-body">
               <div className="db-card-row">
@@ -314,13 +314,13 @@ export default function Dashboard({
                 <strong>{isStatsLoading ? "..." : `${activeShipments} ${shipmentLabel}`}</strong>{" "}
                 total.
               </p>
-              <p className="db-card-time"><ClockIcon />{statsError || "Live from backend"}</p>
+              <p className="db-card-time"><ClockIcon />{statsError || "Live Data"}</p>
               <button className="db-view-btn">View Details</button>
             </div>
           </div>
 
           {/* Your Routes card */}
-          <div className="db-card" onClick={() => onNavigate("activeRoutes")}>
+          <div className="db-card" role="button" tabIndex={0} onKeyDown={(e) => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); e.currentTarget.click(); } }} onClick={() => onNavigate("activeRoutes")}>
             <div className="db-card-img db-card-img--truck" />
             <div className="db-card-body">
               <h3 className="db-card-title">Your Routes</h3>
@@ -329,7 +329,7 @@ export default function Dashboard({
                 <strong>{isStatsLoading ? "..." : `${activeRoutes} ${routeLabel}`}</strong>{" "}
                 total.
               </p>
-              <p className="db-card-time"><ClockIcon />{statsError || "Live from backend"}</p>
+              <p className="db-card-time"><ClockIcon />{statsError || "Live Data"}</p>
               <button className="db-view-btn">View Details</button>
             </div>
           </div>

@@ -5,16 +5,7 @@ import "./Routes.css";
 import { getRoutes } from "./services/routeService";
 import { toastError } from "./services/toastService";
 import { resolveMediaUrl } from "./utils/media";
-
-const algerianCities = [
-  "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra", "Béchar", "Blida", "Bouira",
-  "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Algiers", "Djelfa", "Jijel", "Sétif", "Saïda",
-  "Skikda", "Sidi Bel Abbès", "Annaba", "Guelma", "Constantine", "Médéa", "Mostaganem", "M'Sila", "Mascara",
-  "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt",
-  "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent", "Ghardaïa",
-  "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam",
-  "Touggourt", "Djanet", "El M'Ghair", "El Menia"
-];
+import { ALGERIAN_CITIES as algerianCities } from "./constants/algerianCities";
 
 const VEHICLE_TYPES = [
   { vehicle: "Small Van",          vehicleFr: "Camionnette",       icon: "🚐" },
@@ -152,25 +143,25 @@ const BellIcon = () => (
 );
 const HomeIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M3 12L12 3L21 12V21H15V15H9V21H3V12Z" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 const TruckIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="5.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
-    <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
+    <path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="5.5" cy="18.5" r="2.5" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" />
+    <circle cx="18.5" cy="18.5" r="2.5" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" />
   </svg>
 );
 const RouteIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 const ProfileIcon = ({ active }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="8" r="4" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" />
-    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={active ? "#22c55e" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" />
+    <circle cx="12" cy="8" r="4" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" />
+    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke={active ? "var(--app-green)" : "#9ca3af"} strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 
@@ -201,13 +192,14 @@ const formatRouteStatus = (value) => {
 const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const STATUS_BORDER_COLORS = {
-  scheduled: "#22c55e",
+  scheduled: "var(--app-green)",
+  "in-progress": "#f59e0b",
   in_progress: "#f59e0b",
   completed: "#1d4ed8",
   cancelled: "#ef4444",
   failed: "#ef4444",
 };
-const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "#22c55e";
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "var(--app-green)";
 
 const parseDateInput = (value) => {
   const raw = String(value || "").trim();
@@ -298,6 +290,19 @@ const DEFAULT_FILTERS = {
   capacityMin: "", capacityMax: "",
   sortBy: "created", sortDir: "desc",
 };
+const ROUTES_FILTERS_STORAGE_KEY = "routes.filters.v1";
+
+const loadStoredFilters = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ROUTES_FILTERS_STORAGE_KEY) || "null");
+    if (!raw || typeof raw !== "object") return { ...DEFAULT_FILTERS };
+    const merged = { ...DEFAULT_FILTERS, ...raw };
+    const sortDir = merged.sortDir === "asc" ? "asc" : "desc";
+    return { ...merged, sortDir };
+  } catch {
+    return { ...DEFAULT_FILTERS };
+  }
+};
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function RoutesScreen({ onNavigate, hasUnreadNotifications = false, userRole }) {
@@ -307,7 +312,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
   const [isLoading,       setIsLoading]       = useState(true);
   const [error,           setError]           = useState("");
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [filters,         setFilters]         = useState({ ...DEFAULT_FILTERS });
+  const [filters,         setFilters]         = useState(() => loadStoredFilters());
   const [showAllVehicles, setShowAllVehicles] = useState(false);
 
   const isAdmin = String(userRole || "").trim().toUpperCase() === "ADMIN";
@@ -364,6 +369,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
   const closeFilterModal = useCallback(() => setShowFilterModal(false), []);
   const clearFilters = useCallback(() => {
     setFilters({ ...DEFAULT_FILTERS });
+    localStorage.removeItem(ROUTES_FILTERS_STORAGE_KEY);
   }, []);
 
   // ─── Navigation handler ───────────────────────────────────────────────────
@@ -437,8 +443,12 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
 
   // ─── Initial fetch on mount ───────────────────────────────────────────────
   useEffect(() => {
-    fetchRoutes();
-  }, [fetchRoutes]);
+    fetchRoutes(filters);
+  }, [fetchRoutes, filters]);
+
+  useEffect(() => {
+    localStorage.setItem(ROUTES_FILTERS_STORAGE_KEY, JSON.stringify(filters));
+  }, [filters]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
@@ -548,7 +558,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
             <div className="sh-empty-state">Nothing to explore right now.</div>
           ) : (
             filteredRoutes.map((route) => (
-              <div key={route.id} className="sh-card" style={{ borderLeft: `4px solid ${getStatusBorderColor(route.status)}` }}>
+              <div key={route.id} className="sh-card" style={{ borderLeft: 'none' /* fixed side-tab slop */ }}>
                 <div className="sh-card-top">
                   <button
                     className="sh-avatar"
@@ -628,7 +638,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
                         <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="#6b7280" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
-                      Maximum capacity: {route.capacity != null ? `${route.capacity} kg` : "N/A"}
+                      Maximum capacity: {route.capacity != null ? `${route.capacity} t` : "N/A"}
                     </span>
                     <span className={`sh-tag sh-status-tag sh-status-tag--${toStatusKey(route.status)}`}>
                       {formatRouteStatus(route.status)}
@@ -678,7 +688,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
           <div className="routes-filter-modal" onClick={(e) => e.stopPropagation()}>
 
             <div className="routes-filter-header">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color: "#22c55e", flexShrink: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ color: "var(--app-green)", flexShrink: 0 }}>
                 <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
               <h3 className="routes-filter-title">Filter Routes</h3>
@@ -786,7 +796,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                 <label className="routes-filter-label">Available Capacity (tonnes)</label>
                 <div className="routes-capacity-row">
                   <div className="routes-capacity-box">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ color: "#22c55e", flexShrink: 0 }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ color: "var(--app-green)", flexShrink: 0 }}>
                       <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                     <input type="number" min="0" step="0.5" className="routes-capacity-input" placeholder="Min"
@@ -794,7 +804,7 @@ export default function RoutesScreen({ onNavigate, hasUnreadNotifications = fals
                   </div>
                   <span className="routes-capacity-sep">–</span>
                   <div className="routes-capacity-box">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ color: "#22c55e", flexShrink: 0 }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style={{ color: "var(--app-green)", flexShrink: 0 }}>
                       <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                     <input type="number" min="0" step="0.5" className="routes-capacity-input" placeholder="Max"

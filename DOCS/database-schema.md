@@ -100,7 +100,7 @@ Freight requests.
 - `origin`: Pickup location
 - `destination`: Delivery location
 - `volume`: Package volume
-- `weight`: Package weight
+- `weight`: Package weight (tons)
 - `date`: Shipment date
 - `time`: Shipment time
 - `priority`: Normal/High/Urgent

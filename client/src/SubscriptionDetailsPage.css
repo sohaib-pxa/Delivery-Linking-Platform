@@ -82,7 +82,7 @@
 
   border: none;
 
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   cursor: pointer;
 
@@ -184,7 +184,7 @@
 
   background: #dcfce7;
 
-  color: #16a34a;
+  color: var(--app-green-dark);
 
   font-size: 11px;
 
@@ -192,7 +192,7 @@
 
   padding: 6px 12px;
 
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
 
   letter-spacing: 0.04em;
 
@@ -364,7 +364,7 @@
 
   background: #94a3b8;
 
-  transition: width 0.3s ease;
+  transition: opacity 0.3s;
 
 }
 
@@ -374,9 +374,9 @@
 
   height: 100%;
 
-  background: linear-gradient(90deg, #16a34a, #22c55e);
+  background: var(--app-green);
 
-  transition: width 0.3s ease;
+  transition: opacity 0.3s;
 
 }
 
@@ -390,7 +390,7 @@
 
   font-weight: 700;
 
-  color: #16a34a;
+  color: var(--app-green-dark);
 
 }
 
@@ -476,7 +476,7 @@
 
   justify-content: center;
 
-  background: #16a34a;
+  background: var(--app-green-dark);
 
   color: #fff;
 
@@ -574,7 +574,7 @@
 
   border: 1px solid var(--border-color);
 
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   padding: 10px 12px;
 
@@ -606,7 +606,7 @@
 
   color: #15803d;
 
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   font-size: 13px;
 
@@ -630,7 +630,7 @@
 
   border: none;
 
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 
   padding: 11px 16px;
 
@@ -650,7 +650,7 @@
 
 .subd-btn-primary {
 
-  background: #16a34a;
+  background: var(--app-green-dark);
 
   color: #fff;
 
@@ -818,7 +818,7 @@
 
   border-radius: 3px;
 
-  transition: width 0.3s ease;
+  transition: opacity 0.3s;
 
 }
 

@@ -47,7 +47,7 @@ const statusStyles = {
 function StatusBadge({ status }) {
   const s = statusStyles[status] || statusStyles.Available;
   return (
-    <span style={{
+    <span className="status-badge-interactive" style={{
       fontSize: 11, fontWeight: 700, borderRadius: 20, padding: "4px 11px",
       whiteSpace: "nowrap", border: `1px solid ${s.border}`,
       color: s.color, background: s.bg, fontFamily: "inherit"
@@ -363,7 +363,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
   const subPageHeader = (title, onBack) => (
     <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "20px 20px 16px", background: "var(--bg-secondary)", borderBottom: "1px solid var(--border-color)", position: "sticky", top: 0, zIndex: 10 }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", padding: 0, color: "var(--text-primary)" }}>
+      <button onClick={onBack} className="back-btn-interactive" type="button">
         <ArrowLeft size={22} />
       </button>
       <span style={{ fontWeight: 700, fontSize: 16, letterSpacing: "1.2px", color: "var(--text-primary)" }}>{title}</span>
@@ -387,7 +387,8 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
         <div
           key={i}
           onClick={() => handleHistoryItemClick(item)}
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", cursor: "pointer", ...(i < historyItems.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
+          className="subpage-row-interactive"
+          style={{ ...(i < historyItems.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <HistoryIconBox type={item.icon} />
@@ -416,11 +417,12 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
         </div>
       ) : truckItems.map((truck, i) => (
         <div key={i}
-          style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", cursor: "pointer", ...(i < truckItems.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
+          className="alltrucks-row-interactive"
+          style={{ ...(i < truckItems.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0 }} onClick={() => { setSelectedTruck(truck); setPage("truckDetail"); }}>
             {truck.hasPhoto ? (
-              <img src={resolveMediaUrl(truck.img)} alt={truck.name} style={{ width: 52, height: 52, borderRadius: 13, objectFit: "cover", flexShrink: 0 }} />
+              <img src={resolveMediaUrl(truck.img)} alt={truck.name} className="truck-img-hover" style={{ width: 52, height: 52, borderRadius: 13, objectFit: "cover", flexShrink: 0 }} />
             ) : (
               <div style={{ width: 52, height: 52, borderRadius: 13, background: "rgba(148, 163, 184, 0.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Truck size={24} color="#94a3b8" />
@@ -436,19 +438,19 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(menuOpenIndex === i ? -1 : i); }}
-              style={{ background: "none", border: "none", cursor: "pointer", padding: 4, color: "var(--text-secondary)" }}
+              className="more-btn-interactive"
             >
               <MoreVertical size={16} />
             </button>
             {menuOpenIndex === i && (
-              <div ref={menuRef} style={{ position: "absolute", right: 0, top: "100%", marginTop: 4, background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: 10, boxShadow: "var(--shadow-lg)", zIndex: 50, overflow: "hidden", minWidth: 150 }}>
-                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); setSelectedTruck(truck); setPage("truckDetail"); }} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "var(--text-primary)", fontFamily: "inherit" }}>
+              <div ref={menuRef} className="menu-dropdown-anim" style={{ position: "absolute", right: 0, top: "100%", marginTop: 4, background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: 10, boxShadow: "var(--shadow-lg)", zIndex: 50, overflow: "hidden", minWidth: 150 }}>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); setSelectedTruck(truck); setPage("truckDetail"); }} className="menu-item-interactive" style={{ color: "var(--text-primary)" }}>
                   <Eye size={14} color="#22c55e" /> View Details
                 </button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); onNavigate?.("editVehicle", { vehicle: truck }); }} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "var(--text-primary)", fontFamily: "inherit", borderTop: "1px solid var(--border-color)" }}>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); onNavigate?.("editVehicle", { vehicle: truck }); }} className="menu-item-interactive" style={{ color: "var(--text-primary)", borderTop: "1px solid var(--border-color)" }}>
                   <Pencil size={14} color="#f59e0b" /> Update
                 </button>
-                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); setVehicleToDelete(truck); setConfirmDeleteOpen(true); }} style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "10px 14px", background: "none", border: "none", cursor: "pointer", fontSize: 13, color: "#ef4444", fontFamily: "inherit", borderTop: "1px solid var(--border-color)" }}>
+                <button type="button" onClick={(e) => { e.stopPropagation(); setMenuOpenIndex(-1); setVehicleToDelete(truck); setConfirmDeleteOpen(true); }} className="menu-item-interactive" style={{ color: "#ef4444", borderTop: "1px solid var(--border-color)" }}>
                   <Trash2 size={14} color="#ef4444" /> Delete
                 </button>
               </div>
@@ -515,14 +517,14 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
       <div style={{ display: "flex", gap: 10, margin: "16px 16px 0" }}>
         <button
-          style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, background: "#22c55e", border: "none", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "12px 14px", borderRadius: 12, letterSpacing: "0.6px" }}
+          className="action-btn-green"
           type="button"
           onClick={() => onNavigate?.("editVehicle", { vehicle: t })}
         >
           <Pencil size={14} /> Update
         </button>
         <button
-          style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, background: "#ef4444", border: "none", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "12px 14px", borderRadius: 12, letterSpacing: "0.6px" }}
+          className="action-btn-red"
           type="button"
           onClick={() => { setVehicleToDelete(t); setConfirmDeleteOpen(true); }}
         >
@@ -544,7 +546,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
   }
 
   return (
-    <div style={{ fontFamily: "'DM Sans', 'Segoe UI', sans-serif", minHeight: "100vh", background: "var(--bg-primary)", display: "flex", justifyContent: "center", transition: "background 0.3s" }}>
+    <div className="profile-page-enter" style={{ fontFamily: "'DM Sans', 'Segoe UI', sans-serif", minHeight: "100vh", background: "var(--bg-primary)", display: "flex", justifyContent: "center", transition: "background 0.3s" }}>
       <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
       <div style={{ width: "100%", maxWidth: 430, minHeight: "100vh", background: "var(--bg-secondary)", boxShadow: "var(--shadow-lg)", paddingBottom: 100 }}>
 
@@ -561,19 +563,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
                 type="button"
                 aria-label="Notifications"
                 onClick={() => onNavigate("notifications")}
-                style={{
-                  position: "relative",
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  border: "none",
-                  background: "var(--button-secondary-bg)",
-                  color: "var(--text-primary)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                }}
+                className="bell-btn"
               >
                 <BellIcon />
                 {hasUnreadNotifications && (
@@ -600,9 +590,9 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
               type="button"
               onClick={() => onNavigate?.("editProfile")}
               aria-label="Edit profile photo"
-              style={{ position: "relative", background: "none", border: "none", padding: 0, cursor: "pointer" }}
+              className="profile-avatar-btn"
             >
-              <div style={{ width: 100, height: 100, borderRadius: "50%", padding: 3, border: `3px solid ${verified ? "#22c55e" : "#ef4444"}` }}>
+              <div className={`avatar-ring ${verified ? "verified" : "unverified"}`} style={{ width: 100, height: 100, borderRadius: "50%", padding: 3 }}>
                 {userData.profilePhoto ? (
                   <img src={resolveMediaUrl(userData.profilePhoto)} alt="profile" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
                 ) : (
@@ -630,11 +620,11 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
               </div>
             </button>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-              <div style={{ borderRadius: 20, padding: "3px 12px", display: "flex", alignItems: "center", gap: 5, background: verified ? "#e8faf2" : "#fff0f0" }}>
+              <div className={`verified-pill-interactive ${verified ? "verified" : "unverified"}`} style={{ background: verified ? "#e8faf2" : "#fff0f0" }}>
                 {verified ? <CheckCircle size={13} color="#22c55e" /> : <XCircle size={13} color="#ef4444" />}
                 <span style={{ fontSize: 12, fontWeight: 600, color: verified ? "#22c55e" : "#ef4444" }}>{verified ? "Verified" : "Not Verified"}</span>
               </div>
-              <div style={{ borderRadius: 20, padding: "3px 12px", display: "flex", alignItems: "center", gap: 5, background: "#ecfeff" }}>
+              <div className="verified-pill-interactive" style={{ background: "#ecfeff" }}>
                 <CheckCircle size={13} color="#0891b2" />
                 <span style={{ fontSize: 12, fontWeight: 600, color: "#0e7490" }}>Tier: {userData.subscriptionTier || "Free"}</span>
               </div>
@@ -644,13 +634,14 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
               <MapPin size={14} color="var(--text-secondary)" />
               <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>{userData.location || "Location not provided"}</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, background: "#e8faf2", borderRadius: 20, padding: "5px 14px" }}>
+            <div className="rating-pill-interactive">
               <Star size={14} color="#22c55e" fill="#22c55e" />
               <span style={{ color: "#22c55e", fontWeight: 700, fontSize: 14 }}>{userData.rating}/5 Rating</span>
               <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>({userData.reviews} Reviews)</span>
             </div>
             <button
-              style={{ marginTop: 8, background: "var(--text-primary)", color: "var(--bg-secondary)", border: "none", borderRadius: 28, padding: "13px 36px", fontFamily: "inherit", fontWeight: 700, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, letterSpacing: "1px" }}
+              className="edit-btn"
+              style={{ marginTop: 8, background: "var(--text-primary)", color: "var(--bg-secondary)", borderRadius: 28, padding: "13px 36px", fontFamily: "inherit", fontWeight: 700, fontSize: 14, display: "flex", alignItems: "center", gap: 8, letterSpacing: "1px" }}
               onClick={() => onNavigate?.("editProfile")}
               type="button"
             >
@@ -661,7 +652,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
         <div style={{ height: 10 }} />
 
-        <div style={{ background: "var(--bg-secondary)", borderRadius: 16, margin: "0 16px", padding: 20, border: "1px solid var(--border-color)", boxShadow: "var(--shadow-sm)" }}>
+        <div className="profile-card-interactive profile-card-enter">
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
             <div style={{ width: 28, height: 28, background: "rgba(34,197,94,0.2)", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Mail size={14} color="#22c55e" />
@@ -673,8 +664,8 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
             { icon: <Phone size={16} color="#22c55e" />, value: userData.phone || "No phone" },
             { icon: <MapPin size={16} color="#22c55e" />, value: userData.location || "No location" },
           ].map((item, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "center", padding: "12px 0", borderTop: "1px solid var(--border-color)", gap: 12 }}>
-              <div style={{ width: 34, height: 34, background: "rgba(34,197,94,0.2)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>{item.icon}</div>
+            <div key={i} className="contact-row-interactive">
+              <div className="contact-icon-circle-anim" style={{ width: 34, height: 34, background: "rgba(34,197,94,0.2)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center" }}>{item.icon}</div>
               <span style={{ fontSize: 14, color: "var(--text-primary)" }}>{item.value}</span>
             </div>
           ))}
@@ -694,10 +685,10 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
         <div style={{ height: 10 }} />
 
-        <div style={{ background: "var(--bg-secondary)", borderRadius: 16, margin: "0 16px", padding: 20, border: "1px solid var(--border-color)", boxShadow: "var(--shadow-sm)" }}>
+        <div className="profile-card-interactive profile-card-enter">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <span style={{ fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>History</span>
-            <button style={{ background: "none", border: "none", color: "#22c55e", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }} onClick={() => setPage("allHistory")}>VIEW ALL</button>
+            <button className="view-all-link" onClick={() => setPage("allHistory")} type="button">VIEW ALL</button>
           </div>
           {previewHistory.length === 0 ? (
             <div style={{ color: "var(--text-secondary)", fontSize: 14, fontWeight: 600, textAlign: "center", padding: "6px 0 2px" }}>
@@ -707,7 +698,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
             <div
               key={i}
               onClick={() => handleHistoryItemClick(item)}
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderTop: "1px solid var(--border-color)", cursor: "pointer" }}
+              className="history-row-interactive"
             >
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <HistoryIconBox type={item.icon} />
@@ -728,10 +719,10 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
         <div style={{ height: 10 }} />
 
-        <div style={{ background: "var(--bg-secondary)", borderRadius: 16, margin: "0 16px", padding: 20, border: "1px solid var(--border-color)", boxShadow: "var(--shadow-sm)" }}>
+        <div className="profile-card-interactive profile-card-enter">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <span style={{ fontWeight: 700, fontSize: 16, color: "var(--text-primary)" }}>My Trucks</span>
-            <button style={{ background: "none", border: "none", color: "#22c55e", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }} onClick={() => setPage("allTrucks")}>VIEW ALL</button>
+            <button className="view-all-link" onClick={() => setPage("allTrucks")} type="button">VIEW ALL</button>
           </div>
           {truckItems.length === 0 ? (
             <div style={{ color: "var(--text-secondary)", fontSize: 14, fontWeight: 600, textAlign: "center", padding: "6px 0 2px" }}>
@@ -740,10 +731,10 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
           ) : truckItems.slice(0, 3).map((truck, i) => (
             <div key={i}
               onClick={() => { setSelectedTruck(truck); setPage("truckDetail"); }}
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderTop: "1px solid var(--border-color)", cursor: "pointer" }}>
+              className="truck-row-interactive">
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {truck.hasPhoto ? (
-                  <img src={resolveMediaUrl(truck.img)} alt={truck.name} style={{ width: 52, height: 52, borderRadius: 13, objectFit: "cover", flexShrink: 0 }} />
+                  <img src={resolveMediaUrl(truck.img)} alt={truck.name} className="truck-img-hover" style={{ width: 52, height: 52, borderRadius: 13, objectFit: "cover", flexShrink: 0 }} />
                 ) : (
                   <div style={{ width: 52, height: 52, borderRadius: 13, background: "rgba(148, 163, 184, 0.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                     <Truck size={24} color="#94a3b8" />
@@ -761,20 +752,9 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
             </div>
           ))}
           <button
-            style={{
-              width: "100%",
-              marginTop: 14,
-              background: "#22c55e",
-              border: "none",
-              color: "#ffffff",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              padding: "12px 14px",
-              borderRadius: 12,
-              letterSpacing: "0.6px",
-            }}
+            className="add-vehicle-btn"
             onClick={() => onNavigate?.("vehicle")}
+            type="button"
           >
             ADD VEHICLE
           </button>
@@ -782,7 +762,7 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
 
         <div style={{ height: 10 }} />
 
-        <div style={{ background: "var(--bg-primary)", borderRadius: 16, margin: "0 16px", overflow: "hidden", border: "1px solid var(--border-color)", boxShadow: "var(--shadow-sm)" }}>
+        <div className="profile-card-enter" style={{ background: "var(--bg-primary)", borderRadius: 16, margin: "0 16px", overflow: "hidden", border: "1px solid var(--border-color)", boxShadow: "var(--shadow-sm)" }}>
           {[
             { icon: <Settings size={18} />, label: "Settings", red: false, action: "profileSettings" },
             { icon: <LogOut size={18} />, label: "Logout", red: true, action: "logout" },
@@ -793,13 +773,14 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
                 if (item.action === "logout") handleLogout();
                 else if (item.action === "profileSettings") onNavigate("profileSettings");
               }}
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "17px 20px", cursor: "pointer", ...(i < arr.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
+              className="settings-row-interactive"
+              style={{ ...(i < arr.length - 1 ? { borderBottom: "1px solid var(--border-color)" } : {}) }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
                 <span style={{ color: item.red ? "#ef4444" : "var(--text-secondary)" }}>{item.icon}</span>
                 <span style={{ fontSize: 15, fontWeight: 500, color: item.red ? "#ef4444" : "var(--text-primary)", fontFamily: "inherit" }}>{item.label}</span>
               </div>
-              <ChevronRight size={16} color={item.red ? "#ef4444" : "var(--text-secondary)"} />
+              <ChevronRight size={16} color={item.red ? "#ef4444" : "var(--text-secondary)"} className="settings-chevron" />
             </div>
           ))}
         </div>

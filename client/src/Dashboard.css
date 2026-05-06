@@ -76,7 +76,7 @@
   height: 38px;
   background: var(--button-secondary-bg);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -94,7 +94,7 @@
   height: 56px;
   border-radius: 50%;
   border: none;
-  background: #22c55e;
+  background: var(--app-green);
   color: #fff;
   display: flex;
   align-items: center;
@@ -121,7 +121,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: #ef4444;
   color: #fff;
   font-size: 11px;
@@ -184,9 +184,9 @@
 
 .db-cta-btn {
   width: 100%;
-  background: linear-gradient(135deg, #22c55e, #16a34a);
+  background: var(--app-green);
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 16px 20px;
   color: #fff;
   font-size: 15px;
@@ -209,7 +209,7 @@
 
 .db-card {
   background: var(--card-bg);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-md);
   margin-bottom: 20px;
@@ -257,13 +257,13 @@
   font-size: 11px;
   font-weight: 700;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   letter-spacing: 0.03em;
 }
 
 .db-badge--transit {
   background: #dcfce7;
-  color: #16a34a;
+  color: var(--app-green-dark);
 }
 
 .dark-mode .db-badge--transit {
@@ -293,7 +293,7 @@
   background: var(--text-primary);
   color: var(--bg-secondary);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 12px;
   font-size: 14px;
   font-weight: 600;
@@ -329,7 +329,7 @@
   cursor: pointer;
   padding: 4px 12px;
   font-family: 'DM Sans', sans-serif;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   transition: background-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
 }
 
@@ -361,9 +361,15 @@
   background: rgba(34, 197, 94, 0.18);
 }
 
-.db-nav-item--active span { color: #22c55e; }
+.db-nav-item--active span { color: var(--app-green); }
 
 .dark-mode .db-nav-item:hover,
 .dark-mode .db-nav-item:focus-visible {
   background: rgba(148, 163, 184, 0.14);
+}
+
+/* Mobile Breakpoints (Added by impeccable adapt) */
+@media (max-width: 768px) {
+  .container, .sh-container, .cr-container { padding: 12px; }
+  .db-grid, .sh-grid, .rt-grid { grid-template-columns: 1fr !important; display: flex; flex-direction: column; }
 }

@@ -24,8 +24,8 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
   --ca-border:       #e5e7eb;
   --ca-input-bg:     #ffffff;
   --ca-btn-secondary:#f3f4f6;
-  --ca-accent:       #22c55e;
-  --ca-accent-hover: #16a34a;
+  --ca-accent:       var(--app-green);
+  --ca-accent-hover: var(--app-green-dark);
 }
 
 .dark-mode .ca-screen,
@@ -38,8 +38,8 @@ body.dark-mode .ca-screen {
   --ca-border:       #1e3556;
   --ca-input-bg:     #0e2138;
   --ca-btn-secondary:#1e3556;
-  --ca-accent:       #22c55e;
-  --ca-accent-hover: #16a34a;
+  --ca-accent:       var(--app-green);
+  --ca-accent-hover: var(--app-green-dark);
 }
 
 /* ============================================================
@@ -49,7 +49,7 @@ body.dark-mode .ca-screen {
 .ca-desktop-only { display: none; }
 
 .ca-screen {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* removed generic font-family override */
   min-height: 100vh;
   background: var(--ca-bg);
   color: var(--ca-text);
@@ -73,7 +73,7 @@ body.dark-mode .ca-screen {
   max-width: 460px;
   background: var(--ca-card);
   border: 1px solid var(--ca-border);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   padding: 24px 22px 28px;
   display: flex;
   flex-direction: column;
@@ -100,7 +100,7 @@ body.dark-mode .ca-screen {
 }
 
 .ca-back-btn {
-  width: 38px; height: 38px; border-radius: 10px;
+  width: 38px; height: 38px; border-radius: var(--radius-md);
   background: var(--ca-btn-secondary);
   border: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -119,7 +119,7 @@ body.dark-mode .ca-screen {
 
 .ca-step-tag {
   background: rgba(34, 197, 94, 0.18);
-  color: #22c55e;
+  color: var(--app-green);
   border-radius: 999px; padding: 4px 10px;
   font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
 }
@@ -142,9 +142,9 @@ body.dark-mode .ca-screen {
 }
 .ca-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #22c55e, #16a34a);
+  background: var(--app-green);
   border-radius: 999px;
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.3s;
 }
 
 .ca-role-group { display: flex; gap: 12px; margin: 8px 0; }
@@ -184,12 +184,12 @@ body.dark-mode .ca-screen {
 }
 .ca-role-btn:active { transform: scale(0.97); }
 .ca-role-btn--active {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   background: rgba(34, 197, 94, 0.12);
   box-shadow: 0 4px 12px rgba(34, 197, 94, 0.15);
 }
 .ca-role-group--tabs .ca-role-btn--active {
-  background: #22c55e;
+  background: var(--app-green);
   color: #0a1628;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
@@ -217,7 +217,7 @@ body.dark-mode .ca-screen {
 }
 .ca-input::placeholder { color: var(--ca-text-muted); opacity: 0.85; }
 .ca-input:focus {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
 }
 .ca-input--icon { padding-right: 44px; padding-left: 42px; }
@@ -247,7 +247,7 @@ body.dark-mode .ca-screen {
 
 .ca-next-btn {
   width: 100%;
-  background: linear-gradient(135deg, #22c55e, #16a34a);
+  background: var(--app-green);
   color: #ffffff;
   border: none; border-radius: 12px;
   padding: 16px; font-size: 16px; font-weight: 700;
@@ -270,10 +270,10 @@ body.dark-mode .ca-screen {
 }
 .ca-login-link {
   background: none; border: none; cursor: pointer;
-  color: #22c55e; font-weight: 700; font-size: 13px;
+  color: var(--app-green); font-weight: 700; font-size: 13px;
   padding: 0; font-family: inherit; transition: color .15s;
 }
-.ca-login-link:hover { color: #16a34a; }
+.ca-login-link:hover { color: var(--app-green-dark); }
 
 @media (min-width: 768px) and (max-width: 991px) {
   .ca-fields-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -365,7 +365,7 @@ body.dark-mode .ca-screen {
     position: absolute;
     left: 0; right: 0; bottom: -4px;
     height: 2px;
-    background: #22c55e;
+    background: var(--app-green);
     border-radius: 2px;
   }
 
@@ -394,7 +394,7 @@ body.dark-mode .ca-screen {
   }
 
   .ca-topnav-cta {
-    background: #22c55e;
+    background: var(--app-green);
     color: #0a1628;
     border: none;
     border-radius: 999px;
@@ -408,7 +408,7 @@ body.dark-mode .ca-screen {
   .ca-topnav-cta:hover {
     transform: translateY(-1px);
     box-shadow: 0 6px 16px rgba(34, 197, 94, 0.35);
-    background: #16a34a;
+    background: var(--app-green-dark);
   }
 
   /* ---- LEFT: green hero panel with truck ---- */
@@ -558,7 +558,7 @@ body.dark-mode .ca-screen {
   .ca-card--desktop .ca-field-group { gap: 6px; }
 
   .ca-card--desktop .ca-input {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     min-height: 44px;
     padding: 12px 16px;
     font-size: 14px;
@@ -614,13 +614,13 @@ body.dark-mode .ca-screen {
   }
 
   .ca-card--desktop .ca-role-group--tabs .ca-role-btn--active {
-    border-color: #22c55e;
+    border-color: var(--app-green);
     background: var(--ca-input-bg);
     color: var(--ca-text);
-    box-shadow: 0 0 0 1px #22c55e inset;
+    box-shadow: 0 0 0 1px var(--app-green) inset;
   }
   .ca-card--desktop .ca-role-group--tabs .ca-role-btn--active .ca-role-icon {
-    background: #22c55e;
+    background: var(--app-green);
     color: #0a1628;
   }
 
@@ -629,7 +629,7 @@ body.dark-mode .ca-screen {
     min-height: 50px;
     font-size: 15px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #22c55e, #16a34a);
+    background: var(--app-green);
     color: #ffffff;
     box-shadow: 0 6px 20px rgba(34, 197, 94, 0.35);
   }

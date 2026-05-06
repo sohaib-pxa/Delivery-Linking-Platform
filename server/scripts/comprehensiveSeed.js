@@ -30,35 +30,35 @@ const vehicles = [
 ];
 
 const shipments = [
-  {e:`${P}a@b.c`,t:'Office furniture',pt:'Furniture',pv:'Fourgon',o:'Algiers',d:'Blida',v:8,w:500,q:15,pr:15000,dt:toD(2),tm:'10:00',prr:'Normal',st:'PENDING',si:'Elevator available'},
-  {e:`${P}a@b.c`,t:'Electronics',pt:'Electronics',pv:'Fourgon',o:'Algiers',d:'Boumerdes',v:3,w:200,q:50,pr:8000,dt:toD(1),tm:'14:30',prr:'High',st:'PENDING',si:'Fragile'},
-  {e:`${P}a@b.c`,t:'Household goods',pt:'Household',pv:'Fourgon',o:'Algiers',d:'Tipaza',v:5,w:350,q:20,pr:12000,dt:toD(3),tm:'09:00',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}f@b.c`,t:'Fresh vegetables',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Oran',d:'Mostaganem',v:6,w:1200,q:100,pr:25000,dt:toD(1),tm:'06:00',prr:'Urgent',st:'PENDING',si:'Keep at 4C'},
-  {e:`${P}f@b.c`,t:'Dairy products',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Oran',d:'Chlef',v:4,w:800,q:80,pr:18000,dt:toD(2),tm:'07:30',prr:'High',st:'PENDING',si:'Keep at 2C'},
-  {e:`${P}f@b.c`,t:'Frozen meat',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Oran',d:'Tlemcen',v:8,w:1500,q:120,pr:35000,dt:toD(4),tm:'05:00',prr:'Urgent',st:'PENDING',si:'Keep at -18C'},
-  {e:`${P}f@b.c`,t:'Bakery supplies',pt:'Food',pv:'Fourgon',o:'Oran',d:'Sidi Bel Abbes',v:5,w:600,q:40,pr:14000,dt:toD(3),tm:'08:00',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}m@b.c`,t:'Construction materials',pt:'Construction Materials',pv:'Camion Benne',o:'Constantine',d:'Batna',v:15,w:5000,q:200,pr:45000,dt:toD(5),tm:'08:00',prr:'Normal',st:'PENDING',si:'Unloading on site'},
-  {e:`${P}m@b.c`,t:'Steel beams',pt:'Construction Materials',pv:'Semi-trailer',o:'Constantine',d:'Skikda',v:25,w:8000,q:50,pr:75000,dt:toD(7),tm:'10:00',prr:'High',st:'PENDING',si:'Crane needed'},
-  {e:`${P}m@b.c`,t:'Cement bags',pt:'Construction Materials',pv:'Camion Benne',o:'Constantine',d:'Oum El Bouaghi',v:20,w:10000,q:400,pr:55000,dt:toD(3),tm:'07:00',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}m@b.c`,t:'Industrial equipment',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Constantine',d:'Annaba',v:30,w:12000,q:10,pr:120000,dt:toD(10),tm:'09:00',prr:'Urgent',st:'PENDING',si:'Special handling'},
-  {e:`${P}m@b.c`,t:'Ceramic tiles',pt:'Construction Materials',pv:'Camion Plateau',o:'Constantine',d:'Guelma',v:18,w:6000,q:300,pr:40000,dt:toD(4),tm:'11:00',prr:'Normal',st:'PENDING',si:'Fragile'},
-  {e:`${P}am@b.c`,t:'Textile products',pt:'Textile / Clothing',pv:'Camion Rideau',o:'Annaba',d:'Constantine',v:12,w:3000,q:500,pr:35000,dt:toD(3),tm:'08:30',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}am@b.c`,t:'Seafood shipment',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Annaba',d:'Setif',v:10,w:4000,q:200,pr:60000,dt:toD(1),tm:'04:00',prr:'Urgent',st:'PENDING',si:'Keep at -20C'},
-  {e:`${P}am@b.c`,t:'Pharmaceutical',pt:'Pharmaceutical',pv:'Refrigerated Truck',o:'Annaba',d:'Algiers',v:8,w:1500,q:100,pr:80000,dt:toD(2),tm:'06:00',prr:'Urgent',st:'PENDING',si:'Temp: 2-8C'},
-  {e:`${P}am@b.c`,t:'Furniture set',pt:'Furniture',pv:'Camion Benne',o:'Annaba',d:'Jijel',v:15,w:2000,q:30,pr:28000,dt:toD(5),tm:'09:00',prr:'Normal',st:'PENDING',si:'Assembly needed'},
-  {e:`${P}am@b.c`,t:'Chemical products',pt:'Chemical',pv:'Camion Citerne',o:'Annaba',d:'Skikda',v:20,w:15000,q:5,pr:95000,dt:toD(6),tm:'07:00',prr:'High',st:'PENDING',si:'Hazardous'},
-  {e:`${P}am@b.c`,t:'Agricultural products',pt:'Agricultural',pv:'Camion Plateau',o:'Annaba',d:'El Tarf',v:25,w:8000,q:150,pr:32000,dt:toD(4),tm:'10:00',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}am@b.c`,t:'Auto parts',pt:'Automotive',pv:'Camion Rideau',o:'Annaba',d:'Tebessa',v:14,w:4500,q:80,pr:42000,dt:toD(8),tm:'08:00',prr:'High',st:'PENDING',si:null},
-  {e:`${P}at@b.c`,t:'International cargo',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Algiers',d:'Oran',v:35,w:18000,q:500,pr:150000,dt:toD(5),tm:'06:00',prr:'Normal',st:'PENDING',si:'Port to port'},
-  {e:`${P}at@b.c`,t:'Machinery parts',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Oran',d:'Constantine',v:28,w:14000,q:200,pr:120000,dt:toD(6),tm:'07:30',prr:'High',st:'PENDING',si:'Heavy lifting'},
-  {e:`${P}at@b.c`,t:'Electronics containers',pt:'Electronics',pv:'Semi-trailer',o:'Annaba',d:'Algiers',v:40,w:20000,q:1000,pr:200000,dt:toD(4),tm:'05:00',prr:'Urgent',st:'PENDING',si:'High value'},
-  {e:`${P}at@b.c`,t:'Paper products',pt:'Paper / Packaging',pv:'Semi-trailer',o:'Constantine',d:'Oran',v:32,w:16000,q:400,pr:85000,dt:toD(7),tm:'08:00',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}at@b.c`,t:'Plastic materials',pt:'Chemical',pv:'Semi-trailer',o:'Algiers',d:'Setif',v:30,w:15000,q:300,pr:95000,dt:toD(3),tm:'09:00',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}at@b.c`,t:'Steel coils',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Oran',d:'Annaba',v:25,w:22000,q:50,pr:180000,dt:toD(8),tm:'07:00',prr:'High',st:'PENDING',si:'Very heavy'},
-  {e:`${P}at@b.c`,t:'Food products',pt:'Food',pv:'Semi-trailer',o:'Constantine',d:'Algiers',v:38,w:19000,q:600,pr:110000,dt:toD(2),tm:'06:30',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}at@b.c`,t:'Glass products',pt:'Construction Materials',pv:'Semi-trailer',o:'Setif',d:'Oran',v:22,w:12000,q:100,pr:75000,dt:toD(5),tm:'08:30',prr:'High',st:'PENDING',si:'Extremely fragile'},
-  {e:`${P}at@b.c`,t:'Textile export',pt:'Textile / Clothing',pv:'Semi-trailer',o:'Algiers',d:'Constantine',v:26,w:13000,q:800,pr:90000,dt:toD(6),tm:'07:00',prr:'Normal',st:'PENDING',si:null},
-  {e:`${P}at@b.c`,t:'Mining equipment',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Annaba',d:'Oran',v:45,w:25000,q:20,pr:250000,dt:toD(10),tm:'05:30',prr:'Urgent',st:'PENDING',si:'Oversized'},
+  {e:`${P}a@b.c`,t:'Office furniture',pt:'Furniture',pv:'Fourgon',o:'Algiers',d:'Blida',v:8,w:0.5,q:15,pr:15000,dt:toD(2),tm:'10:00',prr:'Normal',st:'PENDING',si:'Elevator available'},
+  {e:`${P}a@b.c`,t:'Electronics',pt:'Electronics',pv:'Fourgon',o:'Algiers',d:'Boumerdes',v:3,w:0.2,q:50,pr:8000,dt:toD(1),tm:'14:30',prr:'High',st:'PENDING',si:'Fragile'},
+  {e:`${P}a@b.c`,t:'Household goods',pt:'Household',pv:'Fourgon',o:'Algiers',d:'Tipaza',v:5,w:0.35,q:20,pr:12000,dt:toD(3),tm:'09:00',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}f@b.c`,t:'Fresh vegetables',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Oran',d:'Mostaganem',v:6,w:1.2,q:100,pr:25000,dt:toD(1),tm:'06:00',prr:'Urgent',st:'PENDING',si:'Keep at 4C'},
+  {e:`${P}f@b.c`,t:'Dairy products',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Oran',d:'Chlef',v:4,w:0.8,q:80,pr:18000,dt:toD(2),tm:'07:30',prr:'High',st:'PENDING',si:'Keep at 2C'},
+  {e:`${P}f@b.c`,t:'Frozen meat',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Oran',d:'Tlemcen',v:8,w:1.5,q:120,pr:35000,dt:toD(4),tm:'05:00',prr:'Urgent',st:'PENDING',si:'Keep at -18C'},
+  {e:`${P}f@b.c`,t:'Bakery supplies',pt:'Food',pv:'Fourgon',o:'Oran',d:'Sidi Bel Abbes',v:5,w:0.6,q:40,pr:14000,dt:toD(3),tm:'08:00',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}m@b.c`,t:'Construction materials',pt:'Construction Materials',pv:'Camion Benne',o:'Constantine',d:'Batna',v:15,w:5,q:200,pr:45000,dt:toD(5),tm:'08:00',prr:'Normal',st:'PENDING',si:'Unloading on site'},
+  {e:`${P}m@b.c`,t:'Steel beams',pt:'Construction Materials',pv:'Semi-trailer',o:'Constantine',d:'Skikda',v:25,w:8,q:50,pr:75000,dt:toD(7),tm:'10:00',prr:'High',st:'PENDING',si:'Crane needed'},
+  {e:`${P}m@b.c`,t:'Cement bags',pt:'Construction Materials',pv:'Camion Benne',o:'Constantine',d:'Oum El Bouaghi',v:20,w:10,q:400,pr:55000,dt:toD(3),tm:'07:00',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}m@b.c`,t:'Industrial equipment',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Constantine',d:'Annaba',v:30,w:12,q:10,pr:120000,dt:toD(10),tm:'09:00',prr:'Urgent',st:'PENDING',si:'Special handling'},
+  {e:`${P}m@b.c`,t:'Ceramic tiles',pt:'Construction Materials',pv:'Camion Plateau',o:'Constantine',d:'Guelma',v:18,w:6,q:300,pr:40000,dt:toD(4),tm:'11:00',prr:'Normal',st:'PENDING',si:'Fragile'},
+  {e:`${P}am@b.c`,t:'Textile products',pt:'Textile / Clothing',pv:'Camion Rideau',o:'Annaba',d:'Constantine',v:12,w:3,q:500,pr:35000,dt:toD(3),tm:'08:30',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}am@b.c`,t:'Seafood shipment',pt:'Perishables / Food',pv:'Refrigerated Truck',o:'Annaba',d:'Setif',v:10,w:4,q:200,pr:60000,dt:toD(1),tm:'04:00',prr:'Urgent',st:'PENDING',si:'Keep at -20C'},
+  {e:`${P}am@b.c`,t:'Pharmaceutical',pt:'Pharmaceutical',pv:'Refrigerated Truck',o:'Annaba',d:'Algiers',v:8,w:1.5,q:100,pr:80000,dt:toD(2),tm:'06:00',prr:'Urgent',st:'PENDING',si:'Temp: 2-8C'},
+  {e:`${P}am@b.c`,t:'Furniture set',pt:'Furniture',pv:'Camion Benne',o:'Annaba',d:'Jijel',v:15,w:2,q:30,pr:28000,dt:toD(5),tm:'09:00',prr:'Normal',st:'PENDING',si:'Assembly needed'},
+  {e:`${P}am@b.c`,t:'Chemical products',pt:'Chemical',pv:'Camion Citerne',o:'Annaba',d:'Skikda',v:20,w:15,q:5,pr:95000,dt:toD(6),tm:'07:00',prr:'High',st:'PENDING',si:'Hazardous'},
+  {e:`${P}am@b.c`,t:'Agricultural products',pt:'Agricultural',pv:'Camion Plateau',o:'Annaba',d:'El Tarf',v:25,w:8,q:150,pr:32000,dt:toD(4),tm:'10:00',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}am@b.c`,t:'Auto parts',pt:'Automotive',pv:'Camion Rideau',o:'Annaba',d:'Tebessa',v:14,w:4.5,q:80,pr:42000,dt:toD(8),tm:'08:00',prr:'High',st:'PENDING',si:null},
+  {e:`${P}at@b.c`,t:'International cargo',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Algiers',d:'Oran',v:35,w:18,q:500,pr:150000,dt:toD(5),tm:'06:00',prr:'Normal',st:'PENDING',si:'Port to port'},
+  {e:`${P}at@b.c`,t:'Machinery parts',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Oran',d:'Constantine',v:28,w:14,q:200,pr:120000,dt:toD(6),tm:'07:30',prr:'High',st:'PENDING',si:'Heavy lifting'},
+  {e:`${P}at@b.c`,t:'Electronics containers',pt:'Electronics',pv:'Semi-trailer',o:'Annaba',d:'Algiers',v:40,w:20,q:1000,pr:200000,dt:toD(4),tm:'05:00',prr:'Urgent',st:'PENDING',si:'High value'},
+  {e:`${P}at@b.c`,t:'Paper products',pt:'Paper / Packaging',pv:'Semi-trailer',o:'Constantine',d:'Oran',v:32,w:16,q:400,pr:85000,dt:toD(7),tm:'08:00',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}at@b.c`,t:'Plastic materials',pt:'Chemical',pv:'Semi-trailer',o:'Algiers',d:'Setif',v:30,w:15,q:300,pr:95000,dt:toD(3),tm:'09:00',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}at@b.c`,t:'Steel coils',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Oran',d:'Annaba',v:25,w:22,q:50,pr:180000,dt:toD(8),tm:'07:00',prr:'High',st:'PENDING',si:'Very heavy'},
+  {e:`${P}at@b.c`,t:'Food products',pt:'Food',pv:'Semi-trailer',o:'Constantine',d:'Algiers',v:38,w:19,q:600,pr:110000,dt:toD(2),tm:'06:30',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}at@b.c`,t:'Glass products',pt:'Construction Materials',pv:'Semi-trailer',o:'Setif',d:'Oran',v:22,w:12,q:100,pr:75000,dt:toD(5),tm:'08:30',prr:'High',st:'PENDING',si:'Extremely fragile'},
+  {e:`${P}at@b.c`,t:'Textile export',pt:'Textile / Clothing',pv:'Semi-trailer',o:'Algiers',d:'Constantine',v:26,w:13,q:800,pr:90000,dt:toD(6),tm:'07:00',prr:'Normal',st:'PENDING',si:null},
+  {e:`${P}at@b.c`,t:'Mining equipment',pt:'Industrial / Bulk',pv:'Semi-trailer',o:'Annaba',d:'Oran',v:45,w:25,q:20,pr:250000,dt:toD(10),tm:'05:30',prr:'Urgent',st:'PENDING',si:'Oversized'},
 ];
 
 const routes = [
@@ -191,7 +191,7 @@ async function main() {
   console.log('- By Destination: Blida, Boumerdes, Tipaza, Mostaganem, Chlef, Tlemcen, Batna, Skikda, Jijel, El Tarf, Tebessa');
   console.log('- By Date: Today, Tomorrow, Next 3-10 days');
   console.log('- By Price: 8,000 - 250,000 DZD');
-  console.log('- By Weight: 200 - 25,000 kg');
+  console.log('- By Weight: 0.2 - 25 t');
   console.log('- By Volume: 3 - 45 m³');
   console.log('- By Product Type: Furniture, Electronics, Food, Construction, Industrial, Chemical, Pharmaceutical, Textile, Automotive, Agricultural');
   console.log('- By Priority: Normal, High, Urgent');
@@ -227,3 +227,4 @@ async function main() {
   }
 }
 main().catch(e => { console.error('❌ Seed failed:', e); process.exit(1); }).finally(() => prisma.$disconnect());
+

@@ -50,7 +50,7 @@ body.dark-mode .vf-screen {
 
 .vf-card {
   background: var(--bg-secondary);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   padding: 28px 24px 32px;
   width: 100%;
   max-width: 420px;
@@ -70,7 +70,7 @@ body.dark-mode .vf-screen {
 .vf-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 
 .vf-back-btn {
-  width: 34px; height: 34px; border-radius: 10px;
+  width: 34px; height: 34px; border-radius: var(--radius-md);
   background: var(--button-secondary-bg);
   border: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -89,20 +89,20 @@ body.dark-mode .vf-screen {
   transition: color 0.3s ease;
 }
 .vf-step-tag {
-  background: #dcfce7; color: #16a34a;
+  background: #dcfce7; color: var(--app-green-dark);
   font-size: 10px; font-weight: 700;
-  padding: 2px 8px; border-radius: 20px; letter-spacing: 0.04em;
+  padding: 2px 8px; border-radius: var(--radius-lg); letter-spacing: 0.04em;
 }
 .dark-mode .vf-step-tag { background: #166534; color: #86efac; }
 
 .vf-progress-track {
   width: 100%; height: 5px; background: var(--border-color);
-  border-radius: 10px; margin-bottom: 32px; overflow: hidden;
+  border-radius: var(--radius-md); margin-bottom: 32px; overflow: hidden;
   transition: background-color 0.3s ease;
 }
 .vf-progress-bar {
-  height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a);
-  border-radius: 10px; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  height: 100%; background: var(--app-green);
+  border-radius: var(--radius-md); transition: opacity 0.3s;
 }
 
 .vf-icon-circle {
@@ -149,23 +149,23 @@ body.dark-mode .vf-screen {
   border-radius: 12px;
   border: 2px solid var(--border-color);
   background: var(--bg-primary);
-  outline: none; caret-color: #22c55e;
+  outline: none; caret-color: var(--app-green);
   box-sizing: border-box;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.15s ease;
 }
 .vf-code-input:focus {
-  border-color: #22c55e; background: var(--bg-secondary);
+  border-color: var(--app-green); background: var(--bg-secondary);
   box-shadow: 0 0 0 3px rgba(34,197,94,0.12);
   transform: translateY(-2px);
 }
-.vf-code-input--filled { border-color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+.vf-code-input--filled { border-color: var(--app-green); background: rgba(34, 197, 94, 0.1); }
 
 .vf-timer-row { display: flex; justify-content: center; margin-bottom: 8px; }
 .vf-timer-box {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 18px;
   background: var(--button-secondary-bg);
-  border-radius: 30px;
+  border-radius: var(--radius-lg);
   font-size: 13px; font-weight: 600;
   color: var(--text-primary);
   transition: background-color 0.3s ease, color 0.3s ease;
@@ -177,14 +177,14 @@ body.dark-mode .vf-screen {
 .vf-verify-btn {
   width: 100%; padding: 15px;
   background: var(--border-color);
-  border: none; border-radius: 14px;
+  border: none; border-radius: var(--radius-lg);
   font-size: 16px; font-weight: 700; color: #fff;
   cursor: not-allowed; margin-bottom: 16px;
   display: flex; align-items: center; justify-content: center;
   transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 .vf-verify-btn--ready {
-  background: linear-gradient(135deg, #22c55e, #16a34a);
+  background: var(--app-green);
   cursor: pointer; box-shadow: 0 4px 14px rgba(34,197,94,0.35);
 }
 .vf-verify-btn--ready:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(34,197,94,0.4); }
@@ -202,9 +202,9 @@ body.dark-mode .vf-screen {
 .vf-resend { text-align: center; font-size: 13px; color: var(--text-secondary); transition: color 0.3s ease; }
 .vf-resend-link { font-weight: 700; transition: color 0.15s ease; }
 .vf-resend-link--disabled { color: var(--text-secondary); pointer-events: none; opacity: 0.6; }
-.vf-resend-link--active { color: #22c55e; cursor: pointer; }
-.vf-resend-link--active:hover { color: #16a34a; }
-.vf-resend-timer { color: #22c55e; }
+.vf-resend-link--active { color: var(--app-green); cursor: pointer; }
+.vf-resend-link--active:hover { color: var(--app-green-dark); }
+.vf-resend-timer { color: var(--app-green); }
 
 /* Hide desktop-only chrome on mobile */
 .vf-deco,
@@ -413,7 +413,7 @@ body.dark-mode .vf-screen {
   .vf-field-input {
     width: 100%;
     padding: 14px 16px 14px 42px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--vf-input-bg);
     border: 1px solid var(--vf-border);
     color: var(--vf-text);
@@ -438,7 +438,7 @@ body.dark-mode .vf-screen {
     margin: 0 auto 28px;
     padding: 14px;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--vf-accent);
     color: #ffffff;
     font-family: inherit;
@@ -468,7 +468,7 @@ body.dark-mode .vf-screen {
     width: 48px;
     height: 56px;
     font-size: 20px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     border: 1.5px solid var(--vf-border);
     background: var(--vf-input-bg);
     color: var(--vf-text);
@@ -516,7 +516,7 @@ body.dark-mode .vf-screen {
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: var(--vf-border);
     color: #ffffff;
     cursor: not-allowed;

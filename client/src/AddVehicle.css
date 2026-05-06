@@ -46,7 +46,7 @@
   height: 36px;
   background: var(--button-secondary-bg);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -74,7 +74,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   transition: background 0.15s ease;
   color: var(--text-secondary);
 }
@@ -99,7 +99,7 @@
 .av-section-dot {
   width: 8px;
   height: 8px;
-  background: #22c55e;
+  background: var(--app-green);
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -140,7 +140,7 @@
 .av-input {
   width: 100%;
   border: 1.5px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 12px 14px;
   font-size: 14px;
   color: var(--text-primary);
@@ -157,7 +157,7 @@
 }
 
 .av-input:focus {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   background: var(--bg-secondary);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
@@ -182,7 +182,7 @@
 
 .av-upload-box {
   border: 1.5px dashed var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 12px 14px;
   background: var(--bg-primary);
   display: flex;
@@ -193,13 +193,13 @@
 }
 
 .av-upload-box:hover {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   background: var(--bg-secondary);
 }
 
 .av-upload-main     { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .av-upload-sub      { font-size: 12px; color: var(--text-secondary); }
-.av-upload-selected { margin-top: 6px; font-size: 12px; font-weight: 600; color: #22c55e; }
+.av-upload-selected { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--app-green); }
 
 /* ── Select ───────────────────────────────────────────────────────────────────*/
 .av-select-wrap { position: relative; }
@@ -207,7 +207,7 @@
 .av-select {
   width: 100%;
   border: 1.5px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 12px 40px 12px 14px;
   font-size: 14px;
   color: var(--text-primary);
@@ -221,7 +221,7 @@
 }
 
 .av-select:focus {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
 
@@ -270,7 +270,7 @@
 /* ── Schedule Card ────────────────────────────────────────────────────────────*/
 .av-schedule-card {
   background: rgba(34, 197, 94, 0.1);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 16px;
   border: 1px solid rgba(34, 197, 94, 0.3);
   margin-bottom: 16px;
@@ -321,7 +321,7 @@
 }
 
 .av-schedule-input:focus {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
 
@@ -333,7 +333,7 @@
 .av-route-preview {
   position: relative;
   height: 100px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   margin-bottom: 20px;
   background: var(--bg-primary);
@@ -369,7 +369,7 @@
 
 .av-feedback {
   margin-bottom: 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   font-size: 13px;
   font-weight: 600;
@@ -401,10 +401,10 @@
 
 .av-submit-btn {
   width: 100%;
-  background: linear-gradient(135deg, #22c55e, #16a34a);
+  background: var(--app-green);
   color: #fff;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 16px 20px;
   font-size: 16px;
   font-weight: 700;
@@ -442,7 +442,7 @@
   right: 0;
   background: var(--bg-secondary);
   border: 1.5px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   margin-top: 4px;
   max-height: 200px;
   overflow-y: auto;
@@ -507,16 +507,16 @@
 }
 
 .av-chip:hover {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   background: rgba(34, 197, 94, 0.05);
 }
 
 .av-chip--active {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   background: rgba(34, 197, 94, 0.10);
 }
 
-.av-chip--active::before { background: #22c55e; }
+.av-chip--active::before { background: var(--app-green); }
 
 .av-chip-icon {
   font-size: 18px;
@@ -532,7 +532,7 @@
   line-height: 1.2;
 }
 
-.av-chip--active .av-chip-label { color: #16a34a; }
+.av-chip--active .av-chip-label { color: var(--app-green-dark); }
 
 .av-chip-sub {
   font-size: 10px;
@@ -560,19 +560,19 @@
   align-items: center;
   gap: 5px;
   padding: 5px 8px 5px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   background: rgba(34, 197, 94, 0.12);
   border: 1.5px solid rgba(34, 197, 94, 0.4);
   font-size: 12px;
   font-weight: 600;
-  color: #16a34a;
+  color: var(--app-green-dark);
 }
 
 .av-vehicle-tag-remove {
   background: none;
   border: none;
   cursor: pointer;
-  color: #16a34a;
+  color: var(--app-green-dark);
   font-size: 16px;
   line-height: 1;
   padding: 0 2px;

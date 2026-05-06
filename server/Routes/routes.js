@@ -9,6 +9,7 @@ const { checkRemainingRoutes } = require('../Middlewares/checkSubscriptions');
 const {
     listRoutes,
     listMyRoutes,
+    getRouteById,
     postRoute,
     editRoute,
     deleteRoute,
@@ -17,6 +18,7 @@ const {
 
 router.get('/', checkToken, checkActivate, asyncHandler(listRoutes));
 router.get('/me', checkToken, checkActivate, asyncHandler(listMyRoutes));
+router.get('/:id', checkToken, checkActivate, asyncHandler(getRouteById));
 
 router.post(
     '/',

@@ -28,7 +28,7 @@
   width: 36px;
   height: 36px;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: #ffffff;
   color: #0f172a;
   display: inline-flex;
@@ -224,7 +224,7 @@
   color: #0f172a;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -238,7 +238,7 @@
   min-width: 150px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
   z-index: 20;
@@ -280,7 +280,7 @@
 .ul-skeleton {
   height: 74px;
   border-radius: 12px;
-  background: linear-gradient(90deg, #f0f0f0 25%, #e4e4e7 50%, #f0f0f0 75%);
+  background: var(--app-green);
   background-size: 200% 100%;
   animation: ul-shimmer 1.4s infinite;
 }
@@ -319,7 +319,7 @@
   background: #0f172a;
   color: #ffffff;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 8px 20px;
   font-size: 13px;
   font-weight: 700;
@@ -334,7 +334,7 @@
   padding: 10px 14px;
   background: #fff1f2;
   border: 1px solid #fecdd3;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 13px;
   color: #be123c;
   margin-bottom: 8px;
@@ -437,7 +437,7 @@
 }
 
 .dark-mode .ul-skeleton {
-  background: linear-gradient(90deg, #334155 25%, #475569 50%, #334155 75%);
+  background: var(--app-green);
   background-size: 200% 100%;
 }
 
@@ -482,7 +482,7 @@
   max-width: 430px;
   max-height: 78vh;
   overflow: auto;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   border: 1px solid #e2e8f0;
   background: #ffffff;
   padding: 14px;
@@ -528,7 +528,7 @@
 
 .ul-sub-headline {
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px;
   background: #f8fafc;
 }
@@ -556,7 +556,7 @@
 
 .ul-history-item {
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px;
   background: #ffffff;
 }

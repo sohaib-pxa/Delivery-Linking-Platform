@@ -144,7 +144,18 @@ const viewSub = async (req,res,next) => {
     const sub_ID = parseInt(req.params.id)
     
     const sub = await prisma.subscription.findUnique({
-        where: { sub_ID}
+        where: { sub_ID},
+        include: {
+            user: {
+                select: {
+                    id: true,
+                    email: true,
+                    profile_Photo: true,
+                    individual: { select: { full_Name: true } },
+                    business: { select: { business_Name: true } },
+                },
+            },
+        },
     })
 
     if (!sub || sub.user_ID != id && !isAdmin) {

@@ -4,12 +4,13 @@ import "./SuggestedModal.css";
 import API_URL from "./services/http";
 import { addContact } from "./services/chatService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { formatTons } from "./utils/weight";
 const statusColors = {
   PENDING:     { bg: "#fff7ed", color: "#c2410c", dot: "#f97316" },
   MATCHED:     { bg: "#ecfeff", color: "#0e7490", dot: "#06b6d4" },
   PICKED_UP:   { bg: "#fef9c3", color: "#92400e", dot: "#f59e0b" },
-  IN_TRANSIT:  { bg: "#eff6ff", color: "#1d4ed8", dot: "#3b82f6" },
-  DELIVERED:   { bg: "#f0fdf4", color: "#166534", dot: "#22c55e" },
+  IN_TRANSIT:  { bg: "#eff6ff", color: "#1d4ed8", dot: "var(--app-green)" },
+  DELIVERED:   { bg: "#f0fdf4", color: "#166534", dot: "var(--app-green)" },
   CANCELLED:   { bg: "#fee2e2", color: "#b91c1c", dot: "#ef4444" },
 };
 
@@ -191,6 +192,8 @@ export default function SuggestedModal({ open, onClose, origin, destination, way
                     toastError(err?.message || "Failed to add contact");
                   }
                 };
+                const weightNumber = Number(s.weight);
+                const weightLabel = Number.isFinite(weightNumber) ? formatTons(weightNumber) : s.weight;
                 return (
                   <div key={s.id} className="sm-item">
                     <div className="sm-shipment-icon">
@@ -207,7 +210,7 @@ export default function SuggestedModal({ open, onClose, origin, destination, way
                         <span className="sm-tag"><MapPin size={11} />{s.destination}</span>
                       </div>
                       <div className="sm-item-tags" style={{ marginTop: 2 }}>
-                        {s.weight && <span className="sm-tag"><Package size={11} />{s.weight}</span>}
+                        {weightLabel ? <span className="sm-tag"><Package size={11} />{weightLabel}</span> : null}
                         {s.date   && <span className="sm-tag">{s.date}</span>}
                         <span className="sm-badge" style={{ background: sc.bg, color: sc.color }}>
                           <span className="sm-badge-dot" style={{ background: sc.dot }} />

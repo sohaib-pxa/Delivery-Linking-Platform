@@ -23,7 +23,7 @@ html, body {
 
 .br-card {
   background: var(--bg-secondary);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   padding: 28px 24px 24px;
   width: 100%;
   max-width: 420px;
@@ -43,7 +43,7 @@ html, body {
 
 .br-back-btn {
   width: 34px; height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--button-secondary-bg);
   border: none; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -65,9 +65,9 @@ html, body {
   transition: color 0.3s ease;
 }
 .br-step-tag {
-  background: #dcfce7; color: #16a34a;
+  background: #dcfce7; color: var(--app-green-dark);
   font-size: 10px; font-weight: 700;
-  padding: 2px 8px; border-radius: 20px;
+  padding: 2px 8px; border-radius: var(--radius-lg);
   letter-spacing: 0.04em;
 }
 .dark-mode .br-step-tag { background: #166534; color: #86efac; }
@@ -75,15 +75,15 @@ html, body {
 .br-progress-track {
   width: 100%; height: 5px;
   background: var(--border-color);
-  border-radius: 10px; margin-bottom: 20px;
+  border-radius: var(--radius-md); margin-bottom: 20px;
   overflow: hidden;
   transition: background-color 0.3s ease;
 }
 .br-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #22c55e, #16a34a);
-  border-radius: 10px;
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  background: var(--app-green);
+  border-radius: var(--radius-md);
+  transition: opacity 0.3s;
 }
 
 .br-title {
@@ -112,7 +112,7 @@ html, body {
 .br-input {
   width: 100%;
   border: 1.5px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 12px 14px;
   font-size: 14px;
   color: var(--text-primary);
@@ -123,7 +123,7 @@ html, body {
 }
 .br-input::placeholder { color: var(--text-secondary); opacity: 0.7; }
 .br-input:focus {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   background: var(--bg-secondary);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
@@ -145,12 +145,12 @@ html, body {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .br-upload-box:hover {
-  border-color: #22c55e;
+  border-color: var(--app-green);
   box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.12);
 }
 .br-upload-main { color: var(--text-primary); font-size: 14px; font-weight: 600; }
 .br-upload-sub { color: var(--text-secondary); font-size: 12px; }
-.br-upload-selected { margin-top: 2px; color: #16a34a; font-size: 12px; font-weight: 600; }
+.br-upload-selected { margin-top: 2px; color: var(--app-green-dark); font-size: 12px; font-weight: 600; }
 
 .br-location-row {
   display: flex;
@@ -172,7 +172,7 @@ html, body {
   list-style: none;
   margin: 0;
   padding: 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   background: var(--bg-secondary);
   box-shadow: var(--shadow-sm);
@@ -198,7 +198,7 @@ html, body {
   border: 1px solid var(--border-color);
   background: var(--bg-primary);
   color: var(--text-primary);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
@@ -226,9 +226,9 @@ html, body {
 
 .br-next-btn {
   width: 100%;
-  background: linear-gradient(135deg, #22c55e, #16a34a);
+  background: var(--app-green);
   color: #fff; border: none;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   padding: 15px;
   font-size: 16px; font-weight: 700;
   cursor: pointer;
@@ -245,11 +245,11 @@ html, body {
 }
 .br-login-link {
   background: none; border: none; cursor: pointer;
-  color: #22c55e; font-weight: 700; font-size: 13px;
+  color: var(--app-green); font-weight: 700; font-size: 13px;
   padding: 0; font-family: 'DM Sans', sans-serif;
   transition: color 0.15s ease;
 }
-.br-login-link:hover { color: #16a34a; }
+.br-login-link:hover { color: var(--app-green-dark); }
 
 
 /* ============================================================
@@ -549,7 +549,7 @@ html, body {
   .dark-mode .br-card--desktop .br-label { color: #ffffff; }
 
   .br-card--desktop .br-input {
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     min-height: 44px;
     padding: 12px 16px;
     font-size: 14px;
@@ -579,7 +579,7 @@ html, body {
     margin-top: 14px;
     min-height: 50px;
     font-size: 15px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: #2f6a45;
     color: #ffffff;
     box-shadow: 0 4px 14px rgba(47,106,69,.30);

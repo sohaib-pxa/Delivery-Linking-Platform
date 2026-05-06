@@ -4,6 +4,7 @@ import "./Shipmentdetails.css";
 import { getShipments } from "./services/shipmentService";
 import { toastError } from "./services/toastService";
 import { resolveMediaUrl } from "./utils/media";
+import { formatTons } from "./utils/weight";
 
 const fallbackTimeline = [
   { id: 1, label: "Shipment Created", sub: "Request registered successfully", done: true },
@@ -136,7 +137,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
       destination: shipment.destination || "Destination not specified",
       date: formatDateOnly(shipment.date) || "Date not specified",
       time: shipment?.time || "N/A",
-      weight: `${shipment.weight ?? "-"}kg`,
+      weight: shipment.weight != null ? formatTons(shipment.weight) : "-",
       volume: `${shipment.volume ?? "-"}m³`,
       quantity: shipment?.quantity ?? "N/A",
       price: formatMoney(shipment?.price),
@@ -206,8 +207,8 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
                   <span className="sd-info-label">ORIGIN</span>
                   <div className="sd-info-val-row">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <circle cx="12" cy="10" r="3" stroke="#22c55e" strokeWidth="2"/>
-                      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="#22c55e" strokeWidth="2"/>
+                      <circle cx="12" cy="10" r="3" stroke="var(--app-green)" strokeWidth="2"/>
+                      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z" stroke="var(--app-green)" strokeWidth="2"/>
                     </svg>
                     <span className="sd-info-val">{display.origin}</span>
                   </div>
@@ -216,7 +217,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
                   <span className="sd-info-label">WEIGHT / VOL</span>
                   <div className="sd-info-val-row">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M12 2a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4zM6 6h12l1 14H5L6 6z" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                     <span className="sd-info-val">{display.weight} • {display.volume}</span>
                   </div>
@@ -252,7 +253,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
                     onClick={() => onNavigate?.("publicProfile", { userId: display.senderId, from: "shipmentDetails" })}
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                      <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                   </button>
                 ) : null}
@@ -331,7 +332,7 @@ export default function ShipmentDetails({ onBack, onNavigate, shipmentId }) {
                       ) : (
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                           <circle cx="12" cy="12" r="4" fill="white"/>
-                          <path d="M12 8v4l3 3" stroke="#22c55e" strokeWidth="2" strokeLinecap="round"/>
+                          <path d="M12 8v4l3 3" stroke="var(--app-green)" strokeWidth="2" strokeLinecap="round"/>
                         </svg>
                       )}
                     </div>

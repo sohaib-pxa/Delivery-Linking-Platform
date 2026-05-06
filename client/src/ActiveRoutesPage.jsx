@@ -21,13 +21,14 @@ const formatRouteStatus = (value) => {
 const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 const STATUS_BORDER_COLORS = {
-  scheduled: "#22c55e",
+  scheduled: "var(--app-green)",
+  "in-progress": "#f59e0b",
   in_progress: "#f59e0b",
   completed: "#1d4ed8",
   cancelled: "#ef4444",
   failed: "#ef4444",
 };
-const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "#22c55e";
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "var(--app-green)";
 
 const formatDateOnly = (value) => {
   if (!value) return "";
@@ -122,7 +123,7 @@ export default function ActiveRoutesPage({ onBack, onNavigate }) {
           ) : (
             <div className="am-list">
               {sortedItems.map((item) => (
-                <article className="sh-card am-card-item" key={item.id} style={{ borderLeft: `4px solid ${getStatusBorderColor(item.status)}` }}>
+                <article className="sh-card am-card-item" key={item.id} style={{ borderLeft: 'none' /* fixed side-tab slop */ }}>
                   <div className="sh-card-top">
                     <div className="sh-avatar">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">

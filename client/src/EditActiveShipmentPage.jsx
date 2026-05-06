@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { getShipments, updateShipment } from "./services/shipmentService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { formatTonsValue } from "./utils/weight";
 import "./Createshipment.css";
 
 const categories = ["Electronics", "Furniture", "Apparel", "Food & Beverages", "Machinery", "Documents", "Other"];
@@ -60,7 +61,7 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
           origin: found.origin || "",
           destination: found.destination || "",
           volume: String(found.volume ?? ""),
-          weight: String(found.weight ?? ""),
+          weight: formatTonsValue(found.weight) || "",
           date: found.date || "",
           time: found.time || "",
           priority: found.priority || "Normal",
@@ -87,9 +88,9 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
 
     try {
       const parsedVolume = Number(form.volume);
-      const parsedWeight = Number(form.weight);
+      const parsedWeightTons = Number(form.weight);
 
-      if (!Number.isFinite(parsedVolume) || parsedVolume <= 0 || !Number.isFinite(parsedWeight) || parsedWeight <= 0) {
+      if (!Number.isFinite(parsedVolume) || parsedVolume <= 0 || !Number.isFinite(parsedWeightTons) || parsedWeightTons <= 0) {
         toastError("Weight and volume must be positive numbers.");
         setSaving(false);
         return;
@@ -99,7 +100,7 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
         shipment_ID: Number(shipmentId),
         ...form,
         volume: parsedVolume,
-        weight: parsedWeight,
+        weight: parsedWeightTons,
       });
       setSuccess(true);
       toastSuccess("Shipment updated", { description: "Shipment changes were saved successfully." });
@@ -165,7 +166,7 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
 
               <div className="cs-field-row">
                 <div className="cs-field cs-field--half">
-                  <label className="cs-label">Weight</label>
+                  <label className="cs-label">Weight (t)</label>
                   <input className="cs-input" type="number" value={form.weight} onChange={(e) => updateField("weight", e.target.value)} />
                 </div>
                 <div className="cs-field cs-field--half">

@@ -25,7 +25,7 @@
 
 .subscription-limit-modal {
   background: var(--modal-bg, #fff);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   max-width: 420px;
   width: 90%;
@@ -82,9 +82,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  background: var(--app-green);
   border-radius: 50%;
-  animation: subscription-limit-bounce 0.6s ease-out;
+  animation: modal-fade-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes subscription-limit-bounce {
@@ -134,7 +134,7 @@
 
 .subscription-limit-message {
   background-color: var(--info-bg, #f3f4f6);
-  border-left: 3px solid #3b82f6;
+  border-left: none /* removed side-tab */;
   padding: 12px;
   border-radius: 6px;
   font-size: 13px;
@@ -179,7 +179,7 @@
   }
 
   .subscription-limit-icon {
-    background: linear-gradient(135deg, #78350f, #b45309);
+    background: var(--app-green);
   }
 
   .subscription-limit-message {
@@ -231,7 +231,7 @@
 }
 
 .subscription-limit-btn-primary {
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  background: var(--app-green);
   color: white;
   font-weight: 700;
 }
@@ -253,7 +253,7 @@
   }
 
   .subscription-limit-btn-primary {
-    background: linear-gradient(135deg, #60a5fa, #3b82f6);
+    background: var(--app-green);
   }
 
   .subscription-limit-btn-primary:hover {

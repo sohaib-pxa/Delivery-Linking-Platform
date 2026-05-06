@@ -90,7 +90,7 @@
   height: 36px;
   background: var(--bg-primary);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -193,7 +193,7 @@
   border: 1px solid #fecaca;
   background: #fff1f2;
   color: #b91c1c;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 10px 12px;
   font-size: 13px;
   font-family: var(--font-body);
@@ -289,7 +289,7 @@
   background: var(--green);
   color: #0d2b1a;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -551,7 +551,7 @@
   padding: 8px 16px;
   border: none;
   border-radius: 8px;
-  background: #22c55e;
+  background: var(--app-green);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -560,7 +560,7 @@
 }
 
 .sp-attachment-btn:hover {
-  background: #16a34a;
+  background: var(--app-green-dark);
 }
 
 .sp-attachment-name {

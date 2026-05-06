@@ -109,7 +109,7 @@
 }
 
 .notif-menu-item--activate {
-  color: #22c55e;
+  color: var(--app-green);
 }
 
 .notif-menu-item--delete {
@@ -135,7 +135,7 @@
   padding: 8px 16px;
   background: none;
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -177,7 +177,7 @@
   padding: 6px 10px;
   font-size: 12px;
   cursor: pointer;
-  background-color: #22c55e;
+  background-color: var(--app-green);
   color: white;
 }
 
@@ -220,7 +220,7 @@
 }
 
 .notif-card--unread {
-  border-left: 4px solid #22c55e;
+  border-left: none /* removed side-tab */;
   background-color: rgba(34, 197, 94, 0.05);
 }
 
@@ -235,7 +235,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background-color: var(--bg-secondary);
 }
 
@@ -244,7 +244,7 @@
   width: 16px;
   height: 16px;
   cursor: pointer;
-  accent-color: #22c55e;
+  accent-color: var(--app-green);
 }
 
 .notif-card-content {

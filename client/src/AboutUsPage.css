@@ -32,7 +32,7 @@
   width: 36px;
   height: 36px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--button-secondary-bg);
   color: var(--text-primary);
   display: flex;
@@ -75,7 +75,7 @@
 .about-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -92,7 +92,7 @@
 .about-social-card {
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   padding: 14px;
 }
 
@@ -121,7 +121,7 @@
 }
 
 .about-social-item:hover {
-  border-color: #22c55e;
+  border-color: var(--app-green);
 }
 
 .about-social-left {
@@ -138,7 +138,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #16a34a;
+  color: var(--app-green-dark);
   background: var(--bg-primary);
 }
 
@@ -149,7 +149,7 @@
 }
 
 .about-social-handle {
-  color: #16a34a;
+  color: var(--app-green-dark);
   font-size: 13px;
   font-weight: 700;
 }

@@ -120,7 +120,7 @@ const normalizeNotificationType = (type) => {
 const getNotificationIcon = (type) => {
   switch (normalizeNotificationType(type)) {
     case "shipments":
-      return <div style={{ color: "#22c55e" }}><BoxIcon /></div>;
+      return <div style={{ color: "var(--app-green)" }}><BoxIcon /></div>;
     case "routes":
       return <div style={{ color: "#f59e0b" }}><TruckIcon /></div>;
     case "alerts":
@@ -216,9 +216,9 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
   const getTabColor = (tab) => {
     switch (tab.toLowerCase()) {
       case "all":
-        return "#22c55e";
+        return "var(--app-green)"; // green
       case "shipments":
-        return "#22c55e";
+        return "var(--app-green)"; // green
       case "routes":
         return "#f59e0b";
       case "account":
@@ -226,7 +226,7 @@ export default function Notifications({ onNavigate, onBack, onNotificationsChang
       case "alerts":
         return "#ef4444";
       default:
-        return "#22c55e";
+        return "var(--app-green)";
     }
   };
 

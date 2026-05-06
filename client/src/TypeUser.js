@@ -32,7 +32,7 @@ export default function TypeUser() {
               onClick={() => setSelected("trucker")}
               style={{
                 ...styles.card,
-                border: selected === "trucker" ? "2px solid #22c55e" : "2px solid var(--border-color)",
+                border: selected === "trucker" ? "2px solid var(--app-green)" : "2px solid var(--border-color)",
               }}
             >
               <img src={photo1} alt="Trucker" style={styles.image} />
@@ -43,7 +43,7 @@ export default function TypeUser() {
               onClick={() => setSelected("shipper")}
               style={{
                 ...styles.card,
-                border: selected === "shipper" ? "2px solid #22c55e" : "2px solid var(--border-color)",
+                border: selected === "shipper" ? "2px solid var(--app-green)" : "2px solid var(--border-color)",
               }}
             >
               <img src={photo} alt="Shipper" style={styles.image} />
@@ -106,7 +106,7 @@ const styles = {
     fontSize: "16px",
     borderRadius: "12px",
     border: "none",
-    backgroundColor: "#22c55e",
+    backgroundColor: "var(--app-green)",
     color: "white",
     cursor: "pointer",
     width: "500px",
