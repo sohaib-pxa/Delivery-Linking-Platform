@@ -260,8 +260,8 @@ const getDashboardStats = async (req, res, next) => {
         prisma.vehicle.count(),
         prisma.shipment.count(),
         prisma.route.count(),
-        prisma.shipment.count({ where: { status: 'In-Stock' } }),
-        prisma.route.count({ where: { status: 'Active' } }),
+        prisma.shipment.count({ where: { status: { in: ['PENDING', 'MATCHED', 'PICKED_UP', 'IN_TRANSIT'] } } }),
+        prisma.route.count({ where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] } } }),
     ]);
     res.status(StatusCodes.OK).json({
         activeShipments,

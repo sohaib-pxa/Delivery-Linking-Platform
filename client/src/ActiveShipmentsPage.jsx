@@ -4,13 +4,36 @@ import ThemeToggle from "./ThemeToggle";
 import ConfirmDialog from "./ConfirmDialog";
 import { deleteShipment, getMyShipments } from "./services/shipmentService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { formatTons } from "./utils/weight";
 import "./Shipments.css";
 import "./ActiveManage.css";
 
-const isActiveShipment = (status) => {
-  const value = String(status || "").toLowerCase().trim();
-  return value === "in-stock" || value === "in-delivery";
+const formatShipmentStatus = (value) => {
+  const normalized = String(value || "").toUpperCase().trim();
+  switch (normalized) {
+    case "PENDING": return "Pending";
+    case "MATCHED": return "Matched";
+    case "PICKED_UP": return "Picked Up";
+    case "IN_TRANSIT": return "In Transit";
+    case "DELIVERED": return "Delivered";
+    case "CANCELLED": return "Cancelled";
+    default: return normalized ? normalized.replace(/_/g, " ") : "Unknown";
+  }
 };
+
+const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+const STATUS_BORDER_COLORS = {
+  pending: "#f59e0b",
+  matched: "#0e7490",
+  picked_up: "#92400e",
+  "in-transit": "#1d4ed8",
+  in_transit: "#1d4ed8",
+  delivered: "var(--app-green)",
+  cancelled: "#ef4444",
+  failed: "#ef4444",
+};
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "var(--app-green)";
 
 const formatDateOnly = (value) => {
   if (!value) return "";
@@ -54,7 +77,7 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
           id: item?.shipment_ID || item?.id,
           title: item?.title || "Untitled shipment",
         }));
-        setItems(normalized.filter((item) => isActiveShipment(item?.status)));
+        setItems(normalized);
       } catch (err) {
         setError(err?.message || "Failed to load active shipments.");
       } finally {
@@ -92,8 +115,8 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
             <ArrowLeft size={18} />
           </button>
           <div className="am-headtext">
-            <h1>Active Shipments</h1>
-            <p>Manage your active shipment posts.</p>
+            <h1>Your Shipments</h1>
+            <p>Manage your shipment posts.</p>
           </div>
           <ThemeToggle />
         </header>
@@ -103,11 +126,11 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
           {loading ? (
             <div className="am-state">Loading...</div>
           ) : sortedItems.length === 0 ? (
-            <div className="am-state">No active shipments found.</div>
+            <div className="am-state">No shipments found.</div>
           ) : (
             <div className="am-list">
               {sortedItems.map((item) => (
-                <article className="sh-card am-card-item" key={item.id}>
+                <article className="sh-card am-card-item" key={item.id} style={{ borderLeft: 'none' /* fixed side-tab slop */ }}>
                   <div className="sh-card-top">
                     <div className="sh-avatar">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -147,9 +170,9 @@ export default function ActiveShipmentsPage({ onBack, onNavigate }) {
                   <div className="sh-card-footer">
                     <div className="sh-card-tags">
                       {item.category ? <span className="sh-tag">{item.category}</span> : null}
-                      {item.weight != null ? <span className="sh-tag">{item.weight} kg</span> : null}
+                      {item.weight != null ? <span className="sh-tag">{formatTons(item.weight)}</span> : null}
                       {item.date ? <span className="sh-tag">Date: {formatDateOnly(item.date)}</span> : null}
-                      <span className="sh-tag">Status: {item.status || "In-Stock"}</span>
+                      <span className="sh-tag">Status: {formatShipmentStatus(item.status)}</span>
                     </div>
                   </div>
 

@@ -1,7 +1,7 @@
 export const SUBSCRIPTION_PLANS = [
   {
     name: "Free",
-    tier: "Free",
+    tier: "FREE",
     subtitle: "PERSONAL USE",
     price: "0DA",
     priceSub: null,
@@ -9,8 +9,16 @@ export const SUBSCRIPTION_PLANS = [
     features: [
       "Basic shipping features",
       "Low-priority delivery",
-      "3 active shipment posts",
+      "4 shipment posts / month",
+      "4 route posts / month",
+      "2 contacts",
     ],
+    limits: {
+      maxShipments: 4,
+      maxRoutes: 4,
+      maxVehicles: 1,
+      maxContacts: 2,
+    },
     buttonText: "Current Plan",
     buttonVariant: "current",
     recommended: false,
@@ -18,7 +26,7 @@ export const SUBSCRIPTION_PLANS = [
   },
   {
     name: "Individual",
-    tier: "Individual",
+    tier: "INDIVIDUAL",
     subtitle: "REGULAR SHIPPERS",
     price: "3000DA",
     priceSub: null,
@@ -26,9 +34,16 @@ export const SUBSCRIPTION_PLANS = [
     features: [
       "Real-time tracking",
       "Priority support 24/7",
-      "Unlimited shipment posts",
-      "Advanced route analytics",
+      "100 shipment posts / month",
+      "100 route posts / month",
+      "15 contacts",
     ],
+    limits: {
+      maxShipments: 100,
+      maxRoutes: 100,
+      maxVehicles: 10,
+      maxContacts: 15,
+    },
     buttonText: "Select Plan",
     buttonVariant: "select",
     recommended: true,
@@ -36,7 +51,7 @@ export const SUBSCRIPTION_PLANS = [
   },
   {
     name: "Business",
-    tier: "Business",
+    tier: "BUSINESS",
     subtitle: "LOGISTICS MODELS",
     price: "10000DA",
     priceSub: null,
@@ -47,6 +62,12 @@ export const SUBSCRIPTION_PLANS = [
       "Enterprise API access",
       "Dedicated account manager",
     ],
+    limits: {
+      maxShipments: Infinity,
+      maxRoutes: Infinity,
+      maxVehicles: Infinity,
+      maxContacts: Infinity,
+    },
     buttonText: "Upgrade to Business",
     buttonVariant: "upgrade",
     recommended: false,

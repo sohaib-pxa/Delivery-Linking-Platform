@@ -4,6 +4,7 @@ import "./Createshipment.css";
 import { createShipment } from "./services/shipmentService";
 import { uploadPhoto } from "./services/uploadService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { ALGERIAN_CITIES as algerianCities } from "./constants/algerianCities";
 
 const CARGO_TYPES = [
   { product: "Small Parcels", vehicleFr: "Camionnette", icon: "📦" },
@@ -157,10 +158,10 @@ const ChipGrid = ({ options, selected, onToggle, labelKey, subKey, iconKey, sing
           <span className="cs-chip-label">{val}</span>
           {opt[subKey] && <span className="cs-chip-sub">{opt[subKey]}</span>}
         </button>
-      );
-    })}
-  </div>
-);
+      )}
+    </div>
+  );
+};
 
 export default function CreateShipment({ onBack, onCreated, onNavigate }) {
   const [form, setForm] = useState({

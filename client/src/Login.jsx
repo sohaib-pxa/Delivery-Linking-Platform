@@ -63,6 +63,7 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
       if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
       toastSuccess("Logged in successfully", { description: "Welcome back to Wesselli." });
       if (onSuccess) onSuccess();
+
     } catch (err) {
       console.error(err);
       showError(err.message || "Login failed. Please try again.");
@@ -211,7 +212,7 @@ export default function Login({ onBack, onSuccess, onCreateAccount, onForgotPass
 
           <div className="login-logo-wrap">
             <div className="login-logo-circle">
-              <Truck size={32} color="#22c55e" />
+              <Truck size={32} color="var(--app-green)" />
             </div>
             <span className="login-brand">Wesselli</span>
           </div>

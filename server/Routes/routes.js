@@ -5,9 +5,11 @@ const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
+const { checkRemainingRoutes } = require('../Middlewares/checkSubscriptions');
 const {
     listRoutes,
     listMyRoutes,
+    getRouteById,
     postRoute,
     editRoute,
     deleteRoute,
@@ -16,10 +18,12 @@ const {
 
 router.get('/', checkToken, checkActivate, asyncHandler(listRoutes));
 router.get('/me', checkToken, checkActivate, asyncHandler(listMyRoutes));
+router.get('/:id', checkToken, checkActivate, asyncHandler(getRouteById));
 
 router.post(
     '/',
     checkToken,
+    checkRemainingRoutes,
     requireProfile,
     [
         check('name', 'Route name is required').notEmpty().isString(),
@@ -104,6 +108,9 @@ router.patch(
         check('interval_end', 'Interval end must be a valid ISO date')
             .optional({ nullable: true })
             .isISO8601(),
+        check('status', 'Status must be a valid route status')
+            .optional()
+            .isIn(['SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']),
     ],checkActivate,
     asyncHandler(editRoute)
 );

@@ -94,7 +94,7 @@ const hasActiveFilters = (mapped = {}) => {
 };
 
 // ─── Core fetch — no filters = get all, with filters = backend filters ────────
-export const getRoutes = async (filters = {}) => {
+export const getRoutes = async (filters = {}, sortBy = null, fetchAll = false) => {
   const params = mapFiltersToParams(filters);
 
   let url;
@@ -103,6 +103,16 @@ export const getRoutes = async (filters = {}) => {
     url = `${API_URL}/filter/routes?${query}`;
   } else {
     url = `${API_URL}/routes`;
+  }
+
+  if (fetchAll) {
+    const sep = url.includes("?") ? "&" : "?";
+    url = `${url}${sep}all=true`;
+  }
+
+  if (sortBy) {
+    const sep = url.includes("?") ? "&" : "?";
+    url = `${url}${sep}sortBy=${encodeURIComponent(sortBy)}`;
   }
 
   const data = await requestJson(
@@ -129,6 +139,16 @@ export const getMyRoutes = async (filters = {}) => {
   );
 
   return Array.isArray(data?.routes) ? data.routes : [];
+};
+
+// ─── Get single route by ID ──────────────────────────────────────────────────
+export const getRouteById = async (routeId) => {
+  const data = await requestJson(
+    `${API_URL}/routes/${encodeURIComponent(String(routeId))}`,
+    { method: "GET", headers: getAuthHeaders() },
+    { fallbackMessage: "Failed to fetch route", authAware: true }
+  );
+  return data?.route ?? data ?? null;
 };
 
 // ─── Create ───────────────────────────────────────────────────────────────────

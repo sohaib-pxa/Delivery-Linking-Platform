@@ -27,7 +27,7 @@ export const getVehicles = async () => {
 
 export const updateVehicle = async (payload) => {
   const data = await requestJson(
-    `${API_URL}/vehicles`,
+    `${API_URL}/profile/vehicles`,
     {
       method: "PATCH",
       headers: getAuthHeaders(),
@@ -41,7 +41,7 @@ export const updateVehicle = async (payload) => {
 
 export const deleteVehicle = async (vehicleId) => {
   return requestJson(
-    `${API_URL}/vehicles/${vehicleId}`,
+    `${API_URL}/profile/vehicles/${vehicleId}`,
     {
       method: "DELETE",
       headers: getAuthHeaders(),

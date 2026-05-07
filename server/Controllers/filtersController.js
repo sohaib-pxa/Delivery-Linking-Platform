@@ -11,7 +11,12 @@ const filterShipments = async (req,res,next) => {
 
     const where = {}
 
-    if (status)          where.status          = status
+    const exploreShipmentStatus = 'PENDING'
+    if (status && status === exploreShipmentStatus) {
+        where.status = status
+    } else {
+        where.status = exploreShipmentStatus
+    }
     if (productTypes)    where.product_Type    = { in: toArray(productTypes) }
     if (possibleVehicles)where.possible_Veh = { in: toArray(possibleVehicles) }
     if (origins)         where.origin          = { in: toArray(origins) }
@@ -65,7 +70,12 @@ const filterRoutes = async (req,res,next) => {
 
     const where = {}
 
-    if (status)  where.status = status
+    const exploreRouteStatuses = ['SCHEDULED', 'IN_PROGRESS']
+    if (status && exploreRouteStatuses.includes(status)) {
+        where.status = status
+    } else {
+        where.status = { in: exploreRouteStatuses }
+    }
     if (region)  where.region = region
 
     if (vehicleType || minCapacity || maxCapacity) where.vehicle = {

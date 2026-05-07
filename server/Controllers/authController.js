@@ -76,6 +76,20 @@ const register = async (req, res, next) => {
         );
     }
 
+    // Create FREE subscription for new user
+    await prisma.subscription.create({
+        data: {
+            user_ID: user.id,
+            tier: 'FREE',
+            isActive: true,
+            startDate: new Date(),
+            endDate: null,
+            shipmentsThisMonth: 0,
+            routesThisMonth: 0,
+            contactsCount: 0,
+        },
+    });
+
     // Send verification email AFTER user creation
     await sendverificationemail(email, verificationToken);
 

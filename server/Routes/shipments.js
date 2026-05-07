@@ -5,6 +5,7 @@ const checkToken = require('../Middlewares/checkToken');
 const requireProfile = require('../Middlewares/requireProfile');
 const asyncHandler = require('../utils/asyncHandler');
 const checkActivate = require('../Middlewares/CheckActivate');
+const { checkRemainingShipments } = require('../Middlewares/checkSubscriptions');
 const {
     listShipments,
     listMyShipments,
@@ -20,6 +21,7 @@ router.post(
     '/',
     checkToken,
     requireProfile,
+    checkRemainingShipments,
     [
         check('title', 'Title is required').notEmpty().isString(),
         check('product_Type', 'Category is required').notEmpty().isString(),
@@ -29,7 +31,7 @@ router.post(
         check('volume', 'Volume is required and must be a number')
             .notEmpty()
             .isFloat({ gt: 0 }),
-        check('weight', 'Weight is required and must be a number')
+        check('weight', 'Weight (tons) is required and must be a number')
             .notEmpty()
             .isFloat({ gt: 0 }),
         check('price', 'Price is required and must be a number')
@@ -65,7 +67,7 @@ router.patch(
         check('volume', 'Volume must be a positive number')
             .optional()
             .isFloat({ gt: 0 }),
-        check('weight', 'Weight must be a positive number')
+        check('weight', 'Weight (tons) must be a positive number')
             .optional()
             .isFloat({ gt: 0 }),
         check('price', 'Price must be a positive number')
@@ -83,9 +85,9 @@ router.patch(
         check('special_Information', 'Special information must be a string')
             .optional()
             .isString(),
-        check('status', 'Status must be In-Stock, In-Delivery, or Delivered')
+        check('status', 'Status must be a valid shipment status')
             .optional()
-            .isIn(['In-Stock', 'In-Delivery', 'Delivered']),
+            .isIn(['PENDING', 'MATCHED', 'PICKED_UP', 'IN_TRANSIT', 'DELIVERED', 'CANCELLED']),
     ],
     checkActivate,
     asyncHandler(editShipment)

@@ -70,6 +70,22 @@ const SORT_FIELDS = [
 ];
 
 const MAX_PRICE_LIMIT = 500000;
+const MAX_QUANTITY_LIMIT = 500;
+const MAX_WEIGHT_LIMIT = 30;
+const MAX_SIZE_LIMIT = 120;
+
+const clampNumber = (value, min, max) => {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  return Math.min(max, Math.max(min, parsed));
+};
+
+const normalizeRange = (minVal, maxVal, minLimit, maxLimit) => {
+  const minClean = clampNumber(minVal, minLimit, maxLimit) ?? minLimit;
+  const maxClean = clampNumber(maxVal, minLimit, maxLimit) ?? maxLimit;
+  if (minClean <= maxClean) return [minClean, maxClean];
+  return [maxClean, minClean];
+};
 
 const parsePriceValue = (value) => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -124,6 +140,18 @@ const normalizeShipmentStatus = (value) => {
 
 const toStatusKey = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+const STATUS_BORDER_COLORS = {
+  pending: "#f59e0b",
+  matched: "#0e7490",
+  picked_up: "#92400e",
+  "in-transit": "#1d4ed8",
+  in_transit: "#1d4ed8",
+  delivered: "var(--app-green)",
+  cancelled: "#ef4444",
+  failed: "#ef4444",
+};
+const getStatusBorderColor = (status) => STATUS_BORDER_COLORS[toStatusKey(status)] || "var(--app-green)";
+
 const formatCreatedAt = (createdAt) => {
   if (!createdAt) return "Recently";
   try {
@@ -153,7 +181,13 @@ const normalizeShipment = (item, index, fallbackName) => {
     waypoints:          Array.isArray(item?.waypoints) ? item.waypoints : [],
     productType:        item?.productType || item?.category || item?.cargoType || "",
     vehicleType:        item?.vehicleType || "",
-    weight:             item?.weightLabel || (item?.weight != null ? `${item.weight}${item?.weightUnit ? ` ${item.weightUnit}` : " kg"}` : ""),
+    weight:             (() => {
+      const weightRaw = parsePriceValue(item?.weight ?? item?.weightLabel);
+      if (weightRaw == null) return "";
+      const labelText = String(item?.weightLabel || "");
+      const labelUnit = /\b(t|ton|tons)\b/i.test(labelText) ? "t" : item?.weightUnit;
+      return formatTons(weightRaw, { sourceUnit: labelUnit });
+    })(),
     weightValue:        parsePriceValue(item?.weight),
     quantity:           item?.quantity != null ? Number(item.quantity) : null,
     size:               item?.size     != null ? Number(item.size)     : null,
@@ -169,12 +203,51 @@ const INITIAL_FILTERS = {
   productTypes: [], vehicleTypes: [],
   status: "",
   priceMin: 0, priceMax: MAX_PRICE_LIMIT,
-  minQuantity: "", maxQuantity: "",
-  minWeight: "", maxWeight: "",
-  minSize: "", maxSize: "",
+  minQuantity: 0, maxQuantity: MAX_QUANTITY_LIMIT,
+  minWeight: 0, maxWeight: MAX_WEIGHT_LIMIT,
+  minSize: 0, maxSize: MAX_SIZE_LIMIT,
   afterDate: "", beforeDate: "",
 };
 const INITIAL_SORT = { field: "createdAt", dir: "desc" };
+const FILTERS_STORAGE_KEY = "shipments.filters.v1";
+const SORT_STORAGE_KEY = "shipments.sort.v1";
+
+const loadStoredFilters = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FILTERS_STORAGE_KEY) || "null");
+    if (!raw || typeof raw !== "object") return INITIAL_FILTERS;
+    const merged = { ...INITIAL_FILTERS, ...raw };
+    const [minQuantity, maxQuantity] = normalizeRange(merged.minQuantity, merged.maxQuantity, 0, MAX_QUANTITY_LIMIT);
+    const [minWeight, maxWeight] = normalizeRange(merged.minWeight, merged.maxWeight, 0, MAX_WEIGHT_LIMIT);
+    const [minSize, maxSize] = normalizeRange(merged.minSize, merged.maxSize, 0, MAX_SIZE_LIMIT);
+    const [priceMin, priceMax] = normalizeRange(merged.priceMin, merged.priceMax, 0, MAX_PRICE_LIMIT);
+    return {
+      ...merged,
+      minQuantity,
+      maxQuantity,
+      minWeight,
+      maxWeight,
+      minSize,
+      maxSize,
+      priceMin,
+      priceMax,
+    };
+  } catch {
+    return INITIAL_FILTERS;
+  }
+};
+
+const loadStoredSort = () => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SORT_STORAGE_KEY) || "null");
+    if (!raw || typeof raw !== "object") return INITIAL_SORT;
+    const field = String(raw.field || INITIAL_SORT.field);
+    const dir = raw.dir === "asc" ? "asc" : "desc";
+    return { field, dir };
+  } catch {
+    return INITIAL_SORT;
+  }
+};
 
 const DualRangeSlider = ({ min, max, valueMin, valueMax, onChange }) => {
   const [minText, setMinText] = useState(String(valueMin));
@@ -198,7 +271,7 @@ const DualRangeSlider = ({ min, max, valueMin, valueMax, onChange }) => {
           }} className="sh-price-bubble-input" />
           <span className="sh-price-bubble-suffix">DA</span>
         </div>
-        <ArrowUpDown size={14} style={{ color: "var(--text-secondary)", flexShrink: 0 }} />
+        <ArrowUpDown size={14} className="sh-price-arrow-icon" />
         <div className="sh-price-bubble sh-price-bubble--max">
           <DollarSign size={10} />
           <input type="number" min={min} max={max} step={500} value={maxText} onChange={(e) => {

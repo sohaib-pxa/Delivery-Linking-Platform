@@ -14,7 +14,7 @@
   --gs-btn-secondary: var(--button-secondary-bg, #f3f4f6);
   --gs-accent:        #2f6a45;
   --gs-accent-hover:  #265838;
-  --gs-accent-light:  #22c55e;
+  --gs-accent-light:  var(--app-green);
 }
 .dark-mode .gs-container,
 .dark-mode .gs-desktop,
@@ -55,9 +55,9 @@ body.dark-mode .gs-desktop {
 }
 
 .gs-logo-box {
-  background: #22c55e;
+  background: var(--app-green);
   padding: 9px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -110,7 +110,7 @@ body.dark-mode .gs-desktop {
   background: rgba(30, 41, 59, 0.95);
   color: #f1f5f9;
 }
-.gs-badge svg { color: #22c55e; }
+.gs-badge svg { color: var(--app-green); }
 
 .gs-content {
   text-align: center;
@@ -143,10 +143,10 @@ body.dark-mode .gs-desktop {
 }
 
 .gs-btn-primary {
-  background: #22c55e;
+  background: var(--app-green);
   border: none;
   padding: 17px 24px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   font-size: 16px;
   font-weight: 700;
   color: #ffffff;
@@ -159,7 +159,7 @@ body.dark-mode .gs-desktop {
   transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 .gs-btn-primary:hover {
-  background: #16a34a;
+  background: var(--app-green-dark);
   box-shadow: 0 6px 20px rgba(34, 197, 94, 0.4);
   transform: translateY(-1px);
 }
@@ -179,7 +179,7 @@ body.dark-mode .gs-desktop {
   background: var(--button-secondary-bg);
   border: none;
   padding: 17px 24px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   font-size: 16px;
   font-weight: 600;
   color: var(--text-primary);
@@ -336,7 +336,7 @@ body.dark-mode .gs-desktop {
     background: var(--gs-accent);
     color: #ffffff;
     border: none;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding: 14px 26px;
     font-family: inherit;
     font-size: 14.5px;
@@ -354,7 +354,7 @@ body.dark-mode .gs-desktop {
     background: transparent;
     color: var(--gs-text);
     border: 1.5px solid var(--gs-border);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     padding: 14px 26px;
     font-family: inherit;
     font-size: 14.5px;
@@ -401,7 +401,7 @@ body.dark-mode .gs-desktop {
     position: relative;
     width: 100%;
     max-width: 460px;
-    border-radius: 24px;
+    border-radius: var(--radius-lg);
     overflow: hidden;
     background: var(--gs-card);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
@@ -441,11 +441,11 @@ body.dark-mode .gs-desktop {
     margin: 8px 16px 14px;
     padding: 12px 14px;
     background: var(--gs-btn-secondary);
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
   .gs-hero-card-status-icon {
     width: 36px; height: 36px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     background: rgba(47, 106, 69, 0.18);
     color: var(--gs-accent-light);
     display: flex; align-items: center; justify-content: center;
@@ -522,7 +522,7 @@ body.dark-mode .gs-desktop {
     position: relative;
     background: var(--gs-bg);
     border: 1px solid var(--gs-border);
-    border-radius: 20px;
+    border-radius: var(--radius-lg);
     padding: 28px 26px 26px;
     overflow: hidden;
     transition: transform .2s, box-shadow .2s, border-color .2s;

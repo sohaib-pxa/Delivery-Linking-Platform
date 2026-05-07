@@ -4,16 +4,7 @@ import "./individualregscreen.css";
 import { IndividualProfile } from "./services/profileService";
 import { uploadPhoto } from "./services/uploadService";
 import { register } from "./services/authService";
-
-const ALGERIAN_CITIES = [
-  "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Bejaia", "Biskra", "Bechar", "Blida", "Bouira",
-  "Tamanrasset", "Tebessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Algiers", "Djelfa", "Jijel", "Setif", "Saida",
-  "Skikda", "Sidi Bel Abbes", "Annaba", "Guelma", "Constantine", "Medea", "Mostaganem", "M'Sila", "Mascara",
-  "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arreridj", "Boumerdes", "El Tarf", "Tindouf", "Tissemsilt",
-  "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Ain Defla", "Naama", "Ain Temouchent", "Ghardaia",
-  "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Beni Abbes", "In Salah", "In Guezzam",
-  "Touggourt", "Djanet", "El M'Ghair", "El Menia"
-];
+import { ALGERIAN_CITIES } from "./constants/algerianCities";
 
 function CityAutocompleteField({ value, onChange, placeholder, inputClassName = "" }) {
   const [suggestions, setSuggestions] = useState([]);

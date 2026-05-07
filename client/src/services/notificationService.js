@@ -71,3 +71,15 @@ export const markManyNotificationsAsRead = async (ids) => {
     { fallbackMessage: "Failed to update notifications", authAware: true }
   );
 };
+
+export const deleteManyNotifications = async (ids) => {
+  return requestJson(
+    `${API_URL}/notifications/many`,
+    {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ ids }),
+    },
+    { fallbackMessage: "Failed to delete notifications", authAware: true }
+  );
+};

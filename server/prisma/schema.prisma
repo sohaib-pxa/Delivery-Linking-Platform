@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -27,9 +26,29 @@ enum DateType {
   DAY
   INTERVAL
 }
-enum Statustype {
+enum UserStatus {
   ACTIVE
   SUSPENDED
+}
+enum ShipmentStatus {
+  PENDING
+  MATCHED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+enum RouteStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum SubscriptionTier {
+  INDIVIDUAL
+  BUSINESS
+  FREE
 }
 
 model User {
@@ -41,7 +60,7 @@ model User {
   working_Time  String?
   type          UserType
   role          Roles
-  status        Statustype
+  status        UserStatus
   createdAt     DateTime @default(now())
 
   resetPasswordToken String?
@@ -65,6 +84,8 @@ model User {
 
   userContacts  Contact[]  @relation("UserContacts")
   contactsOf    Contact[]  @relation("ContactOf")
+
+  subscriptionRequests SubscriptionRequest[]
   
 }
 
@@ -122,7 +143,7 @@ model Route {
   interval_start    DateTime?
   interval_end      DateTime?
   more_Information  String?  @db.Text
-  status            String  @default("Active")
+  status            RouteStatus  @default(SCHEDULED)
   createdAt         DateTime @default(now())
 
   
@@ -154,7 +175,7 @@ model Shipment {
   time                String? @db.VarChar(5)
   priority            String  @default("Normal")
   special_Information String? @db.Text
-  status              String  @default("In-Stock")
+  status              ShipmentStatus  @default(PENDING)
   createdAt           DateTime @default(now())
 
   user_ID             Int
@@ -165,14 +186,33 @@ model Shipment {
 
 model Subscription {
   sub_ID     Int       @id @default(autoincrement())
-  tier       String     
+  tier       SubscriptionTier     
   startDate  DateTime? @default(now())
   endDate    DateTime? @default(dbgenerated("(CURRENT_TIMESTAMP + interval '1 month')"))
   isActive   Boolean   @default(true)
 
+  shipmentsThisMonth Int @default(0)
+  routesThisMonth    Int @default(0)
+
+  contactsCount      Int @default(0)
+
   user_ID   Int        @unique
   user      User       @relation(fields: [user_ID], references: [id])
 
+}
+
+model SubscriptionRequest {
+  request_ID  Int       @id @default(autoincrement())
+  user_ID     Int
+  user        User      @relation(fields: [user_ID], references: [id])
+  tier        SubscriptionTier
+  status      String    @default("PENDING")
+  attachment  String?
+  createdAt   DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  @@index([user_ID])
+  @@index([status])
 }
 
 model Notification {
@@ -210,7 +250,7 @@ model Message {
   from            User @relation("SentMessages", fields: [fromUser], references: [id])
   toUser          Int
   to              User @relation("ReceivedMessages", fields: [toUser], references: [id])
-  msg             String
+  msg             String?
   image           String?
   createdAt       DateTime @default(now())
   deletedAt       DateTime?

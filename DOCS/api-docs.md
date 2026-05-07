@@ -44,7 +44,7 @@ Most endpoints require JWT token in Authorization header: `Bearer <token>`
 #### Create Shipment
 - **POST** `/shipments`
 - **Auth**: Required
-- **Body**: `{ origin, destination, weight, volume, priority, description }`
+- **Body**: `{ origin, destination, weight, volume, priority, description }` (weight in tons)
 - **Response**: `{ success: true, shipment: {...} }`
 
 #### Update Shipment

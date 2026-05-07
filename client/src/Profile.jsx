@@ -7,6 +7,9 @@ import {
   LayoutGrid, Navigation, MessageSquare, Wrench
 } from "lucide-react";
 import { getMyProfile, getShipmentHistory, getRouteHistory, getVehicles } from "./services/profileService";
+import { deleteVehicle } from "./services/vehicleService";
+import { toastError, toastSuccess } from "./services/toastService";
+import ConfirmDialog from "./ConfirmDialog";
 import { logout } from "./services/authService";
 import { resolveMediaUrl } from "./utils/media";
 import "./Profile.css";
@@ -126,6 +129,22 @@ export default function Profile({ onNavigate, hasUnreadNotifications = false }) 
   });
   const [historyItems, setHistoryItems] = useState([]);
   const [truckItems, setTruckItems] = useState([]);
+  const [menuOpenIndex, setMenuOpenIndex] = useState(-1);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (menuOpenIndex === -1) return;
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpenIndex(-1);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [menuOpenIndex]);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingVehicle, setDeletingVehicle] = useState(false);
+  const [vehicleToDelete, setVehicleToDelete] = useState(null);
 
   const verified = Boolean(userData.verified);
 

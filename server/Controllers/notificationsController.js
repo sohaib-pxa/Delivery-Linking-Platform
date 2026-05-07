@@ -154,5 +154,35 @@ const deleteNotif = async (req,res,next) => {
 }
 
 
-module.exports = { getAllNotifs, getNotif, newNotif, deleteNotif, readAll, readMany }
+const deleteMany = async (req, res, next) => {
+    const userID = req.user.id
+    const ids = Array.isArray(req.body?.ids) ? req.body.ids : []
+
+    if (ids.length === 0) {
+        throw new AppError('No notification IDs provided', StatusCodes.BAD_REQUEST, 'VALIDATION_ERROR')
+    }
+
+    const parsedIds = ids
+        .map((id) => parseInt(id))
+        .filter((id) => !Number.isNaN(id))
+
+    if (parsedIds.length === 0) {
+        throw new AppError('Invalid notification IDs', StatusCodes.BAD_REQUEST, 'VALIDATION_ERROR')
+    }
+
+    const result = await prisma.notification.deleteMany({
+        where: {
+            user_ID: userID,
+            notif_ID: { in: parsedIds },
+        },
+    })
+
+    res.status(StatusCodes.OK).json({
+        success: true,
+        deleted: result.count,
+        message: 'Selected notifications deleted'
+    })
+}
+
+module.exports = { getAllNotifs, getNotif, newNotif, deleteNotif, readAll, readMany, deleteMany }
 

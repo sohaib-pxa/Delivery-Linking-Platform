@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import { getShipments, updateShipment } from "./services/shipmentService";
 import { toastError, toastSuccess } from "./services/toastService";
+import { formatTonsValue } from "./utils/weight";
 import "./Createshipment.css";
 
 const categories = ["Electronics", "Furniture", "Apparel", "Food & Beverages", "Machinery", "Documents", "Other"];
@@ -23,8 +24,20 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
     time: "",
     priority: "Normal",
     special_Information: "",
-    status: "In-Stock",
+    status: "PENDING",
   });
+
+  const normalizeStatus = (value) => {
+    const raw = String(value || "").toLowerCase().trim();
+    if (!raw) return "PENDING";
+    if (raw.includes("pending")) return "PENDING";
+    if (raw.includes("matched") || raw.includes("accept")) return "MATCHED";
+    if (raw.includes("picked")) return "PICKED_UP";
+    if (raw.includes("transit") || raw.includes("delivery")) return "IN_TRANSIT";
+    if (raw.includes("deliver") || raw.includes("complete") || raw.includes("done")) return "DELIVERED";
+    if (raw.includes("cancel")) return "CANCELLED";
+    return String(value || "").trim().toUpperCase().replace(/\s+/g, "_");
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 30);
@@ -48,12 +61,12 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
           origin: found.origin || "",
           destination: found.destination || "",
           volume: String(found.volume ?? ""),
-          weight: String(found.weight ?? ""),
+          weight: formatTonsValue(found.weight) || "",
           date: found.date || "",
           time: found.time || "",
           priority: found.priority || "Normal",
           special_Information: found.special_Information || "",
-          status: found.status || "In-Stock",
+          status: normalizeStatus(found.status),
         });
       } catch (err) {
         const message = err?.message || "Failed to load shipment.";
@@ -75,9 +88,9 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
 
     try {
       const parsedVolume = Number(form.volume);
-      const parsedWeight = Number(form.weight);
+      const parsedWeightTons = Number(form.weight);
 
-      if (!Number.isFinite(parsedVolume) || parsedVolume <= 0 || !Number.isFinite(parsedWeight) || parsedWeight <= 0) {
+      if (!Number.isFinite(parsedVolume) || parsedVolume <= 0 || !Number.isFinite(parsedWeightTons) || parsedWeightTons <= 0) {
         toastError("Weight and volume must be positive numbers.");
         setSaving(false);
         return;
@@ -87,7 +100,7 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
         shipment_ID: Number(shipmentId),
         ...form,
         volume: parsedVolume,
-        weight: parsedWeight,
+        weight: parsedWeightTons,
       });
       setSuccess(true);
       toastSuccess("Shipment updated", { description: "Shipment changes were saved successfully." });
@@ -153,7 +166,7 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
 
               <div className="cs-field-row">
                 <div className="cs-field cs-field--half">
-                  <label className="cs-label">Weight</label>
+                  <label className="cs-label">Weight (t)</label>
                   <input className="cs-input" type="number" value={form.weight} onChange={(e) => updateField("weight", e.target.value)} />
                 </div>
                 <div className="cs-field cs-field--half">
@@ -196,9 +209,12 @@ export default function EditActiveShipmentPage({ shipmentId, onBack, onSaved }) 
               <div className="cs-field">
                 <label className="cs-label">Status</label>
                 <select className="cs-select" value={form.status} onChange={(e) => updateField("status", e.target.value)}>
-                  <option value="In-Stock">In-Stock</option>
-                  <option value="In-Delivery">In-Delivery</option>
-                  <option value="Delivered">Delivered</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="MATCHED">Matched</option>
+                  <option value="PICKED_UP">Picked Up</option>
+                  <option value="IN_TRANSIT">In Transit</option>
+                  <option value="DELIVERED">Delivered</option>
+                  <option value="CANCELLED">Cancelled</option>
                 </select>
               </div>
             </>

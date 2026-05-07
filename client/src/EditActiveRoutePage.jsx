@@ -22,8 +22,18 @@ export default function EditActiveRoutePage({ routeId, onBack, onSaved }) {
     interval_start: "",
     interval_end: "",
     vehicle_plate: "",
-    status: "Active",
+    status: "SCHEDULED",
   });
+
+  const normalizeStatus = (value) => {
+    const raw = String(value || "").toLowerCase().trim();
+    if (!raw) return "SCHEDULED";
+    if (raw.includes("schedule")) return "SCHEDULED";
+    if (raw.includes("progress")) return "IN_PROGRESS";
+    if (raw.includes("complete") || raw.includes("done")) return "COMPLETED";
+    if (raw.includes("cancel")) return "CANCELLED";
+    return String(value || "").trim().toUpperCase().replace(/\s+/g, "_");
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setMounted(true), 30);
@@ -53,7 +63,7 @@ export default function EditActiveRoutePage({ routeId, onBack, onSaved }) {
           interval_start: found.interval_start || "",
           interval_end: found.interval_end || "",
           vehicle_plate: String(found.vehicle_plate ?? ""),
-          status: found.status || "Active",
+          status: normalizeStatus(found.status),
         });
       } catch (err) {
         const message = err?.message || "Failed to load route.";
@@ -239,7 +249,12 @@ export default function EditActiveRoutePage({ routeId, onBack, onSaved }) {
 
               <div className="cr-field">
                 <label className="cr-label">Status</label>
-                <input value={form.status} onChange={(e) => updateField("status", e.target.value)} />
+                <select value={form.status} onChange={(e) => updateField("status", e.target.value)}>
+                  <option value="SCHEDULED">Scheduled</option>
+                  <option value="IN_PROGRESS">In Progress</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
               </div>
             </>
           ) : null}

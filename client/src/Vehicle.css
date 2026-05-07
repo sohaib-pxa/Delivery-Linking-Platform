@@ -2,8 +2,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --green: #22C55E;
-  --green-dark: #16A34A;
+  --green: var(--app-green);
+  --green-dark: var(--app-green-dark);
   --green-shadow: rgba(34, 197, 94, 0.3);
   --red: #E53935;
   --text-primary: #111111;
@@ -71,7 +71,7 @@ body { font-family: 'Nunito', sans-serif; background: var(--bg-page); transition
   border: none;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   color: var(--text-primary);
   transition: background 0.15s, transform 0.1s;

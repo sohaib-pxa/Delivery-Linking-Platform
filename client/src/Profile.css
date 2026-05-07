@@ -238,6 +238,8 @@
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: none; border: none; cursor: pointer; padding: 4px 12px;
   font-family: 'DM Sans', sans-serif;
+  border-radius: 14px;
+  transition: background-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
 }
 .sh-nav-item span { font-size: 10px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.04em; }
 .sh-nav-item--active span { color: #22c55e; }

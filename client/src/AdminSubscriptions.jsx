@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Clock3, Loader2, Pencil, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, Loader2, Pencil, RefreshCw, Search, Trash2, XCircle } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 import ConfirmDialog from "./ConfirmDialog";
 import { SUBSCRIPTION_PLANS } from "./subscriptionPlansData";
@@ -8,6 +8,12 @@ import {
   listSubscriptions,
   updateSubscription,
 } from "./services/subscriptionService";
+import {
+  acceptSubscriptionRequest,
+  listSubscriptionRequests,
+  rejectSubscriptionRequest,
+  refreshSubscription,
+} from "./services/subscriptionRequestService";
 import { toastError, toastSuccess } from "./services/toastService";
 import "./AdminSubscriptions.css";
 
@@ -51,15 +57,39 @@ const formatRemaining = (days) => {
   return `${days} day${days === 1 ? "" : "s"} left`;
 };
 
+const getAttachmentNameFromPath = (attachment) => {
+  if (!attachment) return "File";
+
+  try {
+    const url = new URL(attachment, window.location.origin);
+    const encodedName = url.searchParams.get("name");
+    if (encodedName) return decodeURIComponent(encodedName);
+  } catch {
+    const queryIndex = attachment.indexOf("?");
+    if (queryIndex >= 0) {
+      const params = new URLSearchParams(attachment.slice(queryIndex + 1));
+      const encodedName = params.get("name");
+      if (encodedName) return decodeURIComponent(encodedName);
+    }
+  }
+
+  return attachment.split("/").pop() || "File";
+};
+
 export default function AdminSubscriptions({ onBack, onNavigate }) {
   const [items, setItems] = useState([]);
+  const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [reqLoading, setReqLoading] = useState(true);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [confirmTarget, setConfirmTarget] = useState(null);
+  const [activeTab, setActiveTab] = useState("subscriptions");
+  const [refreshingId, setRefreshingId] = useState(null);
+  const [processingReqId, setProcessingReqId] = useState(null);
 
   const pricesByTier = useMemo(() => {
     return SUBSCRIPTION_PLANS.reduce((acc, plan) => {
@@ -82,9 +112,22 @@ export default function AdminSubscriptions({ onBack, onNavigate }) {
     }
   }, []);
 
+  const loadRequests = useCallback(async () => {
+    setReqLoading(true);
+    try {
+      const data = await listSubscriptionRequests();
+      setRequests(data.requests || []);
+    } catch (err) {
+      toastError(err?.message || "Failed to load requests.");
+    } finally {
+      setReqLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    loadRequests();
+  }, [loadData, loadRequests]);
 
   useEffect(() => {
     if (!error) return;
@@ -197,6 +240,122 @@ export default function AdminSubscriptions({ onBack, onNavigate }) {
           <ThemeToggle />
         </header>
 
+        <div className="as-tabs">
+          <button
+            type="button"
+            className={`as-tab ${activeTab === "subscriptions" ? "as-tab--active" : ""}`}
+            onClick={() => setActiveTab("subscriptions")}
+          >
+            Subscriptions
+          </button>
+          <button
+            type="button"
+            className={`as-tab ${activeTab === "requests" ? "as-tab--active" : ""}`}
+            onClick={() => setActiveTab("requests")}
+          >
+            Requests {requests.filter((r) => r.status === "PENDING").length > 0 && (
+              <span className="as-tab-badge">{requests.filter((r) => r.status === "PENDING").length}</span>
+            )}
+          </button>
+        </div>
+
+        {activeTab === "requests" ? (
+          <>
+            {reqLoading ? (
+              <div className="as-loading">
+                <Loader2 size={18} className="as-spin" />
+                <span>Loading requests...</span>
+              </div>
+            ) : requests.length === 0 ? (
+              <div className="as-empty">No subscription requests found.</div>
+            ) : (
+              <div className="as-list">
+                {requests.map((req) => {
+                  const userName = req.user?.individual?.full_Name || req.user?.business?.business_Name || "Unknown";
+                  const isProcessing = processingReqId === req.request_ID;
+                  return (
+                    <article className="as-item" key={req.request_ID}>
+                      <div className="as-main">
+                        <div className="as-item-top">
+                          <h3>Request #{req.request_ID}</h3>
+                          <span className={`as-status ${req.status === "PENDING" ? "as-status-pending" : req.status === "ACCEPTED" ? "as-status-active" : "as-status-rejected"}`}>
+                            {req.status}
+                          </span>
+                        </div>
+                        <p className="as-item-meta">
+                          User #{req.user_ID} · <strong>{userName}</strong> · Tier <strong>{req.tier}</strong>
+                        </p>
+                        <div className="as-item-stats">
+                          <span className="as-enddate">Requested: {formatDate(req.createdAt)}</span>
+                          {req.reviewedAt && <span className="as-enddate">Reviewed: {formatDate(req.reviewedAt)}</span>}
+                        </div>
+                        {req.attachment && (
+                          <div className="as-attachment-row">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+                            <a
+                              href={`${process.env.REACT_APP_API_URL || "http://localhost:4000/api"}`.replace(/\/api\/?$/, '') + req.attachment}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="as-attachment-link"
+                            >
+                              {getAttachmentNameFromPath(req.attachment)}
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                      {req.status === "PENDING" && (
+                        <div className="as-actions">
+                          <button
+                            type="button"
+                            className="as-btn as-btn-accept"
+                            disabled={isProcessing}
+                            onClick={async () => {
+                              setProcessingReqId(req.request_ID);
+                              try {
+                                await acceptSubscriptionRequest(req.request_ID);
+                                toastSuccess("Request accepted", { description: `Subscription created for user #${req.user_ID}.` });
+                                loadRequests();
+                                loadData();
+                              } catch (err) {
+                                toastError(err?.message || "Failed to accept request.");
+                              } finally {
+                                setProcessingReqId(null);
+                              }
+                            }}
+                          >
+                            <CheckCircle2 size={14} />
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            className="as-btn as-btn-delete"
+                            disabled={isProcessing}
+                            onClick={async () => {
+                              setProcessingReqId(req.request_ID);
+                              try {
+                                await rejectSubscriptionRequest(req.request_ID);
+                                toastSuccess("Request rejected");
+                                loadRequests();
+                              } catch (err) {
+                                toastError(err?.message || "Failed to reject request.");
+                              } finally {
+                                setProcessingReqId(null);
+                              }
+                            }}
+                          >
+                            <XCircle size={14} />
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
         <section className="as-summary">
           <article>
             <span>Total</span>
@@ -316,6 +475,27 @@ export default function AdminSubscriptions({ onBack, onNavigate }) {
 
                     <button
                       type="button"
+                      className="as-btn"
+                      disabled={refreshingId === sub.sub_ID}
+                      onClick={async () => {
+                        setRefreshingId(sub.sub_ID);
+                        try {
+                          await refreshSubscription(sub.sub_ID);
+                          toastSuccess("Subscription refreshed", { description: `Subscription #${sub.sub_ID} dates and counters reset.` });
+                          loadData();
+                        } catch (err) {
+                          toastError(err?.message || "Failed to refresh subscription.");
+                        } finally {
+                          setRefreshingId(null);
+                        }
+                      }}
+                    >
+                      <RefreshCw size={14} className={refreshingId === sub.sub_ID ? "as-spin" : ""} />
+                      Refresh
+                    </button>
+
+                    <button
+                      type="button"
                       className="as-btn as-btn-delete"
                       onClick={() => setConfirmTarget(sub)}
                       disabled={isBusy}
@@ -328,6 +508,8 @@ export default function AdminSubscriptions({ onBack, onNavigate }) {
               );
             })}
           </div>
+        )}
+          </>
         )}
       </div>
 

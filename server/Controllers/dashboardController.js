@@ -7,28 +7,14 @@ const getStats = async (req, res, next) => {
 
     const [
         allShipments,
-        activeShipments,
         allRoutes,
-        activeRoutes,
         allVehicles,
     ] = await Promise.all([
         prisma.shipment.count({
             where: { user_ID: id },
         }),
-        prisma.shipment.count({
-            where: {
-                user_ID: id,
-                status: { in: ['In-Stock', 'In-Delivery'] },
-            },
-        }),
         prisma.route.count({
             where: { user_ID: id },
-        }),
-        prisma.route.count({
-            where: {
-                user_ID: id,
-                status: 'Active',
-            },
         }),
         prisma.vehicle.count({
             where: { user_ID: id },
@@ -37,9 +23,9 @@ const getStats = async (req, res, next) => {
 
     res.status(StatusCodes.OK).json({
         allShipments,
-        activeShipments,
+        activeShipments: allShipments,
         allRoutes,
-        activeRoutes,
+        activeRoutes: allRoutes,
         allVehicles,
     });
 };

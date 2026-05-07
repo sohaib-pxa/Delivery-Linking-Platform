@@ -22,7 +22,7 @@
 .ad-link-btn {
   border: none;
   background: none;
-  color: #22c55e;
+  color: var(--app-green);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -37,7 +37,7 @@
 
 .ad-item {
   border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
   padding: 14px;
   display: flex;
@@ -50,7 +50,7 @@
   height: 40px;
   border-radius: 12px;
   background: rgba(34, 197, 94, 0.16);
-  color: #16a34a;
+  color: var(--app-green-dark);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -82,7 +82,7 @@
 
 .ad-badge {
   background: #e8faf2;
-  color: #16a34a;
+  color: var(--app-green-dark);
   border-radius: 999px;
   padding: 2px 8px;
   font-size: 11px;
@@ -98,7 +98,7 @@
   border: 1px solid #fecaca;
   color: #ef4444;
   background: #fff5f5;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 8px 10px;
   font-size: 12px;
   font-weight: 700;

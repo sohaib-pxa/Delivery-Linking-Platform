@@ -16,8 +16,8 @@ html, body, #root {
 }
 
 :root {
-  --green: #22c55e;
-  --green-dark: #16a34a;
+  --green: var(--app-green);
+  --green-dark: var(--app-green-dark);
   --gold: #c9a84c;
   --bg: #f4f6f8;
   --surface: #ffffff;
@@ -146,7 +146,7 @@ html, body, #root {
   height: 100%;
   background: linear-gradient(90deg, var(--green), var(--green-dark));
   border-radius: 999px;
-  transition: width 0.3s ease;
+  transition: opacity 0.3s;
 }
 
 .title-section {
@@ -385,7 +385,7 @@ html, body, #root {
   .card {
     padding: 18px 20px;
     margin-bottom: 14px;
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
   }
 
   .icon-box {
@@ -462,7 +462,7 @@ html, body, #root {
   .dark-mode .radio-fill { background: #39ff14; }
 
   .dark-mode .create-btn {
-    background: linear-gradient(135deg, #39ff14, #22c55e);
+    background: var(--app-green);
     color: #0d1117;
   }
 }

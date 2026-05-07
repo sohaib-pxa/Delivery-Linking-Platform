@@ -27,14 +27,32 @@ const suggestRoutes = async (req,res,next) => {
     const shipmentsCoordinates = [origin, destination]
 
     const candidates = await prisma.route.findMany({
-        where:{
-            waypoints:{
-                hasEvery: shipmentsCoordinates
-            }
-        }
+        where: {
+            OR: [
+                { origin: { in: shipmentsCoordinates } },
+                { destination: { in: shipmentsCoordinates } },
+                { waypoints: { hasSome: shipmentsCoordinates } }
+            ],
+            status: { in: ["SCHEDULED", "IN_PROGRESS"] }
+        },
+        include: {
+            user: {
+                select: {
+                    id: true,
+                    profile_Photo: true,
+                    individual: { select: { full_Name: true } },
+                    business: { select: { business_Name: true } },
+                },
+            },
+        },
     })
 
-    const suggestedRoutes = candidates.filter(route => orderedInclusion(shipmentsCoordinates, route.waypoints))
+    const suggestedRoutes = candidates.filter(route => {
+        const stops = [route.origin, ...route.waypoints, route.destination]
+
+        return orderedInclusion(shipmentsCoordinates, stops)
+    })
+
 
     const availableTrucks = await prisma.user.findMany({
         where: {
@@ -52,7 +70,7 @@ const suggestRoutes = async (req,res,next) => {
                     status: "AVAILABLE"
                 }
             }
-        }
+        },
     })
     const counter = suggestedRoutes.length + availableTrucks.length
     res.status(StatusCodes.OK).json({
@@ -67,14 +85,29 @@ const suggestShipments = async (req,res,next) => {
     const { origin, waypoints, destination } = req.query
     const stops = [origin, ...(waypoints ? JSON.parse(waypoints) : []), destination]
 
-    const suggestions = await prisma.shipment.findMany({
+    const candidates = await prisma.shipment.findMany({
         where: {
-            OR: [
+            AND: [
                 { origin: { in: stops } },
                 { destination: { in: stops } },
+                { status: "PENDING" },
             ]
         },
+        include: {
+            user: {
+                select: {
+                    id: true,
+                    profile_Photo: true,
+                    individual: { select: { full_Name: true } },
+                    business: { select: { business_Name: true } },
+                },
+            },
+        },
         orderBy: { shipment_ID: 'desc' },
+    })
+
+    const suggestions = candidates.filter(shipment=>{
+        return orderedInclusion([shipment.origin, shipment.destination], stops)
     })
 
     const counter = suggestions.length

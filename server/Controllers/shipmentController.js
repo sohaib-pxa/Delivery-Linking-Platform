@@ -14,7 +14,22 @@ const normalizePositiveFloat = (value) => {
 
 
 const listShipments = async (req, res, next) => {
+    const userId = req.user.id;
+    const fetchAll = req.query.all === 'true';
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    const isAdmin = user?.role === 'ADMIN';
+
+    const activeStatuses = ["PENDING"];
+    const statusFilter = (isAdmin || fetchAll) ? {} : { status: { in: activeStatuses } };
+
+    const sortBy = req.query.sortBy || null;
+    let orderBy = { shipment_ID: 'desc' };
+    if (sortBy === 'status') {
+        orderBy = { status: 'asc' };
+    }
+
     const allShipments = await prisma.shipment.findMany({
+        where: statusFilter,
         include: {
             user: {
                 select: {
@@ -34,8 +49,9 @@ const listShipments = async (req, res, next) => {
                 },
             },
         },
+        orderBy,
     });
-    const total = await prisma.shipment.count();
+    const total = await prisma.shipment.count({ where: statusFilter });
     res.status(StatusCodes.OK).json({
         success: true,
         total,
@@ -65,22 +81,31 @@ const makePost = async (req, res, next) => {
     const shipment = {
         user_ID: req.user.id,
         ...req.body,
-    }; 
+    };
 
-    const newShipment = await prisma.shipment.create({
-        data: shipment,
+    const result = await prisma.$transaction(async (tx) => {
+        const newShipment = await tx.shipment.create({
+            data: shipment,
+        });
+
+        await tx.subscription.update({
+            where: { user_ID: req.user.id },
+            data: { shipmentsThisMonth: { increment: 1 } }
+        });
+
+        return newShipment;
     });
 
     await createNotifs(
         req.user.id,
         'Shipment Created',
-        `Shipment ${newShipment.shipment_ID} Created Successfully`,
+        `Shipment ${result.shipment_ID} Created Successfully`,
         'shipments',
         'shipment',
-        newShipment.shipment_ID
+        result.shipment_ID
     )
 
-    res.status(StatusCodes.CREATED).json(newShipment);
+    res.status(StatusCodes.CREATED).json(result);
 
 };
 

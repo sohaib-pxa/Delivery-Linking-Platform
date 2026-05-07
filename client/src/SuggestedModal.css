@@ -23,7 +23,7 @@
   width: 100%;
   max-width: 430px;
   background: var(--bg-secondary, #ffffff);
-  border-radius: 24px 24px 0 0;
+  border-radius: var(--radius-lg) 24px 0 0;
   display: flex;
   flex-direction: column;
   max-height: 88vh;
@@ -133,7 +133,7 @@
   margin: 0 20px 12px;
   padding: 11px 14px;
   border: 1.5px solid var(--border-color, #e4e4e7);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-primary, #f0f0f0);
   flex-shrink: 0;
 }
@@ -192,21 +192,21 @@
   padding: 12px 14px;
   background: var(--bg-secondary, #ffffff);
   border: 1.5px solid var(--border-color, #e4e4e7);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 /* ── Shipment icon ── */
 .sm-shipment-icon {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   background: #eff6ff;
   border: 1.5px solid rgba(59, 130, 246, 0.2);
-  color: #3b82f6;
+  color: var(--app-green);
 }
 
 /* ── Item body ── */
@@ -267,7 +267,7 @@
 .sm-shipment-code {
   font-size: 11px;
   font-weight: 600;
-  color: #3b82f6;
+  color: var(--app-green);
   background: #eff6ff;
   padding: 1px 7px;
   border-radius: 99px;
@@ -303,4 +303,28 @@
 
 .sm-empty--error {
   color: #dc2626;
+}
+
+/* ── Contact Button ── */
+.sm-contact-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--app-green);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  font-family: inherit;
+}
+
+.sm-contact-btn:hover {
+  background: var(--app-green-dark);
 }

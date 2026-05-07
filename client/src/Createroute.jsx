@@ -28,16 +28,7 @@ import { uploadPhoto } from "./services/uploadService";
 import { toastError, toastSuccess } from "./services/toastService";
 import SuggestedModal from "./SuggestedModal";
 import "./Createroute.css";
-
-const algerianCities = [
-  "Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra", "Béchar", "Blida", "Bouira",
-  "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Algiers", "Djelfa", "Jijel", "Sétif", "Saïda",
-  "Skikda", "Sidi Bel Abbès", "Annaba", "Guelma", "Constantine", "Médéa", "Mostaganem", "M'Sila", "Mascara",
-  "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt",
-  "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent", "Ghardaïa",
-  "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam",
-  "Touggourt", "Djanet", "El M'Ghair", "El Menia"
-];
+import { ALGERIAN_CITIES as algerianCities } from "./constants/algerianCities";
 
 const CityAutocomplete = ({ value, onChange, placeholder, icon: Icon, iconColor = "gray" }) => {
   const [inputValue, setInputValue] = useState(value || "");
@@ -147,7 +138,7 @@ const CityAutocomplete = ({ value, onChange, placeholder, icon: Icon, iconColor 
   );
 };
 
-export default function CreateRoute() {
+export default function CreateRoute({ onNavigate }) {
   const navigate = useNavigate();
   const [suggestedOpen, setSuggestedOpen] = useState(false);
   const [form, setForm] = useState({
@@ -761,6 +752,7 @@ export default function CreateRoute() {
         destination={form.endLocation}
         waypoints={form.waypoints}
         postType={form.postType}
+        onNavigate={onNavigate}
       />
     </div>
   );

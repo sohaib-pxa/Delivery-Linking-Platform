@@ -13,10 +13,13 @@ const checkActivate = async (req, res, next) => {
     });
 
     if (!user || user.status !== 'ACTIVE') {
+        const msg = user?.status === 'SUSPENDED'
+            ? "You're suspended. Contact admin to review your state."
+            : 'Unauthorized Action';
         throw new AppError(
-            'Unauthorized Action',
+            msg,
             StatusCodes.FORBIDDEN,
-            'FORBIDDEN'
+            'USER_SUSPENDED'
         );
     }
     next();
